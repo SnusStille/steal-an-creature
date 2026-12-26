@@ -615,6 +615,9 @@ local function tickPlayer(plr, s, t, dt)
 	if t >= s.pulse then
 		s.pulse = t + 10
 		R.credit(s.p, C.income(s.p))
+		if s.p.equip == 3 then
+			plr:SetAttribute("BloomTime", t)
+		end
 		for _, id in s.p.slots do
 			s.p.bank = math.min(1000000, s.p.bank + C.speciesIncome(id, s.p.pets[tostring(id)]))
 		end

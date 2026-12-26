@@ -166,7 +166,7 @@ function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 		button(details, if p.equip == selected then "Unequip" else "Equip", 124, 189, 110, 31, function()
 			toggle("Equip")
 		end)
-		button(details, if selected <= 2 then "3D study" else "Details & evolution", 8, 227, 226, 32, function()
+		button(details, if selected <= 3 then "3D study" else "Details & evolution", 8, 227, 226, 32, function()
 			study(selected)
 		end, "A9F6FF")
 	end

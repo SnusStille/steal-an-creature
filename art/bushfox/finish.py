@@ -24,13 +24,13 @@ def select(ob):
 select(fox)
 print(NAME,len(verts),'vertices',len(components),'sweeps',sum(len(f)-2 for f in faces),'triangles')
 if os.getenv('BAKE'):exec((LIB/'bake.py').read_text())
-if CODE=="Sporeling":
+if CODE in ("Sporeling","Golem"):
     emission=nodes.new("ShaderNodeAttribute")
     glow=mesh.color_attributes.new(name="Lumen",type="FLOAT_COLOR",domain="POINT")
     for v in glow.data:v.color=(0,0,0,1)
     for tag,start,end in components:
-        if tag in ('Lamella','Phosphor'):
-            for j in range(start,end):glow.data[j].color=(.01,.92,.79,1)
+        if tag in ("Lamella","Phosphor","Rune","Glint"):
+            for j in range(start,end):glow.data[j].color=(.01,.92,.79,1) if CODE=="Sporeling" else (.16,.64,.027,1)
     emission.attribute_name='Lumen'
     link(emission.outputs[0],shader.inputs['Emission Color'])
     shader.inputs['Emission Strength'].default_value=1.55
@@ -76,6 +76,10 @@ if CODE=='Sporeling':
     views={'hero':((-6.3,-10,.6),(0,0,1.77),5.47),'front':((0,-10,1.37),(0,0,1.79),5.39),
       'side':((-10,0,1.5),(0,-.10,1.74),5.92),'back':((0,10,1.6),(0,0,1.66),5.16),
       'face':((-2.5,-10,.4),(0,-.94,1.94),3.94)}
+if CODE=='Golem':
+    views={'hero':((-5,-10,1.78),(0,0,2.31),5.58),'front':((0,-10,.66),(0,0,2.31),5.27),
+      'side':((-10,0,.71),(0,-.1,2.3),5.3),'back':((0,10,1.71),(0,0,2.31),5.28),
+      'face':((-2.5,-10,.6),(0,-.4,3.44),2.96)}
 def view(key):
     delta,p,width=views[key]
     cam.location=V(delta)+V(p)
@@ -92,7 +96,7 @@ for key in os.getenv('VIEWS','hero front side back').split():
     sc.render.filepath=str((OUT/'previews' if os.getenv("DELIVER") else TEMP)/(key+'.png'))
     bpy.ops.render.render(write_still=True)
 if os.getenv("POSES"):
-    for pose,frame in [('Walk',8),('Sleep',26),('Run',4),('Run',10),('Excited',8),('Idle',78),(('Fleet' if CODE=='Bushfox' else 'Shell'),24),('Hatch',10),('Evolve',34)]:
+    for pose,frame in [('Walk',8),('Sleep',26),('Run',4),('Run',10),('Excited',8),('Idle',78),(('Fleet' if CODE=='Bushfox' else 'Bloom' if CODE=='Golem' else 'Shell'),24),('Hatch',10),('Evolve',34)]:
         choose(pose,frame)
         view('hero' if pose!='Run' else 'side')
         cam.data.ortho_scale=7.6

@@ -34,10 +34,10 @@ local function decorate(part, style, y, range)
 	draw(tag, id, stage, style >= 1000)
 	return tag
 end
-for _, home in { "Guide", "Burrow", "FrogPool" } do
+for _, home in { "Guide", "Burrow", "FrogPool", "Heartwood" } do
 	local pad = nodes:WaitForChild(home)
 	if not pad:FindFirstChild("Spirit") then
-		decorate(pad, if home == "FrogPool" then 12 else 22, 2.54, 64)
+		decorate(pad, if home == "FrogPool" then 12 elseif home == "Heartwood" then 32 else 22, 2.54, 64)
 	end
 end
 -- Follow the server's moving heat front. Keep a solid silhouette for low graphics
@@ -507,10 +507,12 @@ local function stasis(t, pos, reduced)
 	end
 end
 local last = 0
-return function(t, pos, reduced, activeLight, done, race)
+local function motion(t, pos, reduced)
 	animateGym(t, reduced)
 	conveyor(t, pos, reduced)
 	animateFire(t, pos, reduced)
+end
+local function update(t, pos, reduced, activeLight, done, race)
 	illuminate(t, pos, reduced, activeLight, done, race)
 	stasis(t, pos, reduced)
 	for plr, tag in followers do
@@ -539,3 +541,4 @@ return function(t, pos, reduced, activeLight, done, race)
 	local hue = C.tints[nodes:GetAttribute("Weather") or 1]
 	skies.TintColor = tint:Lerp(Color3.fromHex(hue), 0.14)
 end
+return { motion = motion, update = update }

@@ -35,6 +35,12 @@ The default clock runs 300 seconds of access, seven seconds of collapse and seve
 
 The client sends a command and an optional argument through Action. Only the owner receives full profile snapshots through Update. Requests share a budget of four per second with eight initial tokens. The server checks motion about ten times per second. It limits displacement and checks interaction distance, server depth, time, ownership and cooldowns. Avatar physics still runs on clients. This protects the shared progression rules without validating every point of the physical path.
 
+## Sanctuary services
+
+The market has two striped counters and a fusion reactor. The amber walkway is separate from the training court. Each counter uses a local proximity prompt, and the server checks both the root and its sampled position for each sale. Prices come from Catalog. The permanent band, eggs, pets and saved bonds are excluded. The sell page closes on leaving the stall. The permanent bonus from each speed training station is capped at 20 ranks. Run speed rises by 0.30 studs per second per rank. Punch intervals decrease from 0.40 to 0.20 seconds.
+
+The conveyor and reactor use 53 lightweight local parts. The client animates from stored rest positions near the market, suppresses movement in reduced motion and uses a server time attribute to signal a successful fusion. The display eggs never award a creature. The two recipe parents and hybrid retain their existing save IDs.
+
 ## Progression and storage
 
 - A new species gives 15 nectar. A duplicate gives six and a bond. Depth and streak add bonuses. The advancing fire accelerates during a 35-second chase. A teammate can slow it once. Shell adds a grace period. A successful EVAC requires the matching lab.
@@ -46,8 +52,8 @@ The client sends a command and an optional argument through Action. Only the own
 
 ## Art pipeline
 
-Use the supplied creature concepts as shape and color guides. The forest combines warm cream, chartreuse and deep green with occasional cyan light. Read the eyes and face at follower size first. Use contrasting contours and large anatomical features to distinguish species. The fox carries a layered leaf tail and the frog has a mushroom crown.
+Use the supplied creature concepts as shape and color guides. The forest combines warm cream, chartreuse and deep green with occasional cyan light. Read the eyes and face at follower size first. Use contrasting contours and large anatomical features to distinguish species. The fox carries a layered leaf tail and the frog has a mushroom crown. Bark Golem combines a split trunk, heavy slate hands and a pair of swaying shoots.
 
-The [Bushfox](../assets/bushfox/README.md) and [Sporeling](../assets/sporeling/README.md) pages describe their editable sources, interchange exports, maps and clips. Each client can share a single EditableMesh per species across local displays. Each instance has its own joints and pose. Distance culling and portrait fallback bound the work. Runtime colors simplify the baked Blender surfaces. The 27 other species use illustrations. The [audio library](../assets/audio/README.md) needs authorized Roblox IDs for deployment.
+The [Bushfox](../assets/bushfox/README.md), [Sporeling](../assets/sporeling/README.md) and [Golem](../assets/golem/README.md) pages describe their editable sources, interchange exports, maps and clips. Each client can share a single EditableMesh per species across local displays. Each instance has its own joints and pose. Distance culling and portrait fallback bound the work. Runtime colors simplify the baked Blender surfaces. The 26 other species use illustrations. The [audio library](../assets/audio/README.md) needs authorized Roblox IDs for deployment.
 
 Before expanding the roster, use the [Studio test plan](TESTS.md) to check six-player load, replication, navigation, touch targets, mesh support, character animation and persistence. Distribution of rarity and progression cost still needs real playtest data.

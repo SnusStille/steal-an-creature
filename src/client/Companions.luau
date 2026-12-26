@@ -226,6 +226,11 @@ local function controller(species, assetName, homes)
 					then "Hatch"
 					elseif evolve then "Evolve"
 					elseif plr == player and t - shieldAt < 1.38 then "Shell"
+					elseif
+						species == 3
+						and speed <= 1
+						and t - (plr:GetAttribute("BloomTime") or -100) < 1.98
+					then "Bloom"
 					elseif speed > 29 and species == 2 then "Fleet"
 					elseif speed > 15 then "Run"
 					elseif speed > 9 then "Follow"
@@ -319,4 +324,5 @@ end
 return {
 	[2] = controller(2, "Bushfox", { "Guide", "Burrow" }),
 	[1] = controller(1, "Sporeling", { "FrogPool" }),
+	[3] = controller(3, "Golem", { "Heartwood" }),
 }

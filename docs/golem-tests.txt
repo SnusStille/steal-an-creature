@@ -1,0 +1,14 @@
+CHECK BarkGolem 13482 triangles 25 joints 10 actions
+CHECK BarkGolem 13482 triangles 25 joints 0 actions
+CHECK Golem_Travel 9300 triangles 25 joints 0 actions
+CHECK BarkGolem 13482 triangles 25 joints 10 actions
+CHECK Bloom 259 curves (2.0, 62.0)
+CHECK Capture 259 curves (2.0, 38.0)
+CHECK Evolve 259 curves (2.0, 74.0)
+CHECK Excited 259 curves (2.0, 44.0)
+CHECK Follow 259 curves (2.0, 28.0)
+CHECK Hatch 259 curves (2.0, 50.0)
+CHECK Idle 259 curves (2.0, 110.0)
+CHECK Run 259 curves (2.0, 26.0)
+CHECK Sleep 259 curves (2.0, 122.0)
+CHECK Walk 259 curves (2.0, 36.0)

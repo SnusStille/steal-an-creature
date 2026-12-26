@@ -172,6 +172,8 @@ local notice = text(toast, "", 10, 0, 290, 48, 15, "FFE6A5")
 local icon = new("Frame", toast, { Size = px(42, 37), Position = px(8, 6), BackgroundTransparency = 1 })
 
 local serial = 0
+local center = UDim2.fromScale(0.5, 0.5)
+local toastTween
 local function announce(msg, id)
 	serial += 1
 	local n = serial
@@ -186,9 +188,18 @@ local function announce(msg, id)
 	notice.Size = px(if id then 246 else 290, 48)
 	notice.Text = msg
 	toast.Visible = true
-	if not p.reduced then
+	if toastTween then
+		toastTween:Cancel()
+		toastTween = nil
+	end
+	local destination = if panel.Visible
+		then UDim2.new(0.5, 0, 0, if canvas.AbsoluteSize.Y < 460 then 41 else 52)
+		else UDim2.new(0.5, 0, 1, -81)
+	toast.Position = destination
+	if not p.reduced and not panel.Visible then
 		toast.Position = UDim2.new(0.5, 0, 1, -67)
-		Tween:Create(toast, TweenInfo.new(0.18), { Position = UDim2.new(0.5, 0, 1, -81) }):Play()
+		toastTween = Tween:Create(toast, TweenInfo.new(0.18), { Position = destination })
+		toastTween:Play()
 	end
 	task.delay(if id then 2.2 else 1.45, function()
 		if serial == n then
@@ -211,7 +222,7 @@ local function study()
 	text(body, C.species[selected][1], 317, 4, 236, 36, 23, "FFECBF")
 	text(
 		body,
-		if selected == 2 then "UNCOMMON    /    FLEET" else "COMMON    /    SHELL",
+		string.upper(C.rarity[C.species[selected][2]] .. "    /    " .. C.species[selected][3]),
 		317,
 		40,
 		236,
@@ -227,7 +238,7 @@ local function study()
 			"Sleep",
 			"Excited",
 			"Follow",
-			if selected == 2 then "Fleet" else "Shell",
+			C.species[selected][3],
 			"Capture",
 			"Hatch",
 			"Evolve",
@@ -403,14 +414,20 @@ local function market()
 			{ "Lantern", "Mint lantern", "Light up your plot" },
 		}
 	do
-		local row = frame(body, 0, (i - 1) * 90, 560, 81, "1B374B")
+		local row = frame(body, 0, (i - 1) * 70, 560, 63, "1B374B")
 		local k = entry[1]
 		local price = C.price[k][p[k] + 1]
-		text(row, entry[2] .. "   /   " .. p[k] .. "/" .. #C.price[k], 18, 8, 325, 31, 20, "FFEDBD", true)
-		text(row, entry[3], 18, 41, 320, 26, 15, nil, true)
-		button(row, if price then "Buy  •  " .. price .. " nectar" else "Complete", 363, 16, 180, 48, function()
+		text(row, entry[2] .. "   /   " .. p[k] .. "/" .. #C.price[k], 18, 2, 325, 30, 18, "FFEDBD", true)
+		text(row, entry[3], 18, 30, 320, 26, 15, nil, true)
+		button(row, if price then "Buy  •  " .. price .. " nectar" else "Complete", 363, 9, 180, 44, function()
 			send("Buy", k)
 		end)
+	end
+	for i, point in { "Sell", "Fuse" } do
+		button(body, "Find " .. point, (i - 1) * 286, 216, 274, 46, function()
+			tracked = if point == "Sell" then "Sell" else 19
+			close()
+		end, if i == 1 then "FF9A8C" else "96EBFF")
 	end
 end
 local function sell()
@@ -586,7 +603,7 @@ end
 local function menu()
 	for n, k in { "Market", "Map", "Training", "DNA Lab", "Trade", "Options" } do
 		local x, y = (n - 1) % 3 * 190, math.floor((n - 1) / 3) * 110
-		local tile = button(body, k, x, y, 180, 99, function()
+		local tile = button(body, if k == "DNA Lab" then "Fuse" else k, x, y, 180, 99, function()
 			open(k)
 		end, if k == "Training" then "A7EFBC" else "BAE8FF")
 		tile.TextYAlignment = Enum.TextYAlignment.Bottom
@@ -689,11 +706,12 @@ open = function(name)
 	end
 	audio.play("Open", nil, 1.3)
 	if not p.reduced and not panel.Visible then
-		panel.Position = UDim2.fromScale(0.5, 0.53)
-		Tween:Create(panel, TweenInfo.new(0.16), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+		panel.Position = center + px(0, 12)
+		Tween:Create(panel, TweenInfo.new(0.16), { Position = center }):Play()
 	end
 	page = name
 	if not panel.Visible then
+		toast.Visible = false
 		previousPrompts = prompts.Enabled
 		prompts.Enabled = false
 	end
@@ -722,8 +740,10 @@ local function resize()
 	hudScale.Scale = scale
 	eventScale.Scale = scale
 	compassScale.Scale = if w < 600 then 0.78 else 1
-	panelScale.Scale = math.clamp(math.min((w - 22) / 592, (h - 32) / 344), 0.32, 1)
-	toastScale.Scale = math.clamp((w - 24) / 310, 0.65, 1)
+	center = UDim2.new(0.5, 0, 0.5, if h < 460 then 16 else 0)
+	panel.Position = center
+	panelScale.Scale = math.clamp(math.min((w - 22) / 592, (h - 60) / 344), 0.32, 1)
+	toastScale.Scale = math.clamp((w - 24) / 310, 0.65, if h < 460 then 0.78 else 1)
 	compass.Position = if w < 405
 		then UDim2.new(0.5, 0, 0, 18 + 89 * scale)
 		elseif w < 630 then UDim2.new(0.5, 0, 0, 12 + 49 * scale)
@@ -953,8 +973,17 @@ task.spawn(function()
 	end
 end)
 local scenery = require(script.Parent.Scenery)
-local elapsed = 0
+local elapsed, motionTime = 0, 0
 RunService.Heartbeat:Connect(function(dt)
+	motionTime += dt
+	if p and motionTime >= 1 / 30 then
+		motionTime %= 1 / 30
+		local ch = player.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		if root then
+			scenery.motion(workspace:GetServerTimeNow(), root.Position, p.reduced)
+		end
+	end
 	elapsed += dt
 	if elapsed < 0.08 or not p then
 		return
@@ -1054,7 +1083,7 @@ RunService.Heartbeat:Connect(function(dt)
 		elseif tracked == "Den" then 4
 		elseif not tracked and p.equip == 2 and (p.trail or 0) < 3 then (p.trail or 0) + 1
 		else nil
-	scenery(t, root.Position, p.reduced, activeLight, p.trail or 0, lap)
+	scenery.update(t, root.Position, p.reduced, activeLight, p.trail or 0, lap)
 	local target, name
 	local destination = 0
 	local waiting
@@ -1117,6 +1146,12 @@ RunService.Heartbeat:Connect(function(dt)
 		if (target - pos).Magnitude < 7 then
 			tracked = nil
 		end
+	elseif tracked == "Sell" then
+		target = nodes.Sell.Position
+		name = "Sell"
+		if (target - pos).Magnitude <= 7 then
+			tracked = nil
+		end
 	elseif tracked == "Transit" then
 		target = nodes.Transit.Position
 		name = "Transit"
@@ -1125,7 +1160,10 @@ RunService.Heartbeat:Connect(function(dt)
 		name = "My plot"
 	elseif tracked == 19 then
 		target = nodes["DNA Lab"].Position
-		name = "DNA Lab"
+		name = "Fuse"
+		if (target - pos).Magnitude <= 7 then
+			tracked = nil
+		end
 	else
 		local onTrail = not tracked and p.equip == 2 and (p.trail or 0) < 3
 		local id = if onTrail then 2 else tracked or (if selected == 19 then 1 else selected)

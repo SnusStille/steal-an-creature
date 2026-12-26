@@ -68,6 +68,7 @@ function class:Clone()
 end
 function class:Play() end
 function class:Stop() end
+function class:Cancel() end
 function class:Emit() end
 function class:IsDescendantOf(ancestor)
 	return self.Parent == ancestor
@@ -227,7 +228,7 @@ local function click(name)
 	if name == "Journal" and menu.Parent.Visible ~= false then
 		menu.Activated:fire()
 	end
-	if table.find({ "Trade", "Options", "Map", "Market", "Training", "DNA Lab" }, name) then
+	if table.find({ "Trade", "Options", "Map", "Market", "Training", "Fuse" }, name) then
 		local tabs = menu.Parent.Parent
 		for _, o in tabs.children do
 			if o.Name == "FieldKit" then
@@ -239,6 +240,28 @@ local function click(name)
 	button.Activated:fire()
 end
 send()
+if require("@lune/process").env.HUD_PREVIEW == "1" then
+	local snap = require("../tools/Preview")
+	local canvas = player.PlayerGui.children[1].children[1]
+	local size = canvas.AbsoluteSize
+	canvas.AbsoluteSize = r.Vector2.new(1260, 820)
+	nodes.attrs.Depth = 0
+	canvas:GetPropertyChangedSignal("AbsoluteSize"):fire()
+	local state = R.new()
+	state.strength = 16
+	state.nectar = 248
+	state.bag["1"] = 3
+	update:fire(state, 0, 0, 1, nil, nil, { 0, 0, 0 })
+	heart:fire(0.1)
+	snap(canvas, "HUD")
+	click("Menu")
+	snap(canvas, "Menu")
+	nodes.attrs.Depth = 7
+	click("×")
+	canvas.AbsoluteSize = size
+	canvas:GetPropertyChangedSignal("AbsoluteSize"):fire()
+	send()
+end
 do
 	local function find(o, k)
 		if o.kind == k or o.Name == k then
@@ -285,6 +308,8 @@ do
 		canvas:GetPropertyChangedSignal("AbsoluteSize"):fire()
 		assert(hud.Size.X.Offset * scale(hud) + event.Size.X.Offset * scale(event) < w - 24)
 		assert(panel.Size.X.Offset * scale(panel) <= w - 12 and panel.Size.Y.Offset * scale(panel) <= h - 10)
+		local top = h * 0.5 + panel.Position.Y.Offset - panel.Size.Y.Offset * scale(panel) * 0.5
+		assert(top > (if h < 460 then 41 else 52) and h - top > panel.Size.Y.Offset * scale(panel) + 5)
 		local centre = compass.Position.X.Scale * w + compass.Position.X.Offset
 		local radius = compass.Size.X.Offset * scale(compass) * 0.5
 		assert(centre + radius <= w - 5)
@@ -325,7 +350,14 @@ end
 do
 	click("Shop")
 	assert(getButton(player.PlayerGui, "Buy  •  15 nectar"))
-	click("×")
+	click("Find Sell")
+	heart:fire(0.1)
+	assert(services.ProximityPromptService.Enabled)
+	nodes.Market.Interact.Triggered:fire()
+	click("Find Fuse")
+	heart:fire(0.1)
+	assert(services.ProximityPromptService.Enabled)
+	nodes.Guide.Interact.Triggered:fire()
 	click("Index")
 	assert(getButton(player.PlayerGui, "Track this species"))
 	click("×")
@@ -478,7 +510,7 @@ click("Journal")
 click("Market")
 click("Buy  •  15 nectar")
 assert(action.sent[1] == "Buy" and action.sent[2] == "Boots")
-click("DNA Lab")
+click("Fuse")
 click("Fuse adult DNA   •   60 nectar")
 assert(action.sent[1] == "Fuse")
 click("Map")
@@ -618,6 +650,8 @@ workspace.Raycast = function()
 end
 RS.Bushfox = object("Folder")
 RS.Sporeling = object("Folder")
+RS.Golem = object("Folder")
+nodes.Egg3.Transparency = 1
 nodes.Egg1.Transparency = 0
 env.RaycastParams = {
 	new = function()
@@ -692,6 +726,12 @@ player.attrs.Familiar = 11
 actors[1].changed(nil, p, 0, nil, "Shell blocked the guardian")
 present(0)
 assert(shown.Shell and count == 3)
+nodes.Egg3.Transparency = 0
+player.attrs.Familiar = 31
+player.attrs.BloomTime = now
+present(0)
+assert(shown.Bloom and count == 4)
+print("Embedded golem controller: forest perch, follower and Bloom response passed")
 print("Embedded frog controller: pond, follower and shell reaction passed")
 print("Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors")
 

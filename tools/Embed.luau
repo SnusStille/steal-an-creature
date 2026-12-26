@@ -2,7 +2,7 @@
 local r = require("@lune/roblox")
 local fs = require("@lune/fs")
 return function(game)
-	for _, name in { "Bushfox", "Sporeling" } do
+	for _, name in { "Bushfox", "Sporeling", "Golem" } do
 		local data = fs.readFile("assets/" .. name:lower() .. "/" .. name .. ".bfx")
 		assert(data:sub(1, 4) == "BFX2")
 		local folder = r.Instance.new("Folder")

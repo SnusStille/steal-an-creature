@@ -2,11 +2,25 @@
 
 Run `bash tools/check.sh` in the repo root. This regenerates the root place. Keep Studio edits separate. See [the recorded run](test-output.txt) and [the binary checksum](place.sha256).
 
-The Linux checks use Rojo, Lune and Luau. They compare script sources and embedded mesh bytes, reconstruct portraits, evaluate rule transactions, simulate server and client signals and step the clock. The 314-second run is accelerated. Route tests step positions through bulkhead openings without physics. Blender previews are separate geometry renders. [Bushfox](blender-tests.txt) and [Sporeling](sporeling-tests.txt) have separate Blender reimport records. The ARK 07 scene was also reopened to check both embedded review meshes and its camera.
+The Linux checks use Rojo, Lune and Luau. They compare script sources and embedded mesh bytes, reconstruct portraits, evaluate rule transactions, simulate server and client signals and step the clock. The 314-second run is accelerated. Route tests step positions through bulkhead openings without physics. Blender previews are separate geometry renders. [Bushfox](blender-tests.txt), [Sporeling](sporeling-tests.txt) and [Golem](golem-tests.txt) have separate Blender reimport records. The ARK 07 scene was also reopened to check the three embedded review meshes and its camera.
 
 The collapse check uses the transforms, tags, sectors and opacity of 1,200 parts from the binary. It steps shared door damage, streaming in the middle of a wave, the warning and rebuild phases, complete restoration and reduced motion. Nine simulated screen sizes cover 320 × 568 through 1920 × 1080. The layout tests measure bounds and text state. Font rendering, engine physics, network traffic and device performance require Studio or a running experience.
 
-FFmpeg decoded 25 Ogg files and the two MP4 review reels. The mixer test injects local test IDs outside the place and stubs Sound objects. It checks loop alignment, transitions, muting and reuse of the sound pool. It cannot confirm Roblox asset access or audible timing on a device.
+FFmpeg decoded 25 Ogg files and the three MP4 review reels. The mixer test injects local test IDs outside the place and stubs Sound objects. It checks loop alignment, transitions, muting and reuse of the sound pool. It cannot confirm Roblox asset access or audible timing on a device.
+
+## Market and interface
+
+The automated checks exercise all 53 moving components on the conveyor and reactor, the gym equipment, fire effects, the tracking buttons and the sale page. They cover distance checks, wallet capacity, depleted items, invalid item types, permanent gear and one-unit payouts. The Golem controller test exercises its forest perch, following and Bloom. The menu layout reserves a message area above the controls.
+
+To recreate [the HUD](HUD.png) and [the menu](Menu.png), first build the place. With Lune and Inkscape installed, run the following from the repository root.
+
+```sh
+HUD_PREVIEW=1 lune run tests/client
+inkscape build/HUD.svg -o docs/HUD.png
+inkscape build/Menu.svg -o docs/Menu.png
+```
+
+These previews draw the GUI properties of a simulated profile over a Blender environment view. They approximate fonts, light and anchor layout. They do not measure device performance.
 
 ## Still required in Studio
 

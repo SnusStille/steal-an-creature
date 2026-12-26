@@ -38,6 +38,11 @@ for i,(tag,grid,kind) in enumerate(patches):
     hi=mix(col[iy+1,ix],col[iy+1,ix+1],(ux-ix)[...,None])
     base=mix(lo,hi,(vy-iy)[...,None])
     grain=brush+fbm(17)*.034
+    if CODE=='Golem' and kind=='coat' and tag not in ('Basalt','Knuckle'):
+        # Wavy vertical growth lines and intermittent splits in chipped wood.
+        growth=u*(13+2*nx)+.45*np.sin(7*v+u*30)+.11*np.sin(17*v+u*24)
+        groove=np.exp(-((growth%1-.5)/.058)**2)
+        grain+=.038*np.cos(growth*6.283)-groove*.18*np.clip(.7+fbm(25),0,1)
     if kind=='moss':
         grain=fbm(8)*.077+fbm(3)*.075+fbm(1.45)*.046
     if kind=='leaf':

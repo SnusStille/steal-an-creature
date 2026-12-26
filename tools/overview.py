@@ -115,13 +115,20 @@ def read_skin(species):
     return mesh
 fox=read_skin('Bushfox')
 frog=read_skin('Sporeling')
-for name,loc,heading,size in [('FrogPool',(11,111,1.2),-.46,1.18),('Guide',(8,-12,1.2),-.84,1.04),('Burrow',(-24,131,1.2),.42,1.18)]:
-    o=bpy.data.objects.new(name,frog if name=='FrogPool' else fox)
+golem=read_skin('Golem')
+for name,loc,heading,size in [('Heartwood',(35,126,1.2),-.43,1.18),('FrogPool',(11,111,1.2),-.46,1.18),('Guide',(8,-12,1.2),-.84,1.04),('Burrow',(-24,131,1.2),.42,1.18)]:
+    o=bpy.data.objects.new(name,golem if name=='Heartwood' else frog if name=='FrogPool' else fox)
     sc.collection.objects.link(o)
     o.location=loc
     o.rotation_euler[2]=math.pi+heading
     o.scale=(size,)*3
 
+# The forest lamp in World.luau is offset to the front of the Heartwood dais.
+bpy.ops.object.light_add(type="POINT",location=(32,120.5,7.75))
+lantern=bpy.context.object
+lantern.data.energy=2650
+lantern.data.shadow_soft_size=2.5
+lantern.data.color=(1,.87,.67)
 bpy.ops.object.camera_add()
 cam=sc.camera=bpy.context.object
 cam.data.type="ORTHO"
@@ -154,6 +161,7 @@ cam.data.lens=40
 render("Market",(27,-6.5,4.2),(-59,-24,19),60)
 render("Fuse",(27,-18,5.4),(-32,-13,8),32)
 render("Gym",(-25,-13,4.2),(59,-23,18),54)
+render("Grove",(35,126,3.8),(-4,-13,2.1),10)
 render("Pond",(11,111,3.3),(-1,-12,2.65),10)
 if os.getenv("SAVE_WORLD"):
     for obj in sc.objects:obj.hide_render=False

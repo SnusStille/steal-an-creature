@@ -241,6 +241,22 @@ local function grove(hub, g, nodes)
 		oval(g, "Lily", V(2.5, 0.25, 2.1), f, "8ACB56", "Grass")
 		oval(g, "Glowspore", V(0.48, 0.8, 0.48), f * at(0, 0.34, 0), "8BFFDE", "Neon")
 	end
+	local hollow = dais(g, "Heartwood", 35, -126)
+	local fillHeart = obj(hollow, "Attachment", "Heartlight")
+	fillHeart.CFrame = F.new(hollow.CFrame:VectorToObjectSpace(V(-3, 6.8, 5.5)))
+	local lamp = obj(fillHeart, "PointLight", "Firefly")
+	lamp.Color = r.Color3.fromHex("FFE7AC")
+	lamp.Brightness = 2.15
+	lamp.Range = 17
+	local f = at(35, 0, -126)
+	for k = -2, 2 do
+		local perch = f * turn(29 * k) * at(0, 0, -4.55)
+		local h = 2 + 2.6 * (1 - math.abs(k) * 0.46)
+		round(g, "Root stela", 2.4, h, perch * at(0, h * 0.5, 0), "6D402B", "Wood")
+		round(g, "Tree ring", 2.09, 0.17, perch * at(0, h, 0.0), "D9A15B", "Wood")
+		round(g, "Growth ring", 1.56, 0.16, perch * at(0, h + 0.04, 0), "AF7339", "Wood")
+		oval(g, "Moss cap", V(1.82, 0.64, 1.56), perch * at(0.4, h, 0.65), "91BA38", "Grass")
+	end
 	local den = dais(g, "Burrow", -24, -131)
 	prompt(den, "Start Firefly Dash", "Bushfox den  •  3 lights required")
 	den.Interact.MaxActivationDistance = 6
@@ -733,7 +749,9 @@ return function(game)
 			)
 			moving(round(hub, "Bullseye", 1, 0.26, f * at(0, 4.65, 1.73) * F.Angles(pi / 2, 0, 0), c, "SmoothPlastic"))
 		else
-			box("Belt", 0, 1, 0, 5, 0.62, 8, blue)
+			local belt = box("Belt", 0, 1, 0, 5, 0.62, 8, blue)
+			belt.CanCollide = true
+			belt.CanQuery = true
 			box("Tread", 0, 1.26, 0, 4.48, 0.21, 7.92, "152534", "SmoothPlastic")
 			for _, d in { -1, 1 } do
 				box("Deck rail", 2.5 * d, 1.31, 0, 0.44, 0.46, 8.48, c)

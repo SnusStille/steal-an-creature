@@ -7,6 +7,11 @@ return function(hub, nodes, obj, part, round, oval, beam, prompt)
 	local deep, ink, cream, brass, aqua = "263F65", "132A42", "FFF2CF", "FFB632", "38F9FF"
 	local walnut, honey = "78432C", "CD8044"
 	local stalls = obj(hub, "Folder", "Market Walk")
+	local function obstacle(parent, cf, size)
+		local wall = part(parent, "Fixture", size, cf, deep, "SmoothPlastic", true)
+		wall.Transparency = 1
+		wall.CastShadow = false
+	end
 	local function sign(parent, cf, caption, c, w)
 		local plate = part(parent, "Fascia", V(w, 2.4, 0.48), cf, ink, "SmoothPlastic")
 		local face = obj(plate, "SurfaceGui", "Face")
@@ -41,6 +46,7 @@ return function(hub, nodes, obj, part, round, oval, beam, prompt)
 	for _, spec in { { "Market", "Shop", -18, "76E947" }, { "Sell", "Sell", -2, "FF513C" } } do
 		local id, title, z, c = table.unpack(spec)
 		local g, f = station(id, title, z, c)
+		obstacle(g, f * at(0, 3.8, 0), V(9.8, 7.6, 6))
 		local function box(n, x, y, b, w, h, d, color, mat, roll)
 			return part(g, n, V(w, h, d), f * at(x, y, b) * F.Angles(roll or 0, 0, 0), color, mat or "Wood")
 		end
@@ -97,6 +103,8 @@ return function(hub, nodes, obj, part, round, oval, beam, prompt)
 		end
 	end
 	local g, f, lab = station("DNA Lab", "Fuse", 23, aqua)
+	obstacle(g, f * at(0, 5.4, 0), V(10.3, 10.8, 8.5))
+	obstacle(g, f * at(-11, 1.08, 0), V(11.9, 2.16, 4.87))
 	local function box(n, x, y, z, w, h, d, c, mat)
 		return part(g, n, V(w, h, d), f * at(x, y, z), c, mat or "Metal")
 	end

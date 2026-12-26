@@ -1,10 +1,21 @@
 # Save an Egg · ARK 07
 
-[Roblox place](SaveAnEgg.rbxl) · [Studio on macOS](docs/STUDIO.md) · [Backup before the rebuild](backups/Firefly-2.2.rbxl) · [Blender set](assets/ARK07.blend) · [Mossy Bushfox](assets/bushfox/README.md) · [Sporeling Frog](assets/sporeling/README.md) · [Audio setup](assets/audio/README.md)
+[Roblox place](SaveAnEgg.rbxl) · [Studio on macOS](docs/STUDIO.md) · [Backup before the rebuild](backups/Firefly-2.2.rbxl) · [Blender set](assets/ARK07.blend) · [Mossy Bushfox](assets/bushfox/README.md) · [Sporeling Frog](assets/sporeling/README.md) · [Bark Golem](assets/golem/README.md) · [Audio setup](assets/audio/README.md)
 
-![ARK 07, Blender reconstruction](docs/Entrance.png)
+![Market Walk with a simulated HUD](docs/HUD.png)
 
-This development build replaces the archipelago with a single research complex. Open **SaveAnEgg.rbxl** in Roblox Studio and choose **Play**. The build was read back in Lune with simulated players. It still needs hands-on playtesting in Studio. The images here are offline Blender views without Studio effects or UI.
+This development build replaces the archipelago with a single research complex. Open **SaveAnEgg.rbxl** in Roblox Studio and choose **Play**. The build was read back in Lune with simulated players. It still needs hands-on playtesting in Studio. The images are offline Blender views. The HUD and menu previews use simulated client state. Text and lighting may differ in Studio.
+
+## Market Walk
+
+Facing the burning research station, look left for training and right for the market. The central avenue leads straight to Gate 01. The path around the plots joins a guarded perimeter.
+
+- **Shop** opens upgrades. Use **Find Sell** or **Find Fuse** to follow the compass to a station.
+- **Sell** buys one supply at a time at the red canopy. Amber earns 3 nectar, power plums 6, moon dust 5 and access chips 12. Pets, equipment and eggs stay in your collection.
+- **Fuse** combines the DNA of an adult Mossy Bushfox and an adult Opal Bat for 60 nectar. The Aurora Jackalope unlocks once. Both parents stay. The conveyor carries display samples. The reactor flashes on a successful fusion.
+- **Index** opens the journal. **Menu** includes the map, training targets, trading and settings. The egg and paw buttons on the right open your bag and pets.
+
+[Menu layout](docs/Menu.png) · [Market](docs/Market.png) · [Fuse machine](docs/Fuse.png) · [Gym](docs/Gym.png) · [Entrance](docs/Entrance.png)
 
 ## First rescue
 
@@ -13,7 +24,7 @@ This development build replaces the archipelago with a single research complex. 
 3. **Journal** indexes all species. **Pets** holds rescued companions. Equip a pet for its ability, lock it to prevent evolution and variant changes, or place it on your plot. Income ticks every ten seconds. Displayed creatures earn an extra bonus on the collection pad. Habitat opens additional slots.
 4. **Bag** keeps non-creature items. Each rescue gives amber. Three amber craft one of three training bands. A combo of two rescues gives a bonus egg and every third rescue gives a power plum. Moon dust from lab 2 onward automatically discounts evolution. Access chips from lab 3 onward damage a nearby gate.
 5. The transit pad on the left takes you to the deepest open lab. Crystal Caverns and Forgotten Jungle require two and five discoveries for egg pickup. For the last nest in each of the first three labs, attune Moon then Sun during the same round.
-6. Find and equip **Mossy Bushfox** in the forest. Follow the three lights to unlock Firefly Dash at the den. Breed adult Bushfox and Opal Bat for 60 nectar in the DNA Lab. Trading swaps temporary DNA samples with both players’ consent. Neither creature leaves its owner.
+6. Find and equip **Mossy Bushfox** in the forest. Follow the three lights to unlock Firefly Dash at the den. Trading swaps temporary DNA samples with both players’ consent. Neither creature leaves its owner.
 
 Complete a habitat’s entire collection to add its colored crest to the front of your plot. Collect all seven for the **ARK Keeper** title. Watch the rescue board for sightings. Special pods move with the rare nests, opening as you approach.
 
@@ -25,9 +36,13 @@ Ordinary rounds have a 52% chance. Each of six special conditions has an 8% chan
 
 ## Emerald Forest
 
+![Bark Golem at nest 3, offline Blender reconstruction](docs/Grove.png)
+
+[Bark Golem model and import guide](assets/golem/README.md) · [Motion reel](assets/golem/previews/Golem.mp4)
+
 ![Sporeling Frog at the forest pond, offline Blender reconstruction](docs/Pond.png)
 
-[Sporeling Frog reel](assets/sporeling/previews/Sporeling.mp4) · [Mossy Bushfox reel](assets/bushfox/previews/Bushfox.mp4) · [Overhead view of Emerald Forest](docs/Forest.png)
+[Earlier Sporeling Frog reel](assets/sporeling/previews/Sporeling.mp4) · [Earlier Mossy Bushfox reel](assets/bushfox/previews/Bushfox.mp4) · [Overhead view of Emerald Forest](docs/Forest.png)
 
 ![The seven labs with the roof removed](docs/Facility.png)
 ![Safe concourse](docs/Deck.png)
@@ -35,7 +50,7 @@ Ordinary rounds have a 52% chance. Each of six special conditions has an 8% chan
 
 ## Testing
 
-Check **Experience Settings → Security → Allow Mesh / Image APIs** for embedded 3D models. Roblox account eligibility and client memory apply. Mossy Bushfox and Sporeling Frog load in Play. Field portraits cover the other 27 species and serve as the fallback for both models. Studio uses session memory. Verify actual persistence with a separate private Roblox test experience. Set server capacity to **six** for the six plots. No Roblox publication has been performed.
+Check **Experience Settings → Security → Allow Mesh / Image APIs** for embedded 3D models. Roblox account eligibility and client memory apply. Mossy Bushfox, Sporeling Frog and Bark Golem load in Play. Field portraits cover the other 26 species and serve as the fallback for all three models. Studio uses session memory. Verify actual persistence with a separate private Roblox test experience. Set server capacity to **six** for the six plots. No Roblox publication has been performed.
 
 The original music and effects are included as [25 Ogg files](assets/audio/README.md). Their owner-authorized IDs still need to be configured in ReplicatedStorage → Bloom → Audio. Unconfigured effects use engine cues and unconfigured music stays silent.
 
@@ -54,7 +69,7 @@ Generate geometry reviews with Blender 4.3.2 and the field guide with Python, Pi
 
 ```sh
 lune run tools/dump
-MAPS='Entrance Deck Facility Forest Pond' MAP_SAMPLES=32 SAVE_WORLD=assets/ARK07.blend \
+MAPS='Entrance Deck Facility Forest Pond Market Fuse Gym Grove' MAP_SAMPLES=32 SAVE_WORLD=assets/ARK07.blend \
   blender -b -t 4 --python-exit-code 1 -P tools/overview.py
 python3 tools/fieldguide.py
 ```
