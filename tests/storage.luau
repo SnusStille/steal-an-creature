@@ -1,6 +1,6 @@
 -- Fault injection against the actual non-Studio branch of Profiles in the place.
 local r = require("@lune/roblox")
-local d = r.deserializePlace(require("@lune/fs").readFile("StealACreature.rbxl"))
+local d = r.deserializePlace(require("@lune/fs").readFile("SaveAnEgg.rbxl"))
 local luau = require("@lune/luau")
 local R = require("../src/server/Rules")(require("../src/shared/Catalog"))
 local count, errors, guid, mode = 0, 0, 0, "down"

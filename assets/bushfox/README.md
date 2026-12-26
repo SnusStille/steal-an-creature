@@ -20,7 +20,7 @@ Denna figur bygger på den sjätte referensbilden i projektbriefen. Den bärande
 
 ## Prova i den levererade platsen
 
-1. Öppna StealACreature.rbxl. För publicerade upplevelser kräver Roblox tillåtelse för EditableMesh. Kontrollera **Experience Settings → Security → Allow Mesh / Image APIs** eller **Creator Dashboard → Configure → Settings → Enable Mesh / Image APIs** och läs villkoren innan du aktiverar funktionen. Din behörighet styr vilka alternativ du ser.
+1. Öppna SaveAnEgg.rbxl. För publicerade upplevelser kräver Roblox tillåtelse för EditableMesh. Kontrollera **Experience Settings → Security → Allow Mesh / Image APIs** eller **Creator Dashboard → Configure → Settings → Enable Mesh / Image APIs** och läs villkoren innan du aktiverar funktionen. Din behörighet styr vilka alternativ du ser.
 2. Starta **Play** med en spelarklient. Modellen skapas lokalt vid körning. Det kan ta en kort stund efter anslutning. När du endast tittar i redigeringsläget syns miljön och podium.
 3. Räven står på ett lågt podium vid start. Prova **Journal → Mossy Bushfox → Open 3D study** för att vrida modellen och växla klipp. Stäng av Reduced motion om du vill spela upp klippen.
 4. Välj **Track nest** vid start eller spåra arten från journalen. Följ bron till Emerald Forest och ta ägget till vänster. Efter kläckning, välj **Equip** om du redan har en följeslagare. Följ ljusen i ordning. De ligger vid stenporten, bland svamparna och bakom vattenfallet.

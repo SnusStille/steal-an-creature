@@ -97,6 +97,7 @@ local function refresh(plr, s)
 	plot:SetAttribute("Habitat", p.Habitat)
 end
 local function clear(s)
+	s.hold = nil
 	if s.guard then
 		s.guard:Destroy()
 		s.guard = nil
@@ -209,7 +210,7 @@ local function displayGate(i, t, damage)
 	door.CanCollide = hp > 0
 	door.Transparency = if hp > 0 then 0 else 1
 	door.Interact.Enabled = hp > 0 and facility.open
-	door.Interact.ObjectText = C.realms[i].name .. " • " .. hp .. " HP"
+	door.Interact.ObjectText = ""
 	door.Sign.Title.Text =
 		string.format("%02d • %s   %s", i, C.realms[i].name, if hp == 0 then "OPEN" else hp .. " HP")
 	door:SetAttribute("Health", hp)
@@ -264,7 +265,13 @@ local function hit(s, root, i, t, chip)
 	local n = facility.strike(s, i, t, chip)
 	if n then
 		displayGate(i, t, n)
-		tell(s.player, s, if facility.gates[i] == 0 then C.realms[i].name .. " opened!" else nil)
+		if not chip then
+			s.player:SetAttribute("StrikeAt", t)
+		end
+		if chip or facility.gates[i] == 0 then
+			tell(s.player, s, if facility.gates[i] == 0 then C.realms[i].name .. " open" else nil)
+		end
+		return true
 	end
 end
 local function interact(key, fn)
@@ -288,12 +295,23 @@ local function transfer(s, root, point, t)
 	root.CFrame = CFrame.new(point + Vector3.yAxis * 4)
 	root.AssemblyLinearVelocity = Vector3.zero
 end
-interact("Train", function(s, root, t)
-	local gain = facility.train(s, t)
-	if gain then
-		tell(s.player, s, "+" .. gain .. " strength")
-	end
-end)
+for key, stat in { Train = "strength", Tempo = "tempo", Sprint = "sprint" } do
+	interact(key, function(s, root, t)
+		local gain = facility.train(s, t, stat)
+		if not gain then
+			if s.p[stat] >= (if stat == "strength" then 999 else C.trainingLimit) then
+				tell(s.player, s, "Max level")
+			end
+			return
+		end
+		nodes[key]:SetAttribute("Exercise", t)
+		local line = if stat == "tempo"
+			then string.format("Punch speed  %.1f/s", 1 / C.strikeDelay(s.p))
+			elseif stat == "sprint" then string.format("Run speed  %.1f", C.speed(s.p))
+			else "Power  " .. s.p.strength
+		tell(s.player, s, line)
+	end)
+end
 interact("Transit", function(s, root, t)
 	if s.run then
 		return
@@ -310,8 +328,14 @@ for i = 1, 7 do
 	nodes["Door" .. i].Interact.Triggered:Connect(function(plr)
 		local t = clock()
 		local s, root = usable(plr, t)
-		if s then
-			hit(s, root, i, t, false)
+		if s and hit(s, root, i, t, false) and facility.gates[i] > 0 then
+			s.hold = { gate = i, expires = t + 8 }
+		end
+	end)
+	nodes["Door" .. i].Interact.TriggerEnded:Connect(function(plr)
+		local s = online[plr]
+		if s and s.hold and s.hold.gate == i then
+			s.hold = nil
 		end
 	end)
 	interact("Exit" .. i, function(s, root, t)
@@ -616,6 +640,26 @@ local function tickPlayer(plr, s, t, dt)
 	then
 		place(plr, s, root, t, "Back in the sanctuary")
 		return
+	end
+	-- Repeat only while the same player is holding the same reachable door.
+	local hold = s.hold
+	if hold then
+		local gate = nodes["Door" .. hold.gate]
+		if
+			t >= hold.expires
+			or not gate.Interact.Enabled
+			or s.run
+			or s.trial
+			or (root.Position - gate.Position).Magnitude > 17
+			or s.profile.closing
+			or t < s.blocked
+		then
+			s.hold = nil
+		elseif t >= s.impact then
+			if not hit(s, root, hold.gate, t, false) then
+				s.hold = nil
+			end
+		end
 	end
 	local sector = 1 + math.floor((-pos.Z - C.gate(1)) / 112)
 	if sector >= 1 and sector <= 7 and pos.Y < 5 and (s.pos - flat(nodes["Leak" .. sector].Position)).Magnitude < 4 then

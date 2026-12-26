@@ -3,7 +3,7 @@
 local r = require("@lune/roblox")
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
-local d = r.deserializePlace(fs.readFile("StealACreature.rbxl"))
+local d = r.deserializePlace(fs.readFile("SaveAnEgg.rbxl"))
 local V = r.Vector3.new
 local function signal()
 	local s = {}
@@ -26,7 +26,7 @@ end
 for _, o in world:GetChildren() do
 	local p = { Position = o.CFrame.Position, SetAttribute = nodes.SetAttribute, attrs = {} }
 	if o:FindFirstChild("Interact") then
-		p.Interact = { Enabled = true, Triggered = signal() }
+		p.Interact = { Enabled = true, Triggered = signal(), TriggerEnded = signal() }
 	end
 	if o:FindFirstChild("Sign") then
 		p.Sign = { Title = {} }
@@ -65,7 +65,13 @@ local services = {
 		Update = {
 			FireClient = function(_, plr, p, egg, cd, plot, msg, found, seals, trade, lap)
 				data[plr] = {
-					nectar = p.nectar, strength=p.strength, amber=p.bag["3"],bank=p.bank,slot=p.slots["1"],
+					nectar = p.nectar,
+					strength = p.strength,
+					tempo = p.tempo,
+					sprint = p.sprint,
+					amber = p.bag["3"],
+					bank = p.bank,
+					slot = p.slots["1"],
 					count = p.catches,
 					egg = egg,
 					cd = cd,
@@ -121,9 +127,15 @@ local function run(m)
 end
 run(d.ServerScriptService.Bloom.Main)
 local function player(id)
-	local root = setmetatable({Position=V(0,4,18)},{__newindex=function(self,key,value)
-		if key=="CFrame" then self.Position=value.Position else rawset(self,key,value) end
-	end})
+	local root = setmetatable({ Position = V(0, 4, 18) }, {
+		__newindex = function(self, key, value)
+			if key == "CFrame" then
+				self.Position = value.Position
+			else
+				rawset(self, key, value)
+			end
+		end,
+	})
 	local ch = {
 		FindFirstChild = function()
 			return root
@@ -169,24 +181,38 @@ local function walk(plr, x, z)
 	end
 end
 nodes.Door1.Interact.Triggered:fire(a)
-assert(nodes.Door1.attrs.Health==12)
-walk(a,-22,10)
+assert(nodes.Door1.attrs.Health == 12)
+walk(a, -22, 10)
 nodes.Train.Interact.Triggered:fire(a)
 nodes.Train.Interact.Triggered:fire(a)
-assert(data[a].strength==2)
-walk(a,0,-80)
-walk(b,0,-80)
+assert(data[a].strength == 2)
+nodes.Sprint.Interact.Triggered:fire(a)
+assert(data[a].sprint == 0)
+walk(a, -23, 30)
+nodes.Sprint.Interact.Triggered:fire(a)
+nodes.Sprint.Interact.Triggered:fire(a)
+assert(data[a].sprint == 1)
+walk(a, -23, -10)
+nodes.Tempo.Interact.Triggered:fire(a)
+assert(data[a].tempo == 1 and data[a].strength == 2)
+walk(a, 0, -80)
+walk(b, 0, -80)
 nodes.Door1.Interact.Triggered:fire(a)
 nodes.Door1.Interact.Triggered:fire(a)
-assert(nodes.Door1.attrs.Health==8)
+assert(nodes.Door1.attrs.Health == 8)
 nodes.Door1.Interact.Triggered:fire(b)
-assert(nodes.Door1.attrs.Health==5)
-for _=1,5 do tick() end
+assert(nodes.Door1.attrs.Health == 5)
+nodes.Door1.Interact.TriggerEnded:fire(a)
+nodes.Door1.Interact.TriggerEnded:fire(b)
+for _ = 1, 5 do
+	tick()
+end
+assert(nodes.Door1.attrs.Health == 5)
 nodes.Door1.Interact.Triggered:fire(a)
 nodes.Door1.Interact.Triggered:fire(b)
-assert(nodes.attrs.Depth==1 and not nodes.Door1.CanCollide)
-walk(a,0,-109)
-walk(b,0,-109)
+assert(nodes.attrs.Depth == 1 and not nodes.Door1.CanCollide)
+walk(a, 0, -109)
+walk(b, 0, -109)
 pickup:fire(a)
 pickup:fire(b)
 assert(data[a].egg == 1 and data[b].egg == 0 and not nodes.Egg1.Interact.Enabled)
@@ -276,40 +302,70 @@ local again = player(10)
 assert(data[again].trail == 3 and data[again].fox == 2 and data[again].best == time)
 print("Embedded Firefly Dash: denial, cancel, countdown, dash, four gates, reset and saved record passed")
 print("Embedded server: nest 2, chase, equip, distance gate, all three lights, replay rejection and persistence passed")
-for _=1,10 do tick() end
-action:fire(again,"Place",2)
-assert(data[again].slot==2 and data[again].strength==2 and data[again].amber==2)
-walk(again,0,-109)
-walk(again,25,-126)
+for _ = 1, 10 do
+	tick()
+end
+action:fire(again, "Place", 2)
+assert(data[again].tempo == 1 and data[again].sprint == 1)
+assert(data[again].slot == 2 and data[again].strength == 2 and data[again].amber == 2)
+walk(again, 0, -109)
+walk(again, 25, -126)
 nodes.Egg3.Interact.Triggered:fire(again)
-assert(data[again].egg==3)
-walk(again,17,-144)
+assert(data[again].egg == 3)
+walk(again, 17, -144)
 nodes.Exit1.Interact.Triggered:fire(again)
 tick()
-assert(data[again].egg==0 and data[again].count==3 and data[again].amber==3)
-for _=1,105 do tick() end
-local collect=nodes["Collect"..data[again].plot]
-walk(again,collect.Position.X,collect.Position.Z)
-assert(data[again].bank>0)
+assert(data[again].egg == 0 and data[again].count == 3 and data[again].amber == 3)
+for _ = 1, 105 do
+	tick()
+end
+local collect = nodes["Collect" .. data[again].plot]
+walk(again, collect.Position.X, collect.Position.Z)
+assert(data[again].bank > 0)
 collect.Interact.Triggered:fire(again)
-assert(data[again].bank==0)
-walk(again,0,-109)
-while now<1270 do tick() end
-assert(nodes.attrs.Phase=="Warning")
-while now<1290 do tick() end
-assert(nodes.attrs.Phase=="Critical")
-local new=player(91)
-assert(nodes.attrs.Depth==1 and data[new].count==0)
-while now<1300 do tick() end
-assert(nodes.attrs.Phase=="Collapse" and again.root.Position.Z==18 and not nodes.Egg1.Interact.Enabled)
-local late=player(92)
-while now<1307 do tick() end
-assert(nodes.attrs.Phase=="Rebuilding")
-while now<1314 do tick() end
-assert(nodes.attrs.Round==2 and nodes.attrs.Phase=="Open" and nodes.attrs.Depth==0 and nodes.Door1.CanCollide)
-assert(data[again].strength==2 and data[again].amber==3 and data[again].slot==2 and data[again].count==3)
-assert(nodes.Egg1.Interact.Enabled and data[late].count==0)
-print("Embedded facility: cooperative door, training, EVAC, plot collection, 314 seconds, mid-round arrivals, recall, reset and retention passed")
+assert(data[again].bank == 0)
+walk(again, 0, -109)
+while now < 1270 do
+	tick()
+end
+assert(nodes.attrs.Phase == "Warning")
+while now < 1290 do
+	tick()
+end
+assert(nodes.attrs.Phase == "Critical")
+local new = player(91)
+assert(nodes.attrs.Depth == 1 and data[new].count == 0)
+while now < 1300 do
+	tick()
+end
+assert(nodes.attrs.Phase == "Collapse" and again.root.Position.Z == 18 and not nodes.Egg1.Interact.Enabled)
+local late = player(92)
+while now < 1307 do
+	tick()
+end
+assert(nodes.attrs.Phase == "Rebuilding")
+while now < 1314 do
+	tick()
+end
+assert(nodes.attrs.Round == 2 and nodes.attrs.Phase == "Open" and nodes.attrs.Depth == 0 and nodes.Door1.CanCollide)
+assert(data[again].strength == 2 and data[again].amber == 3 and data[again].slot == 2 and data[again].count == 3)
+assert(nodes.Egg1.Interact.Enabled and data[late].count == 0)
+walk(again, 0, -80)
+nodes.Door1.Interact.Triggered:fire(again)
+assert(nodes.Door1.attrs.Health == 8)
+for _ = 1, 5 do
+	tick()
+end
+assert(nodes.Door1.attrs.Health == 4)
+nodes.Door1.Interact.TriggerEnded:fire(again)
+for _ = 1, 5 do
+	tick()
+end
+assert(nodes.Door1.attrs.Health == 4)
+print("Embedded gym: distance, three training stations, hold to hit, release and persisted ranks passed")
+print(
+	"Embedded facility: cooperative door, training, EVAC, plot collection, 314 seconds, mid-round arrivals, recall, reset and retention passed"
+)
 services.shutdown()
 print(
 	"Built server script: two simulated players, race, chase, income, invalid movement, rejoin, autosave and close passed"

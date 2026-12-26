@@ -103,9 +103,9 @@ return function(C, R)
 			grace = t + 0.95,
 			shield = C.power(s.p, "Shell"),
 			speed = realm.speed,
-			earliest = t + (nest.Magnitude - C.hatchRadius - 10) / 35,
+			earliest = t + (nest.Magnitude - C.hatchRadius - 10) / math.max(35, C.speed(s.p) + 13),
 		}
-		return true, realm.guardian .. " • reach EVAC or the sanctuary!"
+		return true, "Get the egg to safety!"
 	end
 	function X.step(s, t, dt)
 		local r = s.run
@@ -133,10 +133,10 @@ return function(C, R)
 			if r.shield > 0 then
 				r.grace = t + r.shield
 				r.shield = 0
-				return "shield", "Shell blocked the guardian • dash!"
+				return "shield", "Shell blocked the fire!"
 			end
 			s.run = nil
-			return "lost", "Caught! Your collection is safe"
+			return "lost", "Rescue interrupted • try again"
 		end
 		return nil
 	end

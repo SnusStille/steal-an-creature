@@ -42,12 +42,21 @@ return function(C, start, roll)
 		local index, _, left = C.clock(t, start)
 		return F.open and index == F.index and left > 0 and F.depth >= zone
 	end
-	function F.train(s, t)
+	function F.train(s, t, stat)
 		if s.run or s.trial or t < (s.exercise or 0) then
 			return false
 		end
 		s.exercise = t + 0.38
 		local p = s.p
+		if stat == "tempo" or stat == "sprint" then
+			if p[stat] >= C.trainingLimit then
+				return false
+			end
+			p[stat] += 1
+			return 1
+		elseif stat and stat ~= "strength" then
+			return false
+		end
 		local n = math.min(1 + (p.bag["2"] or 0), 999 - p.strength)
 		if n <= 0 then
 			return false
@@ -76,7 +85,7 @@ return function(C, start, roll)
 			end
 			p.bag["6"] -= 1
 		end
-		s.impact = t + 0.32
+		s.impact = t + C.strikeDelay(p)
 		local damage = math.min(F.gates[i], 2 + p.strength + (if chip then 50 else 0))
 		F.gates[i] -= damage
 		if F.gates[i] == 0 then

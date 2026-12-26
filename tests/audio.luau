@@ -1,7 +1,7 @@
 -- Simulate Roblox sound handles. The test ID mapping stays out of the place.
 local fs = require("@lune/fs")
 local r = require("@lune/roblox")
-local d = r.deserializePlace(fs.readFile("StealACreature.rbxl"))
+local d = r.deserializePlace(fs.readFile("SaveAnEgg.rbxl"))
 local luau = require("@lune/luau")
 local bloom = d.ReplicatedStorage.Bloom
 local C = luau.load(bloom.Catalog.Source)()

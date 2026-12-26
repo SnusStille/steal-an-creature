@@ -118,7 +118,7 @@ local function nest(g, nodes, m, id, c)
 	local pet = C.species[id]
 	local egg = oval(nodes, "Egg" .. id, V(3.6, 4.7, 3.6), m * at(0, 3.1, 0), pet[4], "SmoothPlastic")
 	egg:SetAttribute("Nest", id)
-	prompt(egg, "Steal", "")
+	prompt(egg, "Save", "")
 	egg.Interact.KeyboardKeyCode = E.KeyCode.E
 	egg.Interact.HoldDuration = 0.15
 	for k = 1, 3 do
@@ -587,51 +587,132 @@ return function(game)
 	spawn.Transparency = 1
 	spawn.Neutral = true
 	spawn.Duration = 0
-	for i, entry in
-		{
-			{ "Market", -26, -17, gold },
-			{ "DNA Lab", 26, -17, "FF9ED9" },
-			{ "Journal", 26, 13, "7AD8FF" },
-			{
-				"Train",
-				-22,
-				10,
-				"B4FA64",
-			},
-		}
+	-- Three specialist stations on the west side. Keep the centre unobstructed.
+	for _, entry in
+		{ { "Train", 10, "Power", "B0EB60" }, { "Tempo", -10, "Punch speed", "FF7254" }, {
+			"Sprint",
+			30,
+			"Run speed",
+			"58D8FF",
+		} }
 	do
-		local key, x, z, c = table.unpack(entry)
-		local f = at(x, 0, z)
-		round(hub, "Service ring", 12, 0.38, f * at(0, 0.19, 0), steel, "Metal")
-		round(hub, "Access pad", 11, 0.24, f * at(0, 0.46, 0), c, "Neon")
-		local kiosk = block(nodes, key, x, 2.4, z, 6, 3.8, 4, blue, "Metal")
+		local key, z, caption, c = table.unpack(entry)
+		local f = at(-25, 0, z) * turn(90)
+		local anchor = block(nodes, key, -23, 2.4, z, 1, 1, 1, steel)
+		anchor.Transparency = 1
+		prompt(anchor, caption, "")
+		anchor.Interact.HoldDuration = if key == "Sprint" then 0.45 else 0.28
+		anchor.Interact.MaxActivationDistance = 8
+		round(hub, "Training pad", 13, 0.38, f * at(0, 0.35, 0), steel, "Metal")
+		round(hub, "Training stripe", 12.5, 0.15, f * at(0, 0.58, 0), c, "SmoothPlastic")
+		round(hub, "Gym floor", 11.9, 0.09, f * at(0, 0.69, 0), "304558", "SmoothPlastic")
+		local function box(name, x, y, b, w, h, d, paint, mat)
+			return part(hub, name, V(w, h, d), f * at(x, y, b), paint, mat or "Metal")
+		end
+		local function moving(o)
+			o.Parent = anchor
+			o:SetAttribute("Equipment", key)
+			return o
+		end
 		if key == "Train" then
-			kiosk.Transparency = 1
 			for _, d in { -1, 1 } do
-				for j = 0, 1 do
-					round(
-						hub,
-						"Weight",
-						4.6 - 0.62 * j,
-						1.1,
-						f * at(d * (3 + j), 2.88, 0) * F.Angles(0, 0, pi / 2),
-						if j == 0 then steel else gold,
-						"Metal"
+				box("Rack", d * 2.6, 2.1, 0, 0.58, 3.5, 0.76, bone)
+				box("Base", d * 2.6, 0.88, 0, 0.86, 0.4, 4.7, blue)
+				for k = 0, 2 do
+					moving(
+						round(
+							hub,
+							"Weight",
+							4.4 - k * 0.78,
+							0.75,
+							f * at(d * (3.25 + k * 0.74), 4, 0) * F.Angles(0, 0, pi / 2),
+							if k == 1 then c else steel,
+							"Metal"
+						)
 					)
 				end
+				moving(round(hub, "Lock", 1.33, 0.4, f * at(d * 5.25, 4, 0) * F.Angles(0, 0, pi / 2), c, "Metal"))
 			end
-			beam(hub, "Bar", f * V(-5, 2.88, 0), f * V(5, 2.88, 0), 0.8, bone, "Metal")
-			prompt(kiosk, "Train +1", "Strength")
-			kiosk.Interact.HoldDuration = 0.24
-		else
-			block(hub, "Awning", x, 6.6, z, 9, 1, 6, c, "Metal")
+			moving(beam(hub, "Bar", f * V(-5.65, 4, 0), f * V(5.65, 4, 0), 0.55, bone, "Metal"))
+			box("Bench", 0, 1.45, 0, 2.6, 0.85, 6, "182A41", "SmoothPlastic")
+			box("Seam", 0, 1.16, 0, 2.68, 0.22, 6.12, c)
+		elseif key == "Tempo" then
+			box("Bag support", 0, 5, -3.6, 0.77, 9.3, 0.77, blue)
+			box("Hanger", 0, 9.3, -1.7, 0.79, 0.64, 4.7, bone)
+			beam(hub, "Brace", f * V(0, 6.7, -3.6), f * V(0, 9, -1), 0.43, steel, "Metal")
 			for _, d in { -1, 1 } do
-				block(hub, "Strut", x + d * 3.3, 3.5, z, 1, 6.2, 3, bone, "Metal")
-				block(hub, "Eye", x + d, 2.9, z + 2.2, 0.7, 1, 0.46, c, "Neon")
+				moving(beam(hub, "Strap", f * V(0, 9, 0), f * V(d * 1.1, 7, 0), 0.23, steel, "Metal"))
 			end
-			prompt(kiosk, "Open", key)
+			moving(round(hub, "Heavy bag", 3.42, 5.25, f * at(0, 4.63, 0), "BE3433", "Fabric"))
+			for _, d in { -1, 1 } do
+				moving(round(hub, "Leather cuff", 3.55, 0.61, f * at(0, 4.63 + 2.36 * d, 0), steel, "SmoothPlastic"))
+				moving(round(hub, "Contrast stitch", 3.51, 0.15, f * at(0, 4.63 + 1.93 * d, 0), gold, "SmoothPlastic"))
+			end
+			moving(
+				round(hub, "Target", 1.82, 0.2, f * at(0, 4.65, 1.68) * F.Angles(pi / 2, 0, 0), bone, "SmoothPlastic")
+			)
+			moving(round(hub, "Bullseye", 1, 0.26, f * at(0, 4.65, 1.73) * F.Angles(pi / 2, 0, 0), c, "SmoothPlastic"))
+		else
+			box("Belt", 0, 1, 0, 5, 0.62, 8, blue)
+			box("Tread", 0, 1.26, 0, 4.48, 0.21, 7.92, "152534", "SmoothPlastic")
+			for _, d in { -1, 1 } do
+				box("Deck rail", 2.5 * d, 1.31, 0, 0.44, 0.46, 8.48, c)
+				beam(hub, "Support", f * V(2.48 * d, 1.39, -3.5), f * V(2.48 * d, 5, -2.36), 0.39, bone, "Metal")
+				box("Grip", 2.48 * d, 4.85, -1.15, 0.48, 0.54, 3.5, steel)
+			end
+			for j = 0, 6 do
+				moving(box("Belt cleat", 0, 1.4, j - 3, 3.97, 0.04, 0.14, "6598A7"))
+			end
+			box("Console", 0, 5, -2.57, 5.65, 1.94, 0.76, steel)
+			box("Readout", 0, 5.07, -2.14, 4.77, 1.16, 0.14, c, "Neon")
 		end
-		label(kiosk, if key == "Train" then "TRAIN" else key, 6.1, c, 58)
+		local sign = box("Station", 0, 1.5, 5.4, 8.9, 1.55, 0.34, steel)
+		local board = obj(sign, "SurfaceGui", "Face")
+		board.Face = E.NormalId.Back
+		board.CanvasSize = r.Vector2.new(426, 75)
+		board.LightInfluence = 0
+		local line = obj(board, "TextLabel", "Activity")
+		line.Text = string.upper(caption)
+		line.Size = r.UDim2.fromScale(1, 1)
+		line.BackgroundTransparency = 1
+		line.FontFace = r.Font.fromName("GothamSSm", E.FontWeight.Bold)
+		line.TextColor3 = r.Color3.fromHex(c)
+		line.TextSize = 48
+	end
+	-- Low, coordinated east-side kiosks. Only the nearest prompt draws a label.
+	for _, entry in { { "Market", -10, gold }, { "DNA Lab", 30, "E78CCC" }, { "Journal", 10, "77DDEF" } } do
+		local key, z, c = table.unpack(entry)
+		local f = at(26, 0, z) * turn(-90)
+		local kiosk = part(nodes, key, V(7, 3.2, 3.7), f * at(0, 2.2, 0), steel, "Metal")
+		round(hub, "Kiosk base", 10.7, 0.59, f * at(0, 0.48, 0), blue, "Metal")
+		for _, d in { -1, 1 } do
+			part(hub, "Post", V(0.55, 6, 0.55), f * at(d * 3.1, 3.45, -1.3), bone, "Metal")
+		end
+		part(hub, "Canopy", V(8.7, 0.48, 5.2), f * at(0, 6.57, -0.2), steel, "Metal")
+		for i = -2, 2 do
+			part(
+				hub,
+				"Scallop",
+				V(1.7, 0.96, 2.1),
+				f * at(i * 1.72, 6.31, 2) * F.Angles(0.29, 0, 0),
+				if i % 2 == 0 then c else bone,
+				"Fabric"
+			)
+		end
+		part(hub, "Serving ledge", V(7.7, 0.39, 4.6), f * at(0, 3.76, 0), bone, "Metal")
+		part(hub, "Inset", V(6, 0.28, 0.16), f * at(0, 3.08, 1.87), c, "Neon")
+		local tag = obj(kiosk, "SurfaceGui", "Face")
+		tag.Face = E.NormalId.Back
+		tag.LightInfluence = 0
+		tag.CanvasSize = r.Vector2.new(410, 180)
+		local line = obj(tag, "TextLabel", "Service")
+		line.Text = key
+		line.Size = r.UDim2.fromScale(1, 1)
+		line.BackgroundTransparency = 1
+		line.TextColor3 = r.Color3.fromHex(c)
+		line.FontFace = r.Font.fromName("GothamSSm", E.FontWeight.Bold)
+		line.TextSize = 71
+		prompt(kiosk, key, "")
 	end
 	for i = 1, 3 do
 		for _, s in { -1, 1 } do
@@ -657,7 +738,7 @@ return function(game)
 		local cap = obj(line, "UITextSizeConstraint", "Cap")
 		cap.MaxTextSize = size
 	end
-	boardLabel("Title", "ARK 07   /   RESCUE CONTROL", 31, 69, 46, mint)
+	boardLabel("Title", "SAVE AN EGG", 31, 69, 46, mint)
 	boardLabel("Clock", "5:00", 104, 157, 152, "FFFCE5")
 	boardLabel("Notice", "TRAIN    •    BREAK IN    •    RESCUE", 331, 53, 39, "FFD764")
 	boardLabel("Discovery", "RETURN VIA THE CYAN EVAC PAD", 392, 46, 34, bone)
@@ -674,8 +755,8 @@ return function(game)
 		block(hub, "Column", 31 + s * 10.9, 7, -54, 1.1, 14, 1.5, blue, "Metal")
 	end
 	local transfer = round(nodes, "Transit", 12, 0.6, at(-25, 0.4, -54), "80FDF6", "Neon")
-	label(transfer, "Transit", 4, mint, 48)
-	prompt(transfer, "Travel", "Deepest open lab")
+	label(transfer, "Transit", 4, mint, 19)
+	prompt(transfer, "Travel", "")
 	for k = 0, 2 do
 		for _, s in { -1, 1 } do
 			local x = -25 + s * (4.4 + 0.3 * k)
@@ -728,34 +809,56 @@ return function(game)
 		structure(block(front, "Marquee trim", 0, 38 + s * 7.1, -face + 4.4, 64, 0.85, 4, gold, "Metal"), 1, "Roof")
 	end
 	local font = {
+		S = { "01111", "10000", "10000", "01110", "00001", "00001", "11110" },
 		A = { "01110", "10001", "10001", "11111", "10001", "10001", "10001" },
-		R = { "11110", "10001", "10001", "11110", "10100", "10010", "10001" },
-		K = { "10001", "10010", "10100", "11000", "10100", "10010", "10001" },
-		["0"] = { "01110", "10001", "10011", "10101", "11001", "10001", "01110" },
-		["7"] = { "11111", "00001", "00010", "00100", "01000", "01000", "01000" },
+		V = { "10001", "10001", "10001", "10001", "10001", "01010", "00100" },
+		E = { "11111", "10000", "10000", "11110", "10000", "10000", "11111" },
+		N = { "10001", "11001", "11001", "10101", "10011", "10011", "10001" },
+		G = { "01111", "10000", "10000", "10111", "10001", "10001", "01111" },
 	}
-	for i, ch in { "A", "R", "K", "0", "7" } do
+	-- Merge adjacent lit pixels into strips. The marquee participates in the collapse.
+	for i, ch in { "S", "A", "V", "E", "A", "N", "E", "G", "G" } do
+		local x = (i - 5) * 6.12 + (if i < 5 then -2.35 elseif i > 6 then 2.35 else 0)
 		for row, line in font[ch] do
-			for col = 1, 5 do
-				if line:sub(col, col) == "1" then
-					structure(
-						block(
-							front,
-							"Letter",
-							(i - 3) * 9.4 + (col - 3) * 1.5 + (if i > 3 then 1.4 else -1.4),
-							38 + (4 - row) * 1.5,
-							-face + 5.9,
-							1.51,
-							1.51,
-							1.1,
-							if i > 3 then gold else mint,
-							"Neon"
-						),
-						1,
-						"Sign"
-					)
+			local first = 1
+			while first <= 5 do
+				local a, b = line:find("1+", first)
+				if not a then
+					break
 				end
+				local width = b - a + 1
+				local c = if i >= 7 then gold elseif i <= 4 then "FFFEDE" else mint
+				structure(
+					block(
+						front,
+						"Letter",
+						x + ((a + b) / 2 - 3),
+						38 + (4 - row) * 1.36,
+						-face + 5.9,
+						width,
+						1.37,
+						1,
+						c,
+						"Neon"
+					),
+					1,
+					"Sign"
+				)
+				first = b + 1
 			end
+		end
+	end
+	for _, s in { -1, 1 } do
+		local f = at(s * 35, 39, -face + 5)
+		local crest = structure(oval(front, "Rescue beacon", V(7, 9, 5), f, "FF7B3D", "Neon"), 1, "Wall")
+		burn(crest, 9)
+		structure(
+			oval(front, "Rescue shell", V(5.3, 7.3, 3.8), f * at(0, 0, 1.5), "FFF1C7", "SmoothPlastic"),
+			1,
+			"Wall"
+		)
+		for _, dims in { V(1, 3.8, 0.46), V(3.35, 1, 0.46) } do
+			structure(part(front, "Rescue cross", dims, f * at(0, 0, 3.48), "FF5233", "Neon"), 1, "Wall")
 		end
 	end
 	for i, realm in C.realms do
@@ -782,7 +885,7 @@ return function(game)
 		)
 		local slab = block(nodes, "Door" .. i, 0, 12, -y, 24, 24, 3, steel, "Metal", true)
 		label(slab, string.format("%02d   /   %s", i, realm.name), 12.9, c, 104)
-		prompt(slab, "Strike", realm.name .. "  •  " .. C.durability[i] .. " HP")
+		prompt(slab, "Hold to hit", "")
 		slab.Interact.MaxActivationDistance = 17
 		slab.Interact.HoldDuration = 0.16
 		slab:SetAttribute("Health", C.durability[i])

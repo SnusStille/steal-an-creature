@@ -7,7 +7,7 @@ d=ImageDraw.Draw(im)
 def text(x,y,t,col="fff6e3",size=24,anchor="mm"):
     font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",size)
     d.text((x,y),t,fill="#"+col,font=font,anchor=anchor)
-text(60,66,"STEAL A CREATURE!",size=52,anchor="lm")
+text(60,66,"SAVE AN EGG",size=52,anchor="lm")
 text(1440,68,"A R K    0 7     /     FIELD GUIDE     01","a6e9d8",22,"rm")
 for r,(title,color) in enumerate(zip(["Emerald Forest","Crystal Caverns","Forgotten Jungle","Frozen Kingdom  /  Inferno Valley  /  Sky Islands","The Void  /  Secret + Divine  /  DNA Lab","The three Watches"],["82F2AA","8DDBFF","FFC66A","FFA4CA","CEA6FF","FFF4BC"])):
     y=130+275*r

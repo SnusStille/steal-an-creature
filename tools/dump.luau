@@ -1,6 +1,6 @@
 local r = require("@lune/roblox")
 local fs = require("@lune/fs")
-local game = r.deserializePlace(fs.readFile("StealACreature.rbxl"))
+local game = r.deserializePlace(fs.readFile("SaveAnEgg.rbxl"))
 local parts = {}
 for _, p in game.Workspace:GetDescendants() do
 	if p:IsA("BasePart") and p.Transparency < 1 then

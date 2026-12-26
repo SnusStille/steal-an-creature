@@ -1,6 +1,6 @@
 local r = require("@lune/roblox")
 local fs = require("@lune/fs")
-local place = r.deserializePlace(fs.readFile("StealACreature.rbxl"))
+local place = r.deserializePlace(fs.readFile("SaveAnEgg.rbxl"))
 local Mesh = require("@lune/luau").load(place.StarterPlayer.StarterPlayerScripts.Bloom.Skin.Source, {
 	environment = { Vector3 = r.Vector3, Color3 = r.Color3, CFrame = r.CFrame, Instance = r.Instance, Enum = r.Enum },
 })()

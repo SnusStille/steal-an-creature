@@ -2,7 +2,7 @@
 
 The command in the supplied JSON starts a local process. It needs to run on the Mac that has Studio installed. This cloud checkout runs on a separate Linux machine. There is no need to share passwords, cookies or public ports.
 
-Open the downloaded StealACreature.rbxl in Studio. In a Mac terminal with Codex CLI installed, start from the project directory and run the helper below. It checks the StudioMCP path, preserves an existing entry and registers the command if it is missing.
+Open the downloaded SaveAnEgg.rbxl in Studio. In a Mac terminal with Codex CLI installed, start from the project directory and run the helper below. It checks the StudioMCP path, preserves an existing entry and registers the command if it is missing.
 
 ```bash
 bash tools/connect-studio.command

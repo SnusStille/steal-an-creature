@@ -124,7 +124,7 @@ test("guardian capture, shield and recovery", function()
 	end
 end)
 test("all 28 lab rescues via first gate or EVAC without duplicate grants", function()
-	local d = rb.deserializePlace(require("@lune/fs").readFile("StealACreature.rbxl"))
+	local d = rb.deserializePlace(require("@lune/fs").readFile("SaveAnEgg.rbxl"))
 	local nodes = d.Workspace.Bloomwake.Nodes
 	local p = R.new()
 	for id=1,29 do

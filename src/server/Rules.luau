@@ -5,6 +5,8 @@ return function(C)
 		return {
 			version = 1,
 			strength = 1,
+			tempo = 0,
+			sprint = 0,
 			bank = 0,
 			slots = {},
 			bag = {},
@@ -43,7 +45,16 @@ return function(C)
 		then
 			return false
 		end
-		for k, limits in { strength = { 1, 999 }, bank = { 0, 1000000 }, music = { 0, 100 }, fx = { 0, 100 } } do
+		for k, limits in
+			{
+				strength = { 1, 999 },
+				tempo = { 0, C.trainingLimit },
+				sprint = { 0, C.trainingLimit },
+				bank = { 0, 1000000 },
+				music = { 0, 100 },
+				fx = { 0, 100 },
+			}
+		do
 			if p[k] ~= nil and not int(p[k], limits[1], limits[2]) then
 				return false
 			end
@@ -139,6 +150,8 @@ return function(C)
 	end
 	function R.prepare(p)
 		p.strength = p.strength or 1
+		p.sprint = p.sprint or 0
+		p.tempo = p.tempo or 0
 		p.bank = p.bank or 0
 		p.bag = p.bag or {}
 		p.slots = p.slots or {}
@@ -338,7 +351,7 @@ return function(C)
 				earned = " • Plot crest unlocked!"
 			end
 		end
-		return (if fresh then "Hatched " else "Bond +1 • ") .. C.species[id][1] .. "  +" .. gain .. earned
+		return (if fresh then "Saved " else "Bond +1 • ") .. C.species[id][1] .. "  +" .. gain .. earned
 	end
 	function R.award(p, cycle)
 		if p.titan >= cycle then

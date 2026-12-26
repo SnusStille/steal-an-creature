@@ -173,9 +173,13 @@ function C.income(p)
 	end
 	return n * (1 + p.Habitat) + C.power(p, "Bloom")
 end
+C.trainingLimit = 20
+function C.strikeDelay(p)
+	return 0.40 - 0.01 * (p.tempo or 0)
+end
 function C.speed(p)
 	local fleet = C.power(p, "Fleet")
-	return 17 + p.Boots + (if fleet > 0 then fleet + 1 else 0)
+	return 17 + (p.sprint or 0) * 0.30 + p.Boots + (if fleet > 0 then fleet + 1 else 0)
 end
 function C.quest(p)
 	if p.equip == 2 and (p.trail or 0) < 3 then
@@ -186,7 +190,7 @@ function C.quest(p)
 	end
 	local n = C.count(p)
 	if n == 0 then
-		return "Train • break gate 01 • save your first egg"
+		return "Save your first egg"
 	end
 	if n < 2 then
 		return "Find a second species • unlock Caverns"

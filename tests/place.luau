@@ -1,7 +1,7 @@
 local r = require("@lune/roblox")
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
-local bytes = fs.readFile("StealACreature.rbxl")
+local bytes = fs.readFile("SaveAnEgg.rbxl")
 assert(bytes:sub(1, 8) == "<roblox!" and #bytes > 10000)
 local d = r.deserializePlace(bytes)
 local nodes = d.Workspace.Bloomwake.Nodes
@@ -42,7 +42,7 @@ for _, o in d:GetDescendants() do
 	end
 end
 print("Counts", scripts, prompts)
-assert(scripts == 22 and prompts == 64 and remotes == 2 and bases == 1)
+assert(scripts == 22 and prompts == 66 and remotes == 2 and bases == 1)
 assert(d.Workspace.StreamingEnabled and nodes.ModelStreamingMode == r.Enum.ModelStreamingMode.Persistent)
 assert(not d.ServerScriptService.Bloom.Main.Disabled)
 assert(not d.StarterPlayer.StarterPlayerScripts.Bloom.Main.Disabled)
@@ -110,7 +110,7 @@ end
 for i = 1, 29 do
 	if i ~= 19 then
 		local q = nodes["Egg" .. i].Interact
-		assert(q.ActionText == "Steal" and q.ObjectText == "" and q.KeyboardKeyCode == r.Enum.KeyCode.E)
+		assert(q.ActionText == "Save" and q.ObjectText == "" and q.KeyboardKeyCode == r.Enum.KeyCode.E)
 	end
 end
-print("Boundary: continuous persistent barriers along plaza and labs plus 28 compact steal prompts passed")
+print("Boundary: continuous persistent barriers along plaza and labs plus 28 compact rescue prompts passed")

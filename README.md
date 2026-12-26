@@ -1,10 +1,10 @@
-# Steal a Creature! · ARK 07
+# Save an Egg · ARK 07
 
-[Roblox place](StealACreature.rbxl) · [Studio on macOS](docs/STUDIO.md) · [Backup before the rebuild](backups/Firefly-2.2.rbxl) · [Blender set](assets/ARK07.blend) · [Mossy Bushfox](assets/bushfox/README.md) · [Sporeling Frog](assets/sporeling/README.md) · [Audio setup](assets/audio/README.md)
+[Roblox place](SaveAnEgg.rbxl) · [Studio on macOS](docs/STUDIO.md) · [Backup before the rebuild](backups/Firefly-2.2.rbxl) · [Blender set](assets/ARK07.blend) · [Mossy Bushfox](assets/bushfox/README.md) · [Sporeling Frog](assets/sporeling/README.md) · [Audio setup](assets/audio/README.md)
 
 ![ARK 07, Blender reconstruction](docs/Entrance.png)
 
-This development build replaces the archipelago with a single research complex. Open **StealACreature.rbxl** in Roblox Studio and choose **Play**. The build was read back in Lune with simulated players. It still needs hands-on playtesting in Studio. The images here are offline Blender views without Studio effects or UI.
+This development build replaces the archipelago with a single research complex. Open **SaveAnEgg.rbxl** in Roblox Studio and choose **Play**. The build was read back in Lune with simulated players. It still needs hands-on playtesting in Studio. The images here are offline Blender views without Studio effects or UI.
 
 ## First rescue
 

@@ -2,7 +2,7 @@
 local r = require("@lune/roblox")
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
-local d = r.deserializePlace(fs.readFile("StealACreature.rbxl"))
+local d = r.deserializePlace(fs.readFile("SaveAnEgg.rbxl"))
 local function signal()
 	local s = {}
 	function s:Connect(fn)

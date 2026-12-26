@@ -1,7 +1,7 @@
 -- Feed the client the real tags, sector numbers, damage levels and transforms
 -- from the saved place. Stub only the mutable renderer, clock and emitters.
 local r = require("@lune/roblox")
-local d = r.deserializePlace(require("@lune/fs").readFile("StealACreature.rbxl"))
+local d = r.deserializePlace(require("@lune/fs").readFile("SaveAnEgg.rbxl"))
 local luau = require("@lune/luau")
 local f = d.StarterPlayer.StarterPlayerScripts.Bloom
 local C = luau.load(d.ReplicatedStorage.Bloom.Catalog.Source)()

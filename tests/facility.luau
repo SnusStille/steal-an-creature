@@ -97,3 +97,25 @@ for j, group in C.departments do
 	assert(mask == 2 ^ j - 1 and total == j and R.valid(collector))
 end
 print("Collection: seven permanent plot crests, no duplicate unlocks and full keeper rank passed")
+
+local runner = R.new()
+runner.sprint = nil
+runner.tempo = nil
+assert(R.valid(runner))
+R.prepare(runner)
+local trainee = X.join(runner, 0)
+local course = build(C, 0, low)
+trainee.pos = V(0, 0, -C.gate(1) + 7)
+assert(C.speed(runner) == 17 and C.strikeDelay(runner) == 0.4)
+for i = 1, C.trainingLimit do
+	assert(course.train(trainee, i, "tempo"))
+	assert(not course.train(trainee, i + 0.01, "sprint"))
+	assert(course.train(trainee, i + 0.5, "sprint"))
+end
+assert(C.speed(runner) == 23 and C.strikeDelay(runner) == 0.2 and runner.strength == 1)
+assert(not course.train(trainee, 35, "tempo") and not course.train(trainee, 36, "sprint"))
+assert(course.strike(trainee, 1, 37) and not course.strike(trainee, 1, 37.18) and course.strike(trainee, 1, 37.21))
+assert(R.valid(runner))
+runner.tempo = C.trainingLimit + 1
+assert(not R.valid(runner))
+print("Training: legacy ranks, separate caps, movement budget and max punch cadence passed")
