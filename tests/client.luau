@@ -808,6 +808,29 @@ print("Embedded Firefly HUD: map, start, cancel, lights, return gate, finish and
 print(
 	"Built client script: startup, chase HUD, discovery, eight journal pages, pet collection, bag, market, fusion, map, settings and full collection passed"
 )
+do
+	local anchor = nodes.Plot1
+	local here = player.Character.HumanoidRootPart
+	local pos = here.Position
+	local getTime = workspace.GetServerTimeNow
+	here.Position = anchor.Position + r.Vector3.yAxis * 3
+	anchor.attrs.Familiar = 41
+	anchor:GetAttributeChangedSignal("Familiar"):fire()
+	local tag = anchor.children[#anchor.children]
+	assert(tag.Name == "Spirit")
+	heart:fire(0.1)
+	local first = tag.StudsOffsetWorldSpace
+	workspace.GetServerTimeNow = function()
+		return 1002.25
+	end
+	heart:fire(0.1)
+	assert((first - tag.StudsOffsetWorldSpace).Magnitude > 1)
+	here.Position = pos
+	workspace.GetServerTimeNow = getTime
+	anchor.attrs.Familiar = 0
+	anchor:GetAttributeChangedSignal("Familiar"):fire()
+	print("Garden: fallback portrait follows the live resident path")
+end
 -- Exercise the actor lifecycle separately with substitute MeshParts and a flat
 -- raycast. mesh.luau covers the real decoder and per-bone transforms.
 local shown = {}
@@ -919,6 +942,34 @@ print("Embedded golem controller: forest perch, follower and Bloom response pass
 print("Embedded frog controller: pond, follower and shell reaction passed")
 print("Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors")
 
+do
+	local anchor = nodes.Plot5
+	player.attrs.Familiar = 0
+	root.Position = anchor.Position + r.Vector3.yAxis * 3
+	root.CFrame = r.CFrame.new(root.Position)
+	present(0)
+	local prior = count
+	local slots = { anchor, nodes.Display5_2, nodes.Display5_3 }
+	for i, part in slots do
+		part.attrs.Familiar = i * 10 + 1
+		part.Spirit = { Parent = part }
+	end
+	table.clear(shown)
+	for frame = 1, 170 do
+		present(0, 0.1)
+		assert(count == prior + 3)
+		for _, part in slots do
+			assert(part.Spirit.Enabled == false)
+		end
+	end
+	assert(shown.Walk and shown.Run and shown.Idle)
+	for _, part in slots do
+		part.attrs.Familiar = 0
+	end
+	present(0)
+	assert(count == prior)
+	print("Garden: three concurrent mesh actors walk, run, rest and release their slots")
+end
 -- Traverse every path through the seven shared bulkheads.
 local route = run(f.Route)
 local V = r.Vector3.new

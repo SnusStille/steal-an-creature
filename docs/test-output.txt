@@ -57,7 +57,9 @@ Embedded strike: shoulder wind-up, release, restoration and reduced motion passe
 Navigation HUD: egg chase overrides den, plot selection and synchronized nest timer passed
 Embedded Firefly HUD: map, start, cancel, lights, return gate, finish and retry passed
 Built client script: startup, chase HUD, discovery, eight journal pages, pet collection, bag, market, fusion, map, settings and full collection passed
+Garden: fallback portrait follows the live resident path
 Embedded golem controller: forest perch, follower and Bloom response passed
 Embedded frog controller: pond, follower and shell reaction passed
 Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors
+Garden: three concurrent mesh actors walk, run, rest and release their slots
 Compass: 784 nest pairs and 56 plot routes passed through the bulkheads
