@@ -211,7 +211,7 @@ local function illuminate(t, pos, reduced, active, found, race)
 	end
 	local delta = if active then (sites[active].Position - pos) * Vector3.new(1, 0, 1) else Vector3.zero
 	local distance = delta.Magnitude
-	if not active or distance < 5 or distance > 75 then
+	if not active or distance < 5 or distance > 75 or pos.Z > -98 then
 		if dots[1].Transparency < 1 then
 			for _, dot in dots do
 				dot.Transparency = 1

@@ -237,6 +237,37 @@ end
 click("Journal")
 click("Map")
 click("Track Firefly Dash")
+local function hasLabel(obj, prefix)
+	if obj.kind == "TextLabel" and string.sub(obj.Text, 1, #prefix) == prefix then
+		return true
+	end
+	for _, child in obj.children do
+		if hasLabel(child, prefix) then
+			return true
+		end
+	end
+	return false
+end
+player.Character.HumanoidRootPart.Position = nodes.Egg2.Position
+send()
+assert(hasLabel(player.PlayerGui, "Firefly Dash  •  Start"))
+send(2)
+assert(hasLabel(player.PlayerGui, "RUN!") and hasLabel(player.PlayerGui, "Bridge   •"))
+send()
+assert(hasLabel(player.PlayerGui, "Firefly Dash  •  Start"))
+click("Journal")
+click("Map")
+click("Track plot 1")
+heart:fire(0.1)
+assert(hasLabel(player.PlayerGui, "Follow the compass to your plot"))
+nodes.Egg2.attrs.ReadyAt = 1007
+nodes.Guide.Interact.Triggered:fire()
+heart:fire(0.1)
+assert(hasLabel(player.PlayerGui, "Nest 2  •  Ready in 6s"))
+nodes.Egg2.attrs.ReadyAt = nil
+heart:fire(0.1)
+assert(not hasLabel(player.PlayerGui, "Nest 2  •  Ready in"))
+print("Navigation HUD: egg chase overrides den, plot selection and synchronized nest timer passed")
 local function lapFrame(nextPoint, start)
 	update:fire(p, 0, 0, 1, nil, nil, { 0, 0, 0 }, {}, { nextPoint = nextPoint, start = start })
 	heart:fire(0.1)

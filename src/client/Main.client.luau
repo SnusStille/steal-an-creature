@@ -350,7 +350,7 @@ local function map()
 		)
 		elseif lights == 3 then "Firefly Dash    /    Run through all 3 lights and back in 30s"
 		elseif not p.pets["2"] then "Bushfox trail    /    Bring home the egg from Forest nest 2"
-		else "Bushfox trail    /    " .. lights .. " of 3    •    " .. ({ "Roots", "Moonwell", "Mist" })[lights + 1]
+		else "Bushfox trail    /    " .. lights .. " of 3    •    " .. C.course[lights + 1]
 	text(body, hint, 4, 141, 552, 39, 15, "A5FFCF")
 	text(
 		body,
@@ -629,7 +629,14 @@ RunService.Heartbeat:Connect(function(dt)
 	local waiting
 	local pos = root.Position
 	local remaining
-	if lap or tracked == "Den" then
+	if not lap and carrying == 0 then
+		quest.Text = if tracked == 0
+			then "Follow the compass to your plot"
+			elseif tracked == 19 then "Follow the compass to the DNA Lab"
+			elseif type(tracked) == "number" then "Tracking  •  " .. C.species[tracked][1]
+			else C.quest(p)
+	end
+	if lap or (carrying == 0 and tracked == "Den") then
 		destination = 1
 		local step = if lap then lap.nextPoint else 4
 		target = if step == 4 then nodes.Burrow.Position else nodes["Ember" .. step].Position
@@ -689,7 +696,7 @@ RunService.Heartbeat:Connect(function(dt)
 		if onTrail then
 			local nextLight = (p.trail or 0) + 1
 			target = nodes["Ember" .. nextLight].Position
-			name = ({ "Roots", "Moonwell", "Mist" })[nextLight]
+			name = C.course[nextLight]
 		elseif id % 6 == 0 and seals[realm] < 2 then
 			target = nodes["Seal" .. realm .. "_" .. (seals[realm] + 1)].Position
 			name = if seals[realm] == 0 then "Moon seal" else "Sun seal"
@@ -715,5 +722,9 @@ RunService.Heartbeat:Connect(function(dt)
 		then name .. "  •  Ready in " .. waiting .. "s"
 		else name .. "   •   " .. (remaining or math.ceil(delta.Magnitude)) .. " st"
 	compass.Visible = not panel.Visible
-		and (carrying > 0 or waiting ~= nil or delta.Magnitude > (if lap or tracked == "Den" then 4 else 7))
+		and (
+			carrying > 0
+			or waiting ~= nil
+			or delta.Magnitude > (if lap or (carrying == 0 and tracked == "Den") then 4 else 7)
+		)
 end)
