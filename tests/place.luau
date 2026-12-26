@@ -9,7 +9,7 @@ local cam = d.Workspace.CurrentCamera
 assert(cam and cam.CameraType == r.Enum.CameraType.Custom)
 assert(cam.CFrame.LookVector:Dot((r.Vector3.new(0, 22, -89) - cam.CFrame.Position).Unit) > 0.9999)
 local board = nodes.Board.Sign
-assert(board:IsA("SurfaceGui") and board.Face == r.Enum.NormalId.Back and board.Clock.Text == "5:00")
+assert(board:IsA("SurfaceGui") and board.Face == r.Enum.NormalId.Back and board.Clock.Text == "4:46")
 for i = 1, 7 do
 	assert(board["Lab" .. i]:IsA("Frame"))
 end
@@ -114,3 +114,16 @@ for i = 1, 29 do
 	end
 end
 print("Boundary: continuous persistent barriers along plaza and labs plus 28 compact rescue prompts passed")
+local crowns, lights, rails = 0, 0, 0
+for _, o in d.Workspace.Bloomwake:GetDescendants() do
+	if o:HasTag("WindTree") then
+		assert(o:IsA("Model") and o.PrimaryPart and o.PrimaryPart.Anchored and o.PrimaryPart.Parent == o)
+		crowns += 1
+	elseif o.Name == "Gate lantern" then
+		lights += 1
+	elseif o.Name == "Cross rail" then
+		rails += 1
+	end
+end
+print("Canopies, gate lanterns and crossed rails", crowns, lights, rails)
+assert(crowns >= 12 and lights == 12 and rails >= 180)

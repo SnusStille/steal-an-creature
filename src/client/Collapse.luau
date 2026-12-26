@@ -119,6 +119,9 @@ return function(t, pos, p, left, phase)
 	local sec = math.ceil(left)
 	if sec ~= lastSec then
 		lastSec = sec
+		if sec == 2 then
+			sound.play("Buckling", nil, 0.54)
+		end
 		if
 			left > 0
 			and (
@@ -165,6 +168,13 @@ return function(t, pos, p, left, phase)
 	if falling and not rising then
 		local wave = math.min(7, math.floor(-left / C.round.fall * 9) + 1)
 		if wave ~= stage then
+			-- Spatial debris can be several hundred studs away from recalled players.
+			if stage < 3 and wave >= 3 then
+				sound.play("GlassFall", nil, 1.43)
+			end
+			if stage < 7 and wave >= 7 then
+				sound.play("GroundHit", nil, 0.48)
+			end
 			stage = wave
 			if not reduced then
 				smoke[wave]:Emit(38)

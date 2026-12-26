@@ -157,6 +157,11 @@ cam.data.type="PERSP"
 cam.data.lens=25
 render("Entrance",(0,89,22),(0,-89,-7),170)
 render("Court",(0,89,20),(6,-123,15),160)
+cam.data.lens=28
+render("Paddocks",(56,-5,2),(-29,-26,25),70)
+render("Wildwood",(2,156,10),(9,-35,0),62)
+for j,place in enumerate(["Wood","Crystal","Jungle","Ice","Lava","Sky","Void"]):
+    render(place,(0,145+112*j,11),(-3,-34,-4),64)
 cam.data.lens=40
 render("Market",(27,-6.5,4.2),(-59,-24,19),60)
 render("Fuse",(27,-18,5.4),(-32,-13,8),32)

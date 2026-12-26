@@ -55,7 +55,7 @@ local function check(left, lab, key)
 		assert(math.abs(h.Volume - (if key == stem then 0.465 else 0)) < 0.001)
 	end
 end
-check(300, false, "Plaza")
+check(C.round.open, false, "Plaza")
 check(130, true, "Explore")
 check(10, true, "Danger")
 check(0, false, nil)
@@ -79,7 +79,7 @@ for _, file in fs.readDir("assets/audio") do
 		files += 1
 	end
 end
-assert(files == 25)
+assert(files == 32)
 print(
-	"Embedded mixer: 25 Ogg headers, 4 synchronized simulated stems, collapse silence, independent levels and 12-handle effects pool passed"
+	"Embedded mixer: 32 Ogg headers, 4 synchronized simulated stems, collapse silence, independent levels and 12-handle effects pool passed"
 )

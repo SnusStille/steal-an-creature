@@ -4,7 +4,8 @@ local frame, button, text, new = W.frame, W.button, W.text, W.new
 local px = UDim2.fromOffset
 local I = {}
 local palette = { "3277B0", "2B956D", "3259CF", "903EC6", "BD731A", "C33B6F", "713786", "0B939A" }
-local order, filter, query, slot, bagFilter, bagOrder = 1, 1, "", 1, 1, false
+local order, filter, query = 1, 1, ""
+I.palette = palette
 local offset = 0
 local function scroll(parent)
 	return new("ScrollingFrame", parent, {
@@ -46,6 +47,9 @@ function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 	end, "8FF5FF")
 	local list = scroll(body)
 	local details = frame(body, 318, 0, 242, 266, "153F68")
+	if body.Size.X.Offset < 400 then
+		details.Position = px(6, 278)
+	end
 	local function show()
 		list:ClearAllChildren()
 		details:ClearAllChildren()
@@ -124,7 +128,7 @@ function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 		portrait(details, selected, 10, 29, 95, a)
 		text(
 			details,
-			C.rarity[sp[2]]
+			(if selected == 19 then "Hybrid" else C.rarity[sp[2]])
 				.. "\n"
 				.. C.mutations[a.variant or 1]
 				.. "  "
@@ -143,7 +147,7 @@ function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 		)
 		text(
 			details,
-			string.format("+%.1f/s   •   %s", C.speciesIncome(selected, a) * (1 + p.Habitat) / 10, sp[3]),
+			string.format("+%.2f / 10s   •   %s", C.speciesIncome(selected, a) * (1 + p.Habitat), sp[3]),
 			3,
 			121,
 			236,
@@ -177,62 +181,161 @@ function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 	end)
 	show()
 end
-function I.bag(body, p, send, refresh)
-	local filterNames = { "All", "Eggs", "Equipment", "Resources", "Consumables", "Evolution", "Special" }
-	button(body, filterNames[bagFilter], 0, 0, 163, 38, function()
-		bagFilter = bagFilter % 7 + 1
-		refresh()
-	end, "93E7FF")
-	button(body, if bagOrder then "Quantity" else "Name", 172, 0, 133, 38, function()
-		bagOrder = not bagOrder
-		refresh()
-	end, "FFDC68")
-	local list = scroll(body)
-	local ids = {}
-	local function count(i)
-		return p.bag[tostring(i)] or 0
-	end
-	for i, entry in C.bag do
-		if bagFilter == 1 or filterNames[bagFilter] == entry[2] then
-			table.insert(ids, i)
+local bagTab, chosen, scrollY = "All", nil, 0
+function I.filterBag(tab)
+	bagTab, chosen, scrollY = tab, nil, 0
+end
+function I.bag(body, p, send, refresh, portrait, manage)
+	local rows = {}
+	local current
+	local function add(tab, row)
+		if bagTab ~= "All" and bagTab ~= tab then
+			return
+		end
+		table.insert(rows, row)
+		if row.key == chosen then
+			current = row
 		end
 	end
-	table.sort(ids, function(a, b)
-		if bagOrder and count(a) ~= count(b) then
-			return count(a) > count(b)
+	-- Sorted by catalogue order. Pet keys and item keys live in separate namespaces.
+	for id, sp in C.species do
+		local pet = p.pets[tostring(id)]
+		if pet then
+			add("Pals", { key = "p" .. id, id = id, name = sp[1], rarity = sp[2], pet = pet })
 		end
-		return C.bag[a][1] < C.bag[b][1]
-	end)
-	if not table.find(ids, slot) then
-		slot = ids[1]
 	end
-	for j, id in ids do
-		local item = C.bag[id]
-		local card = button(list, "", 4 + (j - 1) % 3 * 99, 5 + math.floor((j - 1) / 3) * 108, 91, 99, function()
-			slot = id
+	for id, data in C.bag do
+		local count = p.bag[tostring(id)] or 0
+		if count > 0 then
+			add(
+				if id == 1 then "Eggs" elseif id == 2 then "Gear" else "Loot",
+				{ key = "i" .. id, id = id, name = data[1], rarity = data[4], count = count }
+			)
+		end
+	end
+	for _, key in { "Boots", "Habitat", "Lantern" } do
+		if p[key] > 0 then
+			add("Gear", {
+				key = key,
+				id = key,
+				name = if key == "Boots" then "Trail boots" elseif key == "Lantern" then "Mint lantern" else key,
+				count = p[key],
+				upgrade = true,
+				rarity = 3,
+			})
+		end
+	end
+	current = current or rows[1]
+	chosen = current and current.key
+	for n, tab in { "All", "Pals", "Eggs", "Gear", "Loot" } do
+		button(body, tab, 1 + 62 * (n - 1), 0, 55, 36, function()
+			I.filterBag(tab)
 			refresh()
-		end, if count(id) == 0 then "476383" else palette[item[4]], id == slot)
-		W.icon(card, id, 21, 7, 48)
-		text(card, item[1], 1, 55, 89, 39, 13)
-		if count(id) > 0 then
-			local counter = frame(card, 58, 4, 30, 21, "122D47", 7)
-			text(counter, tostring(count(id)), 0, 0, 30, 21, 13, "FFF08A")
-		end
+		end, if bagTab == tab then "ACF949" else "82DDFF", bagTab == tab)
 	end
-	list.CanvasSize = px(0, math.ceil(#ids / 3) * 108 + 3)
+	local list = scroll(body)
 	local box = frame(body, 318, 0, 242, 266, "153F68")
-	local item = C.bag[slot]
-	W.icon(box, slot, 86, 10, 70)
-	text(box, item[1] .. " ×" .. count(slot), 4, 80, 234, 30, 19)
-	text(box, C.rarity[item[4]] .. "  •  " .. item[2], 4, 108, 234, 23, 14, "FFD872")
+	if body.Size.X.Offset < 400 then
+		box.Position = px(6, 278)
+	end
+	if not current then
+		local tips = {
+			All = "Rescue an egg to start collecting.",
+			Pals = "Carry an egg back to your plot.",
+			Eggs = "Rescue two in a row to earn an Ember egg.",
+			Gear = "Craft a band from three amber in Loot.",
+			Loot = "Each rescue earns amber.",
+		}
+		W.icon(list, "Bag", 110, 33, 81)
+		text(list, "Nothing here yet", 4, 125, 296, 32, 20)
+		text(box, tips[bagTab], 18, 35, 206, 176, 18, "FFFAB5")
+		return
+	end
+	local height = math.ceil(#rows / 3) * 108 + 5
+	list.CanvasSize = px(0, height)
+	for n, row in rows do
+		local card = button(list, "", 4 + (n - 1) % 3 * 99, 4 + math.floor((n - 1) / 3) * 108, 91, 99, function()
+			chosen = row.key
+			scrollY = list.CanvasPosition.Y
+			refresh()
+		end, palette[row.rarity], row == current)
+		if row.pet then
+			portrait(card, row.id, 12, 6, 67, row.pet, true)
+			if row.id == p.equip then
+				text(card, "★", 0, 2, 20, 20, 18, "FFEE75")
+			end
+		else
+			W.icon(card, row.id, 19, 7, 53)
+			local chip = frame(card, 54, 4, 34, 21, "122D47", 7)
+			text(chip, if row.count > 99 then "99+" else "×" .. row.count, 0, 0, 34, 21, 13, "FFF08A")
+		end
+		text(card, row.name, 1, 62, 89, 33, 13)
+	end
+	list.CanvasPosition = Vector2.new(0, math.min(scrollY, math.max(0, height - 220)))
+	local id, pet = current.id, current.pet
+	local tier = if pet and id == 19 then "Hybrid" else C.rarity[current.rarity]
+	if pet then
+		portrait(box, id, 65, 6, 112, pet)
+		text(box, current.name, 3, 106, 236, 25, 20)
+		text(
+			box,
+			tier .. "  •  " .. C.stages[pet.stage] .. "  •  " .. (pet.size or 100) .. "%",
+			2,
+			133,
+			238,
+			23,
+			14,
+			"FFDD7A"
+		)
+		text(
+			box,
+			string.format("+%.2f nectar / 10s", C.speciesIncome(id, pet) * (1 + p.Habitat)),
+			3,
+			161,
+			236,
+			29,
+			18,
+			"94FFBE"
+		)
+		button(box, if id == p.equip then "Unequip" else "Equip", 9, 215, 107, 41, function()
+			send("Equip", id)
+		end)
+		button(box, "Manage", 125, 215, 108, 41, function()
+			filter, query, offset = 1, "", 0
+			manage(id)
+		end, "83E2FF")
+		return
+	end
+	if current.upgrade then
+		local descriptions = {
+			Boots = "+" .. p.Boots .. " running speed",
+			Habitat = (1 + p.Habitat) .. "× base income  •  " .. math.min(3, 1 + p.Habitat) .. " display slots",
+			Lantern = "Your plot glows mint green.",
+		}
+		W.icon(box, id, 83, 14, 76)
+		text(box, current.name, 3, 95, 236, 30, 20)
+		text(box, "Rank " .. current.count .. " / " .. #C.price[id], 2, 127, 238, 23, 15, "FFDD7A")
+		text(box, descriptions[id], 6, 155, 230, 46, 16)
+		local price = C.price[id][current.count + 1]
+		if price then
+			button(box, "Upgrade  •  " .. price .. " nectar", 10, 214, 222, 42, function()
+				send("Buy", id)
+			end)
+		else
+			text(box, "Fully upgraded", 6, 216, 230, 38, 16, "9BFFD6")
+		end
+		return
+	end
+	local item = C.bag[id]
+	W.icon(box, id, 86, 10, 70)
+	text(box, item[1] .. " ×" .. current.count, 4, 80, 234, 30, 19)
+	text(box, tier .. "  •  " .. item[2], 4, 108, 234, 23, 14, "FFD872")
 	text(box, item[3], 12, 132, 218, 78, 15)
-	if slot == 2 or slot == 5 then
+	if id == 2 or id == 5 then
 		text(box, "Applies automatically", 6, 216, 230, 38, 16, "9BFFD6")
-	elseif count(slot) == 0 then
-		text(box, "Not collected yet", 6, 216, 230, 38, 16)
 	else
-		button(box, if slot == 3 then "Craft band" else "Use item", 10, 214, 222, 42, function()
-			send("Use", slot)
+		button(box, if id == 3 then "Craft band" else "Use item", 10, 214, 222, 42, function()
+			send("Use", id)
 		end)
 	end
 end

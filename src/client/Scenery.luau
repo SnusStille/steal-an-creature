@@ -76,7 +76,7 @@ for _, part in nodes:GetChildren() do
 end
 
 -- Local cosmetics are weightless and don't affect the authoritative runner.
-local function carryEgg(root, id)
+local function carryEgg(root, id, scale)
 	local pack = Instance.new("Model")
 	pack.Name = "Carry"
 	local palette = C.species[id]
@@ -86,8 +86,8 @@ local function carryEgg(root, id)
 		part.Massless = true
 		part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
 		part.Color = Color3.fromHex(paint)
-		part.Size = size
-		part.CFrame = root.CFrame * CFrame.new(0, 0.27, 1.13) * frame
+		part.Size = size * scale
+		part.CFrame = root.CFrame * CFrame.new(0, 0.27, 0.45 + 0.68 * scale) * (frame.Rotation + frame.Position * scale)
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0, weld.Part1 = root, part
 		weld.Parent = part
@@ -148,7 +148,7 @@ local function animateGym(t, reduced)
 		local delta = CFrame.identity
 		if moving then
 			if key == "Train" then
-				delta = CFrame.new(0, 1.66 * math.sin(math.pi * age) ^ 2, 0)
+				delta = CFrame.new(0, 1.66 * math.cos(1.57 * math.min(1, age / 0.35)) ^ 2, 0)
 			elseif key == "Tempo" then
 				local pivot = CFrame.new(station.base.Position + Vector3.new(-2, 6.6, 0))
 				delta = pivot * CFrame.Angles(0, 0, -0.58 * math.sin(age * 12) * math.exp(-3.3 * age)) * pivot:Inverse()
@@ -252,12 +252,13 @@ local function connect(plr)
 		end
 		local id = plr:GetAttribute("Egg") or 0
 		if id > 0 then
-			carryEgg(root, id)
+			carryEgg(root, id, math.sqrt((plr:GetAttribute("CarrySize") or 100) / 100))
 		end
 	end
 	plr.CharacterAdded:Connect(attach)
 	plr:GetAttributeChangedSignal("Familiar"):Connect(attach)
 	plr:GetAttributeChangedSignal("Egg"):Connect(attach)
+	plr:GetAttributeChangedSignal("CarrySize"):Connect(attach)
 	task.spawn(attach)
 end
 Players.PlayerAdded:Connect(connect)
@@ -435,7 +436,7 @@ local function illuminate(t, pos, reduced, active, found, race)
 		dot.Transparency = if reduced then 0.1 else 0.32 - 0.31 * math.sin(phase)
 	end
 end
--- Two mobile containment pods travel with the Secret and Divine nests.
+-- Two mobile containment pods travel with the Eternal and Divine nests.
 -- Nothing here controls loot. An absent encounter has no local pod.
 local vaults = {}
 for _, id in { 28, 29 } do
@@ -452,7 +453,7 @@ for _, id in { 28, 29 } do
 		part.Transparency = 1
 		part.CastShadow = false
 		part.Parent = egg
-		table.insert(pieces, { part = part, alpha = transparency or 0 })
+		table.insert(pieces, { part = part, alpha = transparency or 0, restSize = size })
 	end
 	local c = C.species[id][5]
 	add(Vector3.new(8.7, 7.6, 7.6), c, 0.72, Enum.Material.Glass)
@@ -484,10 +485,20 @@ local function stasis(t, pos, reduced)
 		end
 		local phase = if reduced then 0 else t * 0.67
 		local u = if reduced then 0 else math.clamp((22 - distance) / 13, 0, 1)
-		local center = CFrame.new(egg.Position + Vector3.yAxis * 1.1)
+		-- The base ring stays at the nest even around the largest shells.
+		local scale = math.max(1, (egg:GetAttribute("SizePct") or 100) / 155)
+		if scale ~= v.scale then
+			for _, item in v.pieces do
+				item.part.Size = item.restSize * scale
+			end
+			v.scale = scale
+		end
+		local center = CFrame.new(egg.Position + Vector3.yAxis * (3.45 * scale - egg.Size.Y * 0.5))
 		local function place(i, frame, fade)
 			local item = v.pieces[i]
-			item.part.CFrame = frame
+			item.part.CFrame = if scale == 1
+				then frame
+				else frame.Rotation + (center.Position + (frame.Position - center.Position) * scale)
 			item.part.Transparency = item.alpha + (1 - item.alpha) * (fade or 0)
 		end
 		local sideways = CFrame.Angles(0, 0, math.pi * 0.5)
@@ -507,12 +518,77 @@ local function stasis(t, pos, reduced)
 	end
 end
 local last = 0
+local tags = game:GetService("CollectionService")
+local wind = {}
+for _, tag in { "WindTree", "SkySpark" } do
+	local crown = tag == "WindTree"
+	local function add(o)
+		local cf = if crown then o:GetPivot() else o.CFrame
+		wind[o] = { base = cf, crown = crown, phase = cf.X * 0.11 + cf.Z * 0.068 }
+	end
+	tags:GetInstanceAddedSignal(tag):Connect(add)
+	tags:GetInstanceRemovedSignal(tag):Connect(function(o)
+		wind[o] = nil
+	end)
+	for _, obj in tags:GetTagged(tag) do
+		add(obj)
+	end
+end
+local lit = {}
+local function breeze(t, pos, reduced)
+	for obj, v in wind do
+		if not obj.Parent then
+			continue
+		end
+		local amount = if reduced then 0 else math.clamp((102 - (pos - v.base.Position).Magnitude) / 32, 0, 1)
+		if amount == 0 and not v.active then
+			continue
+		end
+		v.active = amount > 0
+		local a = math.sin(t * 1.52 + v.phase) * amount
+		local b = math.sin(t * 0.97 + v.phase * 1.45) * amount
+		if v.crown then
+			obj:PivotTo((v.base + Vector3.new(0.23 * a, 0.077 * b, 0.15 * b)) * CFrame.Angles(0.044 * b, 0, 0.065 * a))
+		else
+			obj.CFrame = (v.base + Vector3.new(0, 1.2 * a, 0)) * CFrame.Angles(0.25 * b, a, 0)
+		end
+	end
+	local id = nodes:GetAttribute("HotNest") or 0
+	if id ~= lit.id then
+		if lit.light then
+			lit.light:Destroy()
+			lit.flame:Destroy()
+		end
+		lit = { id = id }
+		if id > 0 then
+			local egg = nodes["Egg" .. id]
+			local flame = Instance.new("Fire")
+			flame.Size = math.clamp(egg.Size.Y * 1.35, 5, 12)
+			flame.Heat = 6
+			flame.Color = Color3.fromHex("FFAC34")
+			flame.SecondaryColor = Color3.fromHex("E63626")
+			flame.Parent = egg
+			local glow = Instance.new("PointLight")
+			glow.Color = flame.Color
+			glow.Range = 15
+			glow.Parent = egg
+			lit.flame, lit.light, lit.egg = flame, glow, egg
+		end
+	end
+	if lit.light then
+		local near = (pos - lit.egg.Position).Magnitude < 155
+		lit.flame.Enabled = near and not reduced
+		lit.light.Enabled = near
+		lit.light.Brightness = if reduced then 2 else 3 + math.sin(9 * t)
+	end
+end
 local function motion(t, pos, reduced)
 	animateGym(t, reduced)
 	conveyor(t, pos, reduced)
 	animateFire(t, pos, reduced)
 end
 local function update(t, pos, reduced, activeLight, done, race)
+	breeze(t, pos, reduced)
 	illuminate(t, pos, reduced, activeLight, done, race)
 	stasis(t, pos, reduced)
 	for plr, tag in followers do

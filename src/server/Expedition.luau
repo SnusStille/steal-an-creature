@@ -89,7 +89,7 @@ return function(C, R)
 			return false
 		end
 		if C.sealed(id) and s.seals[C.realm(id)] ~= 2 then
-			return false, "Attune Moon then Sun in this lab"
+			return false, "Attune Moon then Sun in this biome"
 		end
 		local ok, msg = R.claim(s.p, id, t, ready)
 		if not ok then

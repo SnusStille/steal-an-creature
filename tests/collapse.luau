@@ -146,17 +146,19 @@ attrs.Impact = 1002
 step(2.2)
 step(3)
 assert(firstLeaf.Transparency == 1 and played.Break == 1)
-step(270)
-step(280)
-step(290)
-step(296)
+step(256)
+step(266)
+step(276)
+step(282)
 assert(played.Alarm == 4 and moved() > 1000)
-step(300)
+step(284)
+assert(played.Buckling == 1)
+step(286)
 assert(nodes.Door1.LocalTransparencyModifier == 1 and not nodes.Door1.Sign.Enabled)
-step(301)
+step(287)
 local first = moved()
 assert(first > 0 and first < #tagged.Breakaway)
-step(303.9)
+step(289.9)
 assert(moved() > first)
 local old = tagged.Breakaway[1]
 removals.Breakaway(old)
@@ -164,20 +166,21 @@ local late = table.clone(old)
 late.CFrame = old.bind
 late.Transparency = old.opacity
 additions.Breakaway(late)
-step(303.9)
+step(289.9)
 assert(late.CFrame == old.CFrame)
 removals.Breakaway(late)
 old.CFrame = old.bind
 old.Transparency = old.opacity
 additions.Breakaway(old)
-step(306.99)
+step(292.99)
+assert(played.GlassFall == 1 and played.GroundHit == 1)
 assert(moved() == #tagged.Breakaway and played.Collapse == 1 and played.Explosion and emitted > 0)
-step(307)
-step(310.5)
+step(293)
+step(296.5)
 assert(beams[1].Transparency < 0.5 and played.Rebuild == 1 and moved() < #tagged.Breakaway)
 attrs.Health = C.durability[1]
 attrs.Impact = 0
-step(314)
+step(300)
 assert(
 	moved() == 0
 		and beams[1].Transparency == 1
@@ -188,11 +191,11 @@ for _, p in tagged.Breakaway do
 	assert(p.CFrame == p.bind and p.Transparency == p.opacity)
 end
 local count = emitted
-step(614, true)
-step(620, true)
-step(625, true)
+step(586, true)
+step(592, true)
+step(597, true)
 assert(moved() == 0 and count == emitted and beams[1].Transparency == 1)
-step(628, true)
+step(600, true)
 assert(moved() == 0 and firstCrack.Transparency == 1)
 print(
 	"Embedded collapse:",

@@ -51,6 +51,8 @@ return function(C)
 				tempo = { 0, C.trainingLimit },
 				sprint = { 0, C.trainingLimit },
 				bank = { 0, 1000000 },
+				yieldRemainder = { 0, 99 },
+				bankRemainder = { 0, 99 },
 				music = { 0, 100 },
 				fx = { 0, 100 },
 			}
@@ -108,7 +110,7 @@ return function(C)
 				or (pet.locked ~= nil and type(pet.locked) ~= "boolean")
 				or (pet.favorite ~= nil and type(pet.favorite) ~= "boolean")
 				or (pet.variant ~= nil and not int(pet.variant, 1, 7))
-				or (pet.size ~= nil and not int(pet.size, 90, 145))
+				or (pet.size ~= nil and not int(pet.size, 75, 210))
 			then
 				return false
 			end
@@ -117,6 +119,18 @@ return function(C)
 	end
 	function R.credit(p, n)
 		p.nectar = math.min(1e9, p.nectar + n)
+	end
+	-- Keep both balances integral and carry partial nectar between payouts and sessions.
+	function R.pulse(p)
+		local pocket = math.round(C.income(p) * 100) + (p.yieldRemainder or 0)
+		p.yieldRemainder = pocket % 100
+		R.credit(p, math.floor(pocket / 100))
+		local bank = p.bankRemainder or 0
+		for _, id in p.slots do
+			bank += math.round(C.speciesIncome(id, p.pets[tostring(id)]) * 100)
+		end
+		p.bankRemainder = bank % 100
+		p.bank = math.min(1000000, p.bank + math.floor(bank / 100))
 	end
 	local function add(p, id)
 		local k = tostring(id)
@@ -171,7 +185,7 @@ return function(C)
 			if not pet.variant or entry.variant > pet.variant then
 				pet.variant = entry.variant
 			end
-			pet.size = math.max(pet.size or 0, entry.size)
+			pet.size = math.max(pet.size or (if pet.bonds > 1 then 100 else 0), entry.size)
 		end
 		s.entry = nil
 		s.combo = (s.combo or 0) + 1
@@ -189,6 +203,9 @@ return function(C)
 			R.give(p, 6, 1)
 		end
 		local bonus = math.min(4, s.combo - 1) * 2 + math.max(0, C.realm(id) - 1) * 3
+		if entry and entry.rescued then
+			bonus += 10
+		end
 		R.credit(p, bonus)
 		return bonus
 	end

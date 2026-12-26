@@ -24,7 +24,12 @@ function nodes:GetAttribute(k)
 	return self.attrs[k]
 end
 for _, o in world:GetChildren() do
-	local p = { Position = o.CFrame.Position, SetAttribute = nodes.SetAttribute, attrs = {} }
+	local p = {
+		Position = o.CFrame.Position,
+		GetAttribute = nodes.GetAttribute,
+		SetAttribute = nodes.SetAttribute,
+		attrs = {},
+	}
 	if o:FindFirstChild("Interact") then
 		p.Interact = { Enabled = true, Triggered = signal(), TriggerEnded = signal() }
 	end
@@ -87,6 +92,12 @@ local services = {
 	},
 }
 local env = {
+	-- Burn the last available nest first so the fixed rescue route remains playable.
+	math = setmetatable({
+		random = function(n)
+			return n
+		end,
+	}, { __index = math }),
 	game = {
 		GetService = function(_, k)
 			return services[k]
@@ -217,6 +228,9 @@ pickup:fire(a)
 pickup:fire(b)
 assert(data[a].egg == 1 and data[b].egg == 0 and not nodes.Egg1.Interact.Enabled)
 assert(nodes.Egg1.attrs.ReadyAt == now + 12)
+local size1 = nodes.Egg1.attrs.SizePct
+assert(a.attrs.CarrySize == size1 and nodes.attrs.Sightings == 4)
+assert(math.abs(nodes.Egg1.Size.Y - 4.7 * size1 / 100) < 0.001)
 action:fire(a, "Dash")
 assert(data[a].cd > now)
 for i = 1, 38 do
@@ -232,6 +246,7 @@ for _ = 1, 100 do
 	tick()
 end
 assert(nodes.Egg1.Interact.Enabled and nodes.Egg1.attrs.ReadyAt == nil and data[a].nectar >= 1)
+assert(nodes.Egg1.attrs.SizePct ~= size1)
 pickup:fire(b)
 assert(data[b].egg == 1)
 b.root.Position = V(0, 4, 0)
@@ -325,31 +340,33 @@ assert(data[again].bank > 0)
 collect.Interact.Triggered:fire(again)
 assert(data[again].bank == 0)
 walk(again, 0, -109)
-while now < 1270 do
+assert(nodes.Egg6.attrs.Burnt and not nodes.Egg6.Interact.Enabled and not nodes.Egg6.attrs.Active)
+while now < 1256 do
 	tick()
 end
 assert(nodes.attrs.Phase == "Warning")
-while now < 1290 do
+while now < 1276 do
 	tick()
 end
 assert(nodes.attrs.Phase == "Critical")
 local new = player(91)
 assert(nodes.attrs.Depth == 1 and data[new].count == 0)
-while now < 1300 do
+while now < 1286 do
 	tick()
 end
 assert(nodes.attrs.Phase == "Collapse" and again.root.Position.Z == 18 and not nodes.Egg1.Interact.Enabled)
 local late = player(92)
-while now < 1307 do
+while now < 1293 do
 	tick()
 end
 assert(nodes.attrs.Phase == "Rebuilding")
-while now < 1314 do
+while now < 1300 do
 	tick()
 end
 assert(nodes.attrs.Round == 2 and nodes.attrs.Phase == "Open" and nodes.attrs.Depth == 0 and nodes.Door1.CanCollide)
 assert(data[again].strength == 2 and data[again].amber == 3 and data[again].slot == 2 and data[again].count == 3)
 assert(nodes.Egg1.Interact.Enabled and data[late].count == 0)
+assert(nodes.attrs.Sightings == 8 and nodes.attrs.HotNest == 0 and not nodes.Egg6.attrs.Burnt)
 walk(again, 0, -80)
 nodes.Door1.Interact.Triggered:fire(again)
 assert(nodes.Door1.attrs.Health == 8)
@@ -374,7 +391,7 @@ assert(data[again].amber == 2 and data[again].nectar == balance + 3)
 print("Embedded Sell: remote sale denied, one amber sold at counter")
 print("Embedded gym: distance, three training stations, hold to hit, release and persisted ranks passed")
 print(
-	"Embedded facility: cooperative door, training, EVAC, plot collection, 314 seconds, mid-round arrivals, recall, reset and retention passed"
+	"Embedded facility: cooperative door, training, EVAC, plot collection, 300 seconds, mid-round arrivals, recall, reset and retention passed"
 )
 services.shutdown()
 print(

@@ -16,23 +16,15 @@ function W.curve(o, r)
 end
 local function skin(o, r, kind)
 	W.curve(o, r)
-	local stroke = W.new(
-		"UIStroke",
-		o,
-		{
-			Color = hex("092047"),
-			Thickness = if kind == "panel" then 3 else 1.8,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		}
-	)
-	W.new(
-		"UIGradient",
-		o,
-		{
-			Rotation = 90,
-			Color = ColorSequence.new(Color3.new(1, 1, 1), hex(if kind == "panel" then "8BADF1" else "BEDDFF")),
-		}
-	)
+	local stroke = W.new("UIStroke", o, {
+		Color = hex("092047"),
+		Thickness = if kind == "panel" then 3 else 1.8,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	})
+	W.new("UIGradient", o, {
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.new(1, 1, 1), hex(if kind == "panel" then "8BADF1" else "BEDDFF")),
+	})
 	if kind == "key" then
 		local shine = W.new("Frame", o, {
 			BackgroundColor3 = hex("FFFFFF"),
@@ -190,12 +182,42 @@ function W.icon(parent, key, x, y, size)
 		tile(16, 16, 23, 23, ink, 0, 14)
 		tile(16, 16, 18, 18, "E9F5FF", 0, 12)
 		tile(16, 16, 9, 9, ink, 0, 6)
+	elseif key == "Boots" then
+		tile(12, 13, 16, 23, ink, 8)
+		tile(16, 23, 27, 11, ink)
+		tile(12, 13, 11, 18, "C36036", 8)
+		tile(16, 22, 22, 6, "FEA736")
+		tile(12, 7, 13, 5, light, 8)
+		tile(14, 15, 7, 2, light, 8)
+	elseif key == "Lantern" then
+		tile(16, 7, 12, 12, ink, 0, 9)
+		tile(16, 7, 7, 7, gold, 0, 6)
+		tile(16, 19, 21, 24, ink)
+		tile(16, 19, 16, 16, "48FFBD")
+		tile(16, 19, 8, 8, "F4FFF1", 45)
+		for _, h in { 9, 28 } do
+			tile(16, h, 24, 4, gold)
+		end
+	elseif key == "Habitat" then
+		tile(16, 20, 25, 20, ink)
+		tile(16, 21, 20, 13, "FFDF9F")
+		tile(16, 23, 8, 11, "A45324")
+		for _, side in { -1, 1 } do
+			tile(16 + 6 * side, 10, 20, 9, ink, 35 * side)
+			tile(16 + 6 * side, 10, 18, 5, "7CED57", 35 * side)
+		end
 	elseif key == "Bag" then
-		tile(16, 7, 13, 12, ink)
-		tile(16, 18, 26, 23, ink)
-		tile(16, 18, 21, 19, "FF944D")
-		tile(16, 21, 15, 9, gold)
-		tile(16, 16, 5, 6, light)
+		tile(16, 6, 14, 11, ink, 0, 6)
+		tile(16, 7, 8, 8, "FFCB53")
+		tile(16, 22, 31, 12, ink, 0, 5)
+		tile(16, 18, 26, 26, ink, 0, 8)
+		tile(16, 18, 21, 21, "C85027", 0, 6)
+		tile(16, 14, 21, 13, "FF8939", 0, 5)
+		tile(16, 22, 18, 12, ink, 0, 4)
+		tile(16, 22, 14, 8, gold)
+		tile(16, 16, 6, 6, ink, 45, 2)
+		tile(16, 16, 3, 3, light, 45, 1)
+		tile(12, 10, 8, 2, "FFE5A0", -8)
 	elseif key == "Pets" then
 		light = "214282"
 		for i = 1, 4 do

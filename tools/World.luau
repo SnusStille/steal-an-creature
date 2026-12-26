@@ -68,26 +68,8 @@ local function prompt(p, action, title)
 	q.MaxActivationDistance = 9
 	q.GamepadKeyCode = E.KeyCode.ButtonX
 end
-local function tree(g, m, s, jungle)
-	local bark = jungle and "673D3C" or "593D37"
-	local a, b, c =
-		if jungle then "146664" else "176459",
-		if jungle then "26A679" else "31AB6E",
-		if jungle then "CFDC59" else "86D852"
-	local function v(x, y, z)
-		return m * (V(x, y, z) * s)
-	end
-	beam(g, "Trunk", v(0, -1, 0), v(-1, 11, 0), 3 * s, bark, "Wood")
-	beam(g, "Bough", v(-1, 6, 0), v(4, 11, 1), 1.6 * s, bark, "Wood")
-	for _, q in { { -3, 11, 0, 11, a }, { 4, 11, 1, 9, b }, { 0, 15, 0, 11, b }, { -2, 17, 1, 8, c } } do
-		oval(g, "Crown", V(q[4], q[4] * 0.78, q[4]) * s, F.new(v(q[1], q[2], q[3])), q[5], "Grass")
-	end
-	if jungle then
-		for k = -1, 1 do
-			beam(g, "Liana", v(k * 3, 11, 2), v(k * 3, 3 + k, 2), 0.34 * s, "95BE44", "Grass")
-		end
-	end
-end
+local tree = require("./Canopy")(obj, part, round, oval, beam)
+local garden = require("./Garden")
 local function crystal(g, m, s)
 	for k = -1, 1 do
 		local h = (if k == 0 then 13 else 8) * s
@@ -148,18 +130,7 @@ local function landmark(g, center, i)
 		waterfall(g, m * at(0, 0, 3), 10, 21)
 		round(g, "Spring", 17, 0.15, m * at(0, 0.1, 6), "40C7C7", "Glass")
 		local base = center * at(16, 0, -38)
-		for k = -1, 1 do
-			local pt = base * at(0, 0, 0)
-			beam(g, "Elder root", pt * V(k * 10, 0, 7), pt * V(0, 18, 0), 4, "573644", "Wood")
-			beam(g, "Elder limb", pt * V(0, 10, 0), pt * V(k * 13, 32, 1), 6, "694037", "Wood")
-			for h = -1, 1 do
-				local branch = pt * at(k * 14 + h * 3, 31 + h * 3, 4 + h * 6)
-				oval(g, "Blossom", V(22, 12, 17), branch, ({ "F24D70", "FD7687", "FFAF93" })[h + 2], "Grass")
-				local x = branch * at(2, -4, 5)
-				beam(g, "Thread", x.Position, x * V(0, -8, 0), 0.15, "FEE498")
-				oval(g, "Wish", V(1.3, 2, 1.3), x * at(0, -8, 0), "FFDE80", "Neon")
-			end
-		end
+		tree(g, base, 1.99, false, true)
 		for j, q in { { -21, 8 }, { 14, -17 }, { -32, -9 }, { 30, 3 } } do
 			local p = center * at(q[1], 0, q[2])
 			round(g, "Patch", 13, 0.09, p, "479852", "Grass")
@@ -563,31 +534,19 @@ return function(game)
 			local m = at(x, 0, z)
 			block(hub, "Berth", x, 0.24, z, 39, 0.48, 40, steel, "Metal", true)
 			block(hub, "Plot trim", x, 0.52, z, 38, 0.14, 39, "C5E989", "SmoothPlastic")
-			block(hub, "Garden", x, 0.63, z, 37, 0.15, 38, "84D65B", "Grass")
+			block(hub, "Garden", x, 0.63, z, 37, 0.15, 38, "8DDC3E", "Grass")
+			garden(hub, m, id, s, part, beam, round, oval)
 			for _, d in { -1, 1 } do
-				local rail = m * at(0, 0, d * 18.6)
-				for k = -2, 2 do
-					local pole = rail * at(k * 9.15, 0, 0)
-					part(hub, "Cedar", V(0.81, 3.35, 0.81), pole * at(0, 1.98, 0), "74462E", "Wood")
-					part(hub, "Cap", V(0.96, 0.41, 0.96), pole * at(0, 3.77, 0), "F4C374", "Wood")
-					if k < 2 then
-						part(hub, "Rail", V(9.15, 0.42, 0.46), pole * at(4.57, 3.05, 0), "DF904B", "Wood")
-						beam(hub, "Brace", pole * V(0, 1.05, 0), pole * V(9.15, 2.97, 0), 0.38, "AF632C", "Wood")
-						beam(hub, "Brace", pole * V(9.15, 1.05, 0), pole * V(0, 2.97, 0), 0.38, "AF632C", "Wood")
-					end
-				end
-				round(hub, "Growth slot", 9, 0.6, m * at(9 * s, 0.97, d * 10), blue, "Metal")
 				local slot = round(
 					nodes,
 					"Display" .. id .. "_" .. (if d == -1 then 2 else 3),
 					8.6,
 					0.3,
 					m * at(9 * s, 1.35, d * 10),
-					"648997",
+					"90BA98",
 					"Metal"
 				)
 				slot:SetAttribute("Familiar", 0)
-				lantern(hub, m * at(-16 * s, 0.62, d * 16), gold)
 			end
 			for row = 0, 5 do
 				for col = row % 2, 5, 2 do
@@ -596,7 +555,7 @@ return function(game)
 						"Clover",
 						V(6.13, 0.055, 6.31),
 						m * at((col - 2.5) * 6.16, 0.71, (row - 2.5) * 6.32),
-						"91DC62",
+						"9CE952",
 						"Grass"
 					)
 				end
@@ -817,7 +776,7 @@ return function(game)
 		cap.MaxTextSize = size
 	end
 	boardLabel("Title", "SAVE AN EGG", 31, 69, 46, mint)
-	boardLabel("Clock", "5:00", 104, 157, 152, "FFFCE5")
+	boardLabel("Clock", "4:46", 104, 157, 152, "FFFCE5")
 	boardLabel("Notice", "TRAIN    •    BREAK IN    •    RESCUE", 331, 53, 39, "FFD764")
 	boardLabel("Discovery", "RETURN VIA THE CYAN EVAC PAD", 392, 46, 34, bone)
 	for k = 1, 7 do
@@ -1171,6 +1130,8 @@ return function(game)
 		if i == 1 then
 			grove(hub, g, nodes)
 		end
+		-- Give each threshold a distinct silhouette and clustered edge details.
+		require("./Biome")(g, m, i, c, part, round, oval, beam)
 		local exit = round(nodes, "Exit" .. i, 9, 0.5, m * at(17, 0.3, 1), mint, "Neon")
 		label(exit, "EVAC", 5, mint, 55)
 		prompt(exit, "Evacuate", "Emergency return")

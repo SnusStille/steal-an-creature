@@ -64,7 +64,22 @@ function class:ClearAllChildren()
 	self.children = {}
 end
 function class:Clone()
-	return object(self.kind)
+	local clone = object(self.kind)
+	for k, v in self do
+		if k ~= "Parent" and k ~= "children" and type(v) ~= "table" then
+			clone[k] = v
+		end
+	end
+	for _, v in self.children do
+		v:Clone().Parent = clone
+	end
+	return clone
+end
+function class:Destroy()
+	if self.Parent then
+		table.remove(self.Parent.children, table.find(self.Parent.children, self))
+		self.Parent = nil
+	end
 end
 function class:Play() end
 function class:Stop() end
@@ -91,6 +106,7 @@ for _, o in d.Workspace.Bloomwake.Nodes:GetChildren() do
 	nodes[o.Name] = child
 	child.Name = o.Name
 	child.Position = o.CFrame.Position
+	child.Size = o.Size
 	child.Interact = object("ProximityPrompt")
 	child.Interact.HoldDuration = 0.16
 	child.Sign = { Title = {}, Clock = {}, Notice = {}, Discovery = {} }
@@ -132,6 +148,15 @@ RS.Bloom.Audio = d.ReplicatedStorage.Bloom.Audio
 RS.Bloom.Catalog = d.ReplicatedStorage.Bloom.Catalog
 RS.Bloom.Glyphs = d.ReplicatedStorage.Bloom.Glyphs
 local heart = signal()
+local crown = object("Model")
+crown.Parent = nodes
+crown.cf = r.CFrame.new(7, 8, 2)
+function crown:GetPivot()
+	return self.cf
+end
+function crown:PivotTo(cf)
+	self.cf = cf
+end
 local services = {
 	ProximityPromptService = { Enabled = true },
 	Players = {
@@ -156,8 +181,8 @@ local services = {
 	CollectionService = {
 		GetInstanceAddedSignal = signal,
 		GetInstanceRemovedSignal = signal,
-		GetTagged = function()
-			return {}
+		GetTagged = function(_, tag)
+			return if tag == "WindTree" then { crown } else {}
 		end,
 	},
 }
@@ -236,6 +261,14 @@ local function click(name)
 			end
 		end
 	end
+	if name == "Journal" then
+		for _, o in canvas.children do
+			if o.Name == "FieldKit" then
+				getButton(o, "Index").Activated:fire()
+				return
+			end
+		end
+	end
 	local button = assert(getButton(player.PlayerGui, name), "Missing button " .. name)
 	button.Activated:fire()
 end
@@ -248,6 +281,12 @@ if require("@lune/process").env.HUD_PREVIEW == "1" then
 	nodes.attrs.Depth = 0
 	canvas:GetPropertyChangedSignal("AbsoluteSize"):fire()
 	local state = R.new()
+	for _, i in { 1, 2, 3 } do
+		R.hatch(state, i)
+	end
+	state.pets["1"].size = 147
+	state.bag["2"] = 1
+	state.bag["3"] = 8
 	state.strength = 16
 	state.nectar = 248
 	state.bag["1"] = 3
@@ -256,6 +295,15 @@ if require("@lune/process").env.HUD_PREVIEW == "1" then
 	snap(canvas, "HUD")
 	click("Menu")
 	snap(canvas, "Menu")
+	click("Bag")
+	snap(canvas, "Backpack")
+	canvas.AbsoluteSize = r.Vector2.new(390, 768)
+	canvas:GetPropertyChangedSignal("AbsoluteSize"):fire()
+	snap(canvas, "BagMobile")
+	canvas.AbsoluteSize = r.Vector2.new(1260, 820)
+	canvas:GetPropertyChangedSignal("AbsoluteSize"):fire()
+	click("Journal")
+	snap(canvas, "Index")
 	nodes.attrs.Depth = 7
 	click("×")
 	canvas.AbsoluteSize = size
@@ -337,7 +385,7 @@ do
 	local now = workspace.GetServerTimeNow
 	click("Journal")
 	workspace.GetServerTimeNow = function()
-		return 1293
+		return 1279
 	end
 	heart:fire(0.1)
 	assert(nodes.Board.Sign.Clock.Text == "0:06" and nodes.Board.Sign.Notice.Text == "GET TO AN EVAC PAD!")
@@ -345,6 +393,54 @@ do
 	workspace.GetServerTimeNow = now
 	click("×")
 	assert(services.ProximityPromptService.Enabled)
+	local bag = find(hud, "Backpack")
+	assert(bag.Position.X.Offset == 0 and bag.Position.Y.Offset == 0)
+	p.Boots = 1
+	bag.Activated:fire()
+	assert(panel.Visible and getButton(panel, "Pals"))
+	local saved = canvas.AbsoluteSize
+	canvas.AbsoluteSize = r.Vector2.new(320, 568)
+	canvas:GetPropertyChangedSignal("AbsoluteSize"):fire()
+	assert(panel.Size.Y.Offset == 620 and scale(panel) > 0.79)
+	assert(panel.Size.X.Offset * scale(panel) < 320 and panel.Size.Y.Offset * scale(panel) <= 496.01)
+	canvas.AbsoluteSize = saved
+	canvas:GetPropertyChangedSignal("AbsoluteSize"):fire()
+	click("Gear")
+	click("Upgrade  •  45 nectar")
+	assert(action.sent[1] == "Buy" and action.sent[2] == "Boots")
+	p.Boots = 0
+	services.UserInputService.InputBegan:fire({ KeyCode = r.Enum.KeyCode.B }, false)
+	assert(not panel.Visible)
+	local alert = find(canvas, "NestAlert")
+	local function has(needle)
+		for _, v in alert.children do
+			if v.Text and v.Text:find(needle, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+	nodes.attrs.Sightings = 7
+	heart:fire(0.1)
+	assert(alert.Visible and has(C.sighting(29)) and has(C.sighting(28)))
+	nodes.attrs.Sightings = 8
+	heart:fire(0.1)
+	assert(has("No Divine"))
+	nodes.Egg1.attrs.BurnAt = 1023
+	nodes.attrs.HotNest = 1
+	heart:fire(0.1)
+	assert(has("22s") and has("Emerald Forest") and crown.cf ~= r.CFrame.new(7, 8, 2))
+	p.reduced = true
+	heart:fire(0.1)
+	assert(crown.cf == r.CFrame.new(7, 8, 2))
+	p.reduced = false
+	nodes.Egg1.attrs.Burnt = true
+	nodes.attrs.HotNest = 0
+	heart:fire(0.1)
+	assert(has("Nest lost"))
+	nodes.Egg1.attrs.Burnt = nil
+	nodes.attrs.Sightings = nil
+	print("Inventory and world: backpack, keyboard, upgrades, dual sightings, fire warning and canopy motion passed")
 	print("HUD: 9 simulated canvas sizes, menu countdown and shortcut bounds passed")
 end
 do
@@ -487,6 +583,28 @@ do
 	services.RunService.PreSimulation:fire()
 	assert(shoulder.Transform == r.CFrame.identity)
 	p.reduced = false
+	local hip = table.clone(shoulder)
+	local core = table.clone(shoulder)
+	player.Character.RightHip = hip
+	player.Character.Waist = core
+	local at = 1002
+	workspace.GetServerTimeNow = function()
+		return at
+	end
+	for _, key in { "Train", "Tempo", "Sprint" } do
+		nodes[key].Interact.PromptButtonHoldBegan:fire(player)
+		at += 0.11
+		services.RunService.PreSimulation:fire()
+		assert(
+			hip.Transform ~= r.CFrame.identity
+				and core.Transform ~= r.CFrame.identity
+				and left.Transform ~= r.CFrame.identity
+		)
+		services.RunService.PreAnimation:fire()
+		assert(hip.Transform == r.CFrame.identity and core.Transform == r.CFrame.identity)
+		at += 1
+	end
+	print("Training: waist, hip and arms posed and restored for all three exercises")
 	workspace.GetServerTimeNow = clock
 	print("Embedded strike: shoulder wind-up, release, restoration and reduced motion passed")
 end
@@ -514,7 +632,7 @@ click("Fuse")
 click("Fuse adult DNA   •   60 nectar")
 assert(action.sent[1] == "Fuse")
 click("Map")
-click("Track lab")
+click("Track biome")
 send()
 click("Journal")
 click("Trade")
@@ -537,7 +655,7 @@ nodes.Guide.Interact.Triggered:fire()
 send(0, 2)
 click("Journal")
 click("Open 3D study")
-click("Back to journal")
+click("Back to Index")
 click("×")
 R.command(p, "Equip", 2)
 send()
@@ -615,7 +733,7 @@ click("All")
 p.bag["1"] = 3
 click("Bag")
 assert(not services.ProximityPromptService.Enabled)
-click("All")
+click("Eggs")
 click("Use item")
 assert(action.sent[1] == "Use" and action.sent[2] == 1)
 click("Options")

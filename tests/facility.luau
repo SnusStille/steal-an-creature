@@ -45,14 +45,14 @@ for i = 1, 7 do
 	end
 	assert(f.gates[i] == 0 and f.access(i, 320))
 end
-assert(not f.access(1, 390))
-f.tick(390)
+assert(not f.access(1, 376))
+f.tick(376)
 assert(f.phase == "Collapse" and not f.open)
-f.tick(397)
+f.tick(383)
 assert(f.phase == "Rebuilding")
-f.tick(404)
+f.tick(390)
 assert(f.depth == 0 and f.open and f.index == 1 and p.strength == 41)
-f.tick(404 + 314 * 4)
+f.tick(390 + 300 * 4)
 assert(f.index == 5 and f.gates[7] == 720)
 p.bag = nil
 p.slots = nil
@@ -139,4 +139,59 @@ do
 	assert(not R.command(bag, "Sell", 3) and bag.bag["3"] == 1)
 	assert(bag.bag["1"] == 1 and bag.bag["2"] == 1 and R.valid(bag))
 	print("Supply sales: depleted stock, malformed IDs, permanent equipment and wallet cap passed")
+end
+
+do
+	assert(C.round.open + C.round.rise + C.round.fall == 300)
+	assert(C.sighting(29) == "Divine  •  Sky Islands" and C.sighting(28) == "Eternal  •  The Void")
+	local zone = build(C, 0, low)
+	local first = zone.entries[1]
+	local second = zone.respawn(1)
+	assert(first.size == 75 and second.size == 76 and first ~= second)
+	assert(not zone.heat(60, {}))
+	zone.depth = 1
+	local why, id = zone.heat(61, { [1] = 80 })
+	assert(why == "spark" and id == 2 and zone.entries[id].deadline == 83)
+	assert(not zone.cool(1, 63) and zone.cool(id, 82.99) and not zone.cool(id, 82.99))
+	assert(not zone.heat(106, {}))
+	local _, hot = zone.heat(107, {})
+	assert(hot == 1 and not zone.cool(hot, 129))
+	assert(zone.heat(129, {}) == "burnt" and not second.active and second.burnt and not zone.respawn(hot))
+	assert(not zone.heat(269, {}))
+	zone.tick(300)
+	assert(
+		zone.depth == 0 and zone.entries[1].active and not zone.entries[1].burnt and zone.entries[1].size ~= second.size
+	)
+	local g = build(C, 0, high)
+	assert(g.entries[1].size == 185 and g.respawn(1).size == 151)
+	g.entries[1].variant = 7
+	assert(g.respawn(1).size == 210)
+	print("Nests: rerolls, 300s reset, live-only targeting, cooldown, save, burnout and deadline passed")
+end
+
+do
+	local p = R.new()
+	local s = { p = p, entry = { variant = 1, size = 75, rescued = true } }
+	R.hatch(p, 1)
+	assert(R.reward(s, 1) == 10 and p.pets["1"].size == 75)
+	p.slots["1"] = 1
+	local before = p.nectar
+	for _ = 1, 4 do
+		R.pulse(p)
+	end
+	assert(p.nectar == before + 3 and p.bank == 3 and R.valid(p))
+	for _, size in { 147, 115 } do
+		R.hatch(p, 1)
+		s.entry = { variant = 1, size = size }
+		R.reward(s, 1)
+	end
+	assert(C.income(p) == 1.47 and R.command(p, "Lock", 1))
+	s.entry = { size = 210, variant = 7 }
+	R.reward(s, 1)
+	assert(C.income(p) == 1.47)
+	R.pulse(p)
+	assert(p.bankRemainder == 47 and p.yieldRemainder == 47 and R.valid(p))
+	p.yieldRemainder = 100
+	assert(not R.valid(p))
+	print("Size income: hot rescue bonus, fractional wallet and plot, upgrades, locks and save limits passed")
 end

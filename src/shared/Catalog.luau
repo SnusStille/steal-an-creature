@@ -9,7 +9,7 @@ C.realms = {
 	{ name = "Sky Islands", need = 0, guardian = "Cloud Watch", speed = 20, color = "FDE18F" },
 	{ name = "The Void", need = 0, guardian = "Dark Watch", speed = 21, color = "D389FF" },
 }
-C.rarity = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythical", "Secret", "Divine" }
+C.rarity = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythical", "Eternal", "Divine" }
 C.stages = { "Baby", "Adult", "Ascended" }
 C.abilities = {
 	Fleet = "+2 / 3 / 4 travel speed",
@@ -73,7 +73,7 @@ C.departments = {
 C.durability = { 12, 45, 98, 180, 300, 480, 720 }
 C.floorColor = { "65B580", "5D588C", "6D9E66", "93C9DC", "6D4245", "94BCD9", "383157" }
 C.doorMaterials = { "WoodPlanks", "Slate", "DiamondPlate", "Ice", "CorrodedMetal", "Metal", "Basalt" }
-C.round = { open = 300, warn = 30, critical = 10, fall = 7, rise = 7 }
+C.round = { open = 286, warn = 30, critical = 10, fall = 7, rise = 7 }
 C.events = {
 	"Standard",
 	"Golden Facility",
@@ -151,7 +151,13 @@ function C.clock(t, start)
 	return index, key, left, phase
 end
 function C.speciesIncome(id, pet)
-	return pet.stage * (if id <= 19 then 1 else C.realm(id) - 2) + (if (pet.variant or 1) > 1 then 1 else 0)
+	local base = pet.stage * (if id <= 19 then 1 else C.realm(id) - 2) + (if (pet.variant or 1) > 1 then 1 else 0)
+	return base * (pet.size or 100) / 100
+end
+C.rareIds = { 29, 28 }
+C.chances = { [28] = 20, [29] = 8 }
+function C.sighting(id)
+	return C.rarity[C.species[id][2]] .. "  •  " .. C.realms[C.realm(id)].name
 end
 function C.event(now)
 	local t = math.floor(now) % C.cycle
@@ -206,6 +212,6 @@ function C.quest(p)
 	if n < #C.species then
 		return "Complete your field journal • " .. n .. "/" .. #C.species
 	end
-	return "Journal complete • raise your companions"
+	return "Index complete • raise your companions"
 end
 return C

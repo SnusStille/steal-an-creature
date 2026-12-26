@@ -158,11 +158,19 @@ end
 local function show(id, enabled)
 	local egg = eggs[id]
 	egg:SetAttribute("ReadyAt", ready[id])
-	egg.Transparency = if enabled then 0 else 0.85
+	egg.Transparency = if enabled then 0 elseif egg:GetAttribute("Active") == false then 1 else 0.85
 	egg.Interact.Enabled = enabled
 	for _, spot in spots[id] do
 		spot.Transparency = if enabled then 0 else 1
 	end
+end
+local function extinguish(id, t)
+	if not facility.cool(id, t) then
+		return false
+	end
+	nodes:SetAttribute("HotNest", 0)
+	eggs[id]:SetAttribute("BurnAt", nil)
+	return true
 end
 local function take(plr, id)
 	local t = clock()
@@ -171,14 +179,19 @@ local function take(plr, id)
 		not s
 		or s.trial
 		or not facility.access(C.realm(id), t)
+		or ready[id] ~= nil -- the next shell must have been rolled by Heartbeat
 		or not facility.entries[id].active
+		or (facility.entries[id].deadline and t >= facility.entries[id].deadline)
 		or (root.Position - eggs[id].Position).Magnitude > 10
 	then
 		return
 	end
 	local ok, msg = X.take(s, id, flat(eggs[id].Position), t, ready)
 	if ok then
-		s.entry = facility.entries[id]
+		-- A fresh nest can appear before this runner gets home.
+		local e = facility.entries[id]
+		s.entry = { size = e.size, variant = e.variant, rescued = extinguish(id, t) }
+		plr:SetAttribute("CarrySize", e.size)
 		show(id, false)
 		plr:SetAttribute("Egg", id)
 		local g = marker(nodes, "Warden", s.run.guard + Vector3.yAxis * 4)
@@ -226,33 +239,42 @@ local locations = {}
 for id, egg in eggs do
 	locations[id] = egg.Position
 end
+local function spawnEgg(id, entry)
+	local egg = eggs[id]
+	local scale = entry.size / 100
+	egg.Size = Vector3.new(3.6, 4.7, 3.6) * scale
+	egg.Position = locations[entry.slot] + Vector3.yAxis * (2.35 * (scale - 1))
+	egg.Color = Color3.fromHex(if entry.variant > 1 then C.tints[entry.variant] else C.species[id][4])
+	egg:SetAttribute("Active", entry.active)
+	egg:SetAttribute("Variant", entry.variant)
+	egg:SetAttribute("SizePct", entry.size)
+	egg:SetAttribute("BurnAt", nil)
+	egg:SetAttribute("Burnt", false)
+	for j, spot in spots[id] do
+		local a = math.rad(j * 120)
+		spot.Size = Vector3.new(1, 1.35, 1) * scale
+		spot.Position = egg.Position + Vector3.new(-math.sin(a) * 1.55, 0.38, -math.cos(a) * 1.55) * scale
+	end
+	show(id, entry.active)
+	if not entry.active then
+		egg.Transparency = 1
+	end
+end
 local function resetFloor()
 	table.clear(ready)
 	nodes:SetAttribute("Epoch", facility.epoch)
 	nodes:SetAttribute("Weather", facility.weather)
 	nodes:SetAttribute("Round", facility.index + 1)
+	nodes:SetAttribute("HotNest", 0)
 	for i = 1, 7 do
 		displayGate(i)
 	end
 	for id, entry in facility.entries do
-		local egg = eggs[id]
-		local diff = locations[entry.slot] - egg.Position
-		egg.Position += diff
-		local scale = entry.size / 100
-		egg.Size = Vector3.new(3.6, 4.7, 3.6) * scale
-		egg.Color = Color3.fromHex(if entry.variant > 1 then C.tints[entry.variant] else C.species[id][4])
-		egg:SetAttribute("Active", entry.active)
-		egg:SetAttribute("Variant", entry.variant)
-		egg:SetAttribute("SizePct", entry.size)
-		for j, spot in spots[id] do
-			local a = math.rad(j * 120)
-			spot.Position = egg.Position + Vector3.new(-math.sin(a) * 1.55, 0.38, -math.cos(a) * 1.55) * scale
-		end
-		show(id, entry.active)
-		if not entry.active then
-			egg.Transparency = 1
-		end
+		spawnEgg(id, entry)
 	end
+	-- One replicated value captures the opening draw, even on a delayed connection.
+	local mask = (if facility.entries[29].active then 1 else 0) + (if facility.entries[28].active then 2 else 0)
+	nodes:SetAttribute("Sightings", (facility.index + 1) * 4 + mask)
 end
 resetFloor()
 local function hit(s, root, i, t, chip)
@@ -378,6 +400,7 @@ local function cycle(t)
 		resetFloor()
 	end
 	if not facility.open then
+		nodes:SetAttribute("HotNest", 0)
 		for i = 1, 7 do
 			nodes["Door" .. i].Interact.Enabled = false
 		end
@@ -481,6 +504,15 @@ action.OnServerEvent:Connect(function(plr, cmd, id)
 	end
 	if cmd == "Dash" then
 		if X.dash(s, t) then
+			local hot = facility.burning
+			if
+				hot
+				and (root.Position - eggs[hot].Position).Magnitude <= 12
+				and (s.pos - flat(eggs[hot].Position)).Magnitude <= 12
+				and extinguish(hot, t)
+			then
+				tell(plr, s, "Fire out  •  Nest saved!")
+			end
 			local helped = false
 			for other, runner in online do
 				if runner.run and X.assist(s, runner, t) then
@@ -614,12 +646,9 @@ local function tickPlayer(plr, s, t, dt)
 	end
 	if t >= s.pulse then
 		s.pulse = t + 10
-		R.credit(s.p, C.income(s.p))
+		R.pulse(s.p)
 		if s.p.equip == 3 then
 			plr:SetAttribute("BloomTime", t)
-		end
-		for _, id in s.p.slots do
-			s.p.bank = math.min(1000000, s.p.bank + C.speciesIncome(id, s.p.pets[tostring(id)]))
 		end
 		nodes["Collect" .. s.plot].Sign.Title.Text = "Collect • " .. s.p.bank
 		tell(plr, s)
@@ -710,9 +739,13 @@ local function tickPlayer(plr, s, t, dt)
 		return
 	end
 	if kind == "hatch" then
+		local size = s.entry and s.entry.size
 		local bonus = R.reward(s, id)
+		if size then
+			msg ..= "  •  " .. size .. "%"
+		end
 		if bonus > 0 then
-			msg ..= " • x" .. s.combo .. " +" .. bonus
+			msg ..= (if s.combo > 1 then " • x" .. s.combo else " •") .. " +" .. bonus
 		end
 		if evacuated then
 			transfer(s, root, origin, t)
@@ -745,8 +778,23 @@ RunService.Heartbeat:Connect(function(dt)
 	for id, untilTime in ready do
 		if facility.open and t >= untilTime then
 			ready[id] = nil
-			show(id, true)
+			local entry = facility.respawn(id)
+			if entry then
+				spawnEgg(id, entry)
+			end
 		end
+	end
+	local cue, id = facility.heat(t, ready)
+	if cue == "spark" then
+		eggs[id]:SetAttribute("BurnAt", facility.entries[id].deadline)
+		nodes:SetAttribute("HotNest", id)
+	elseif cue == "burnt" then
+		show(id, false)
+		eggs[id].Transparency = 1
+		eggs[id]:SetAttribute("Active", false)
+		eggs[id]:SetAttribute("BurnAt", nil)
+		eggs[id]:SetAttribute("Burnt", true)
+		nodes:SetAttribute("HotNest", 0)
 	end
 	for plr, s in online do
 		tickPlayer(plr, s, t, elapsed)
