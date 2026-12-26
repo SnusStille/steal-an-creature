@@ -19,12 +19,29 @@ end
 local function flat(p)
 	return Vector3.new(p.X, 0, p.Z)
 end
+local trial = require(script.Parent.Firefly)(C, {
+	flat(nodes.Ember1.Position),
+	flat(nodes.Ember2.Position),
+	flat(nodes.Ember3.Position),
+	flat(nodes.Burrow.Position),
+})
 local exchange
 local function tell(plr, s, msg, discovery)
 	if plr.Parent ~= Players then
 		return
 	end
-	update:FireClient(plr, s.p, s.run and s.run.id or 0, s.charge, s.plot, msg, discovery, s.seals, exchange.view(s))
+	update:FireClient(
+		plr,
+		s.p,
+		s.run and s.run.id or 0,
+		s.charge,
+		s.plot,
+		msg,
+		discovery,
+		s.seals,
+		exchange.view(s),
+		s.trial
+	)
 end
 local function marker(parent, name, position)
 	local p = Instance.new("Part")
@@ -57,6 +74,7 @@ local function clear(s)
 		s.guard = nil
 	end
 	s.run = nil
+	s.trial = nil
 	s.player:SetAttribute("Egg", 0)
 end
 local function place(plr, s, root, t, msg)
@@ -119,7 +137,7 @@ end
 local function take(plr, id)
 	local t = clock()
 	local s, root = usable(plr, t)
-	if not s or (root.Position - eggs[id].Position).Magnitude > 10 then
+	if not s or s.trial or (root.Position - eggs[id].Position).Magnitude > 10 then
 		return
 	end
 	local ok, msg = X.take(s, id, flat(eggs[id].Position), t, ready)
@@ -152,7 +170,7 @@ for i = 1, 3 do
 		seal.Interact.Triggered:Connect(function(plr)
 			local t = clock()
 			local s, root = usable(plr, t)
-			if not s or (root.Position - seal.Position).Magnitude > 10 then
+			if not s or s.trial or (root.Position - seal.Position).Magnitude > 10 then
 				return
 			end
 			local _, msg = X.attune(s, i, k, flat(seal.Position), t)
@@ -170,6 +188,7 @@ for i = 1, 3 do
 		if
 			not s
 			or s.run
+			or s.trial
 			or (root.Position - ember.Position).Magnitude > 10
 			or (s.pos - flat(ember.Position)).Magnitude > 10
 		then
@@ -182,6 +201,17 @@ for i = 1, 3 do
 		tell(plr, s, msg)
 	end)
 end
+nodes.Burrow.Interact.Triggered:Connect(function(plr)
+	local t = clock()
+	local s, root = usable(plr, t)
+	if not s or (root.Position - nodes.Burrow.Position).Magnitude > 7 then
+		return
+	end
+	local _, msg = trial.begin(s, t)
+	if msg then
+		tell(plr, s, msg)
+	end
+end)
 action.OnServerEvent:Connect(function(plr, cmd, id)
 	if type(cmd) ~= "string" or #cmd > 12 then
 		return
@@ -194,6 +224,16 @@ action.OnServerEvent:Connect(function(plr, cmd, id)
 	if cmd == "Sync" then
 		tell(plr, s)
 		return
+	end
+	if s.trial then
+		if cmd == "EndLap" then
+			s.trial = nil
+			tell(plr, s, "Run cancelled • retry at the den")
+			return
+		end
+		if cmd ~= "Dash" or t < s.trial.start then
+			return
+		end
 	end
 	if cmd == "List" or cmd == "Confirm" or cmd == "Cancel" then
 		exchange.request(s, cmd, id, t)
@@ -324,9 +364,10 @@ local function tickPlayer(plr, s, t, dt)
 	end
 	local root, h = character(plr)
 	if not root then
-		if s.run then
+		if s.run or s.trial then
+			local msg = if s.run then "Egg returned to its nest" else "Run cancelled"
 			clear(s)
-			tell(plr, s, "Egg returned to its nest")
+			tell(plr, s, msg)
 		end
 		s.root = nil
 		return
@@ -342,6 +383,13 @@ local function tickPlayer(plr, s, t, dt)
 		return
 	end
 	h.WalkSpeed = X.speed(s, t)
+	if s.trial then
+		local state, note = trial.step(s, t)
+		if state then
+			tell(plr, s, note)
+		end
+		return
+	end
 	if not s.run then
 		return
 	end

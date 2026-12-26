@@ -212,6 +212,48 @@ test("Bushfox trail, version 1 compatibility and one-time bonus", function()
 	p.trail = 4
 	assert(not R.valid(p))
 end)
+test("Firefly Dash only records valid finishes and preserves faster scores", function()
+	local course = { V(0, 0, -12), V(33, 0, -16), V(13, 0, -50), origin }
+	local trial = require("../src/server/Firefly")(C, course)
+	local p = R.new()
+	local s = X.join(p, 0)
+	X.reset(s, origin, 0)
+	assert(not trial.begin(s, 1))
+	R.hatch(p, 2)
+	assert(not trial.begin(s, 1))
+	p.trail = 3
+	assert(trial.begin(s, 1) and not trial.begin(s, 2))
+	s.pos = course[1]
+	assert(trial.step(s, 3) == "stop" and not s.trial)
+	s.pos = origin
+	assert(trial.begin(s, 4))
+	assert(trial.step(s, 38) == "stop" and not p.firefly)
+	local function lap(duration)
+		assert(trial.begin(s, 40))
+		s.pos = course[2]
+		assert(not trial.step(s, 43) and s.trial.nextPoint == 1)
+		for i, pos in course do
+			s.pos = pos
+			local kind = trial.step(s, 43 + duration * i / 4)
+			assert(kind == (if i < 4 then "split" elseif duration < 3 then "stop" else "finish"))
+		end
+		assert(not s.trial and not trial.step(s, 60))
+	end
+	lap(2)
+	assert(not p.firefly)
+	lap(11)
+	assert(p.firefly == 110 and C.medal(p.firefly) == "Bronze")
+	lap(8.4)
+	assert(p.firefly == 84 and C.medal(p.firefly) == "Silver")
+	lap(6.7)
+	lap(8)
+	assert(C.medal(p.firefly) == "Gold" and p.firefly == 67 and R.valid(p))
+	assert(p.nectar == 15 and p.pets["2"].bonds == 1)
+	for _, invalid in { 0, 29, 45.5, 301, "50", math.huge, 0 / 0 } do
+		p.firefly = invalid
+		assert(not R.valid(p))
+	end
+end)
 print("Rule groups passed:", passed)
 local t = os.clock()
 local s = X.join(R.new(), 0)

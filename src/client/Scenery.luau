@@ -158,8 +158,82 @@ cloud.Transparency = 1
 cloud.Size = Vector3.new(48, 1, 48)
 cloud.Parent = workspace
 shower.Parent = cloud
+-- Local motes stay close to the route and never affect collision or other players.
+local sites = { nodes.Ember1, nodes.Ember2, nodes.Ember3, nodes.Burrow }
+local glints = {}
+for i, site in sites do
+	local halo = Instance.new("PointLight")
+	halo.Name = "Firefly"
+	halo.Color = Color3.fromHex("FFE791")
+	halo.Range = 11
+	halo.Enabled = false
+	halo.Parent = site
+	local burst = motes:Clone()
+	burst.Enabled = false
+	burst.Speed = NumberRange.new(2, 6)
+	burst.Lifetime = NumberRange.new(0.45, 0.9)
+	burst.Parent = site
+	glints[i] = { halo = halo, burst = burst }
+end
+local dots = {}
+for i = 1, 9 do
+	local dot = Instance.new("Part")
+	dot.Name = "Wisp"
+	dot.Shape = Enum.PartType.Ball
+	dot.Anchored, dot.CanCollide, dot.CanQuery, dot.CanTouch = true, false, false, false
+	dot.CastShadow = false
+	dot.Material = Enum.Material.Neon
+	dot.Transparency = 1
+	dot.Size = Vector3.one * (if i % 3 == 0 then 0.37 else 0.22)
+	dot.Color = Color3.fromHex(if i % 3 == 0 then "FFF099" else "9DFFD7")
+	dot.Parent = workspace
+	dots[i] = dot
+end
+local previous, completed = nil, nil
+local function illuminate(t, pos, reduced, active, found, race)
+	local done = if race then race.nextPoint - 1 else found
+	if previous ~= active or completed ~= done then
+		if not reduced and previous and (previous == done or (previous == 4 and done == 3)) then
+			glints[previous].burst:Emit(25)
+		end
+		previous, completed = active, done
+		for i, site in sites do
+			glints[i].halo.Enabled = active == i
+			if i <= 3 then
+				site.Color = Color3.fromHex(if active == i then "FFF18F" elseif done >= i then "6CFAC8" else "88ACBA")
+				site.Transparency = if done >= i then 0.62 else 0
+				site.Sign.Enabled = i > done
+			end
+		end
+	end
+	if active then
+		glints[active].halo.Brightness = if reduced then 1.6 else 1.8 + math.sin(t * 3.2) * 0.55
+	end
+	local delta = if active then (sites[active].Position - pos) * Vector3.new(1, 0, 1) else Vector3.zero
+	local distance = delta.Magnitude
+	if not active or distance < 5 or distance > 75 then
+		if dots[1].Transparency < 1 then
+			for _, dot in dots do
+				dot.Transparency = 1
+			end
+		end
+		return
+	end
+	local right = delta.Unit:Cross(Vector3.yAxis)
+	local start = Vector3.new(pos.X, 0, pos.Z)
+	for i, dot in dots do
+		local u = i / 10
+		local phase = if reduced then 0 else t * 5 - 8 * u
+		dot.Position = start
+			+ delta * u
+			+ right * (0.85 * math.sin(u * 7) + 0.24 * math.sin(phase))
+			+ Vector3.yAxis * (1.1 + 0.55 * math.sin(u * math.pi) + 0.23 * math.cos(phase))
+		dot.Transparency = if reduced then 0.1 else 0.32 - 0.31 * math.sin(phase)
+	end
+end
 local last = 0
-return function(t, pos, reduced)
+return function(t, pos, reduced, activeLight, done, race)
+	illuminate(t, pos, reduced, activeLight, done, race)
 	for plr, tag in followers do
 		if tag.Parent then
 			local offset = if reduced then 0 else math.sin(t * 3) * 0.32

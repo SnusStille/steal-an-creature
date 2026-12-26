@@ -25,6 +25,7 @@ return function(C)
 			type(p) ~= "table"
 			or p.version ~= 1
 			or (p.trail ~= nil and not int(p.trail, 0, 3))
+			or (p.firefly ~= nil and (p.trail ~= 3 or not int(p.firefly, 30, C.lapLimit * 10)))
 			or type(p.pets) ~= "table"
 			or not int(p.nectar, 0, 1e9)
 			or not int(p.catches, 0, 1e12)
@@ -85,7 +86,7 @@ return function(C)
 		if i == 3 then
 			R.credit(p, 40)
 			pet.bonds += 1
-			return true, "Trail complete • +40 nectar, +1 bond, faster dash"
+			return true, "Fleet +  •  +40 nectar, +1 bond. Race at the den!"
 		end
 		return true, if i == 1 then "Find the Moonwell among the mushrooms" else "Look behind the waterfall"
 	end

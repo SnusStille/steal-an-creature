@@ -53,12 +53,16 @@ local panelScale = new("UIScale", panel, {})
 new("UIStroke", panel, { Color = hex("417172"), Thickness = 2 })
 local p, carrying, charge, plot = nil, 0, 0, 0
 local seals = { 0, 0, 0 }
-local tracked = nil
+local tracked, lap = nil, nil
 local page, selected = "Journal", 1
 local render, open
-button(hud, "Journal", 0, 81, 121, 45, function()
+local journalButton = button(hud, "Journal", 0, 81, 121, 45, function()
 	open("Journal")
 end)
+local cancel = button(hud, "End run", 0, 81, 121, 45, function()
+	send("EndLap")
+end, "FFAB98")
+cancel.Visible = false
 local title = text(panel, "", 20, 10, 465, 38, 22, nil, true)
 local body = new("Frame", panel, { Size = px(560, 266), Position = px(16, 112), BackgroundTransparency = 1 })
 local function close()
@@ -338,9 +342,15 @@ local function map()
 		end)
 	end
 	local lights = p.trail or 0
-	local hint = if lights == 3 then "Fleet +    /    Dash recovers 1s faster with Bushfox"
+	local hint = if p.firefly
+		then string.format(
+			"Firefly Dash   /   %s   •   Best %.1fs   /   Gold at 7.0s",
+			C.medal(p.firefly),
+			p.firefly / 10
+		)
+		elseif lights == 3 then "Firefly Dash    /    Run through all 3 lights and back in 30s"
 		elseif not p.pets["2"] then "Bushfox trail    /    Bring home the egg from Forest nest 2"
-		else "Bushfox trail    /    " .. lights .. " of 3    •    " .. ({"Roots", "Moonwell", "Mist"})[lights + 1]
+		else "Bushfox trail    /    " .. lights .. " of 3    •    " .. ({ "Roots", "Moonwell", "Mist" })[lights + 1]
 	text(body, hint, 4, 141, 552, 39, 15, "A5FFCF")
 	text(
 		body,
@@ -356,10 +366,14 @@ local function map()
 		tracked = 0
 		close()
 	end, "AADAFD")
-	local follow = lights < 3 and p.pets["2"]
-	local label = if not follow then "Track Bushfox nest" elseif p.equip == 2 then "Resume trail" else "Equip fox & follow"
+	local follow = p.pets["2"]
+	local label = if not follow
+		then "Track Bushfox nest"
+		elseif lights == 3 then (if p.equip == 2 then "Track Firefly Dash" else "Equip fox & track race")
+		elseif p.equip == 2 then "Resume trail"
+		else "Equip fox & follow"
 	button(body, label, 279, 231, 281, 36, function()
-		tracked = if follow then nil else 2
+		tracked = if lights == 3 then "Den" elseif follow then nil else 2
 		if follow and p.equip ~= 2 then
 			send("Equip", 2)
 		end
@@ -461,7 +475,7 @@ render = function()
 	pages[page]()
 end
 open = function(name)
-	if not p or carrying ~= 0 then
+	if not p or carrying ~= 0 or lap then
 		return
 	end
 	if selected == 0 then
@@ -500,6 +514,10 @@ local function toggle()
 end
 Input.InputBegan:Connect(function(input, consumed)
 	local k = input.KeyCode
+	if lap and k == Enum.KeyCode.ButtonB then
+		send("EndLap")
+		return
+	end
 	if k == Enum.KeyCode.ButtonB and panel.Visible then
 		close()
 		return
@@ -520,20 +538,31 @@ for _, name in { "Market", "DNA Lab", "Journal" } do
 	end)
 end
 nodes:WaitForChild("Guide"):WaitForChild("Interact").Triggered:Connect(function()
-	if p and carrying == 0 then
+	if p and carrying == 0 and not lap then
 		tracked = 2
 		close()
 		announce("Follow the compass to nest 2 • left of the bridge")
 	end
 end)
-update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progress, exchangeState)
+update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progress, exchangeState, race)
 	offer = exchangeState or {}
 	local old = p
+	local finished = lap and not race
+	lap = race
+	cancel.Visible = lap ~= nil
+	journalButton.Visible = not lap
+	nodes.Burrow.Interact.Enabled = not lap and data.trail == 3 and data.equip == 2 and id == 0
+	for i = 1, 3 do
+		nodes["Ember" .. i].Interact.Enabled = not lap and id == 0 and i > (data.trail or 0)
+	end
 	Fox.changed(old, data, id, discovery)
-	if old and old.equip ~= 2 and data.equip == 2 then
+	if old and old.equip ~= 2 and data.equip == 2 and tracked ~= "Den" then
 		tracked = nil
 	end
 	if old and old.trail ~= data.trail then
+		tracked = if data.trail == 3 then "Den" else nil
+	end
+	if lap or finished or (tracked == "Den" and data.equip ~= 2) then
 		tracked = nil
 	end
 	seals = progress or seals
@@ -541,7 +570,7 @@ update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progre
 	wallet.Text = p.nectar .. " nectar    •    +" .. C.income(p) .. " / 10s    •    " .. C.count(p) .. "/19"
 	quest.Text = if id > 0 then "RUN!  " .. C.species[id][1] .. "  →  Sanctuary" else C.quest(p)
 	quest.TextColor3 = hex(if id > 0 then "FFBCAA" else "E4FEF3")
-	if id > 0 and panel.Visible then
+	if (id > 0 or lap) and panel.Visible then
 		close()
 	end
 	if discovery then
@@ -588,13 +617,44 @@ RunService.Heartbeat:Connect(function(dt)
 	if not root or not workspace.CurrentCamera then
 		return
 	end
-	scenery(t, root.Position, p.reduced)
+	local activeLight = if lap
+		then lap.nextPoint
+		elseif carrying ~= 0 then nil
+		elseif tracked == "Den" then 4
+		elseif not tracked and p.equip == 2 and (p.trail or 0) < 3 then (p.trail or 0) + 1
+		else nil
+	scenery(t, root.Position, p.reduced, activeLight, p.trail or 0, lap)
 	local target, name
 	local destination = 0
 	local waiting
 	local pos = root.Position
 	local remaining
-	if carrying > 0 then
+	if lap or tracked == "Den" then
+		destination = 1
+		local step = if lap then lap.nextPoint else 4
+		target = if step == 4 then nodes.Burrow.Position else nodes["Ember" .. step].Position
+		name = C.course[step]
+		if lap then
+			local elapsedRace = t - lap.start
+			timer.Text = if elapsedRace < 0
+				then "Start in " .. math.ceil(-elapsedRace)
+				else string.format("%.1fs   /   %ds", elapsedRace, C.lapLimit)
+			goal.Text = if p.firefly
+				then string.format("Best   %.1fs  •  %s", p.firefly / 10, C.medal(p.firefly))
+				else "Gold 7.0s   /   Silver 9.5s"
+			wallet.Text = "FIREFLY DASH    /    " .. (step - 1) .. " of 3 lights"
+			quest.Text = if elapsedRace < 0
+				then "Wait by the fox until GO"
+				elseif step == 4 then "All lights!  Return to the den"
+				else "GO!   Run through " .. name
+			quest.TextColor3 = hex(if elapsedRace < 0 then "FFCB94" else "A1FFCD")
+			if elapsedRace < 0 then
+				dash.Text = "Get ready"
+			end
+		else
+			quest.Text = "Firefly Dash  •  Start by the fox at the arch"
+		end
+	elseif carrying > 0 then
 		local realm = C.realm(carrying)
 		remaining = math.max(0, math.ceil(Vector3.new(pos.X, 0, pos.Z).Magnitude) - C.hatchRadius)
 		target = nodes.Heart.Position
@@ -651,7 +711,9 @@ RunService.Heartbeat:Connect(function(dt)
 	local delta = (target - pos) * Vector3.new(1, 0, 1)
 	local look = workspace.CurrentCamera.CFrame.LookVector
 	arrow.Rotation = math.deg(math.atan2(delta.X * -look.Z + delta.Z * look.X, delta.X * look.X + delta.Z * look.Z))
-	marker.Text = if waiting then name .. "  •  Ready in " .. waiting .. "s"
+	marker.Text = if waiting
+		then name .. "  •  Ready in " .. waiting .. "s"
 		else name .. "   •   " .. (remaining or math.ceil(delta.Magnitude)) .. " st"
-	compass.Visible = not panel.Visible and (carrying > 0 or waiting ~= nil or delta.Magnitude > 7)
+	compass.Visible = not panel.Visible
+		and (carrying > 0 or waiting ~= nil or delta.Magnitude > (if lap or tracked == "Den" then 4 else 7))
 end)

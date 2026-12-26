@@ -41,6 +41,11 @@ C.cycle, C.duration, C.goal = 300, 90, 2
 C.radius, C.hatchRadius, C.plots = 145, 50, 6
 C.nests = { { 0, 109 }, { -23, 122 }, { 25, 126 }, { -32, 153 }, { 31, 157 }, { 0, 181 } }
 
+C.lapLimit = 30
+C.course = { "Roots", "Moonwell", "Mist", "Den" }
+function C.medal(score)
+	return if score <= 70 then "Gold" elseif score <= 95 then "Silver" else "Bronze"
+end
 function C.realm(id)
 	return math.ceil(id / 6)
 end

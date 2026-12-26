@@ -1,6 +1,6 @@
 # Steal a Creature! · Bloomwake
 
-Version 2.1 med Mossy Bushfox för privat test i Roblox Studio. Spelet har engelska menyer. Öppna **StealACreature.rbxl** med **File → Open from File** och tryck **Play**. Du behöver inga tillägg, API-nycklar eller externa modell-ID:n för att börja testa. Platsfilen är byggd och återinläst i Lune. Den har ännu inte provkörts i Studio.
+Version 2.2 med Mossy Bushfox för privat test i Roblox Studio. Spelet har engelska menyer. Öppna **StealACreature.rbxl** med **File → Open from File** och tryck **Play**. Du behöver inga tillägg, API-nycklar eller externa modell-ID:n för att börja testa. Platsfilen är byggd och återinläst i Lune. Den har ännu inte provkörts i Studio.
 
 ## Nytt i Emerald Forest
 
@@ -14,6 +14,12 @@ Version 2.1 med Mossy Bushfox för privat test i Roblox Studio. Spelet har engel
 ![Stenporten och den förenklade spelfiguren i Blender](docs/Grove.png)
 
 ![Blenderöversikt av geometrin i platsfilen](docs/Archipelago.png)
+
+## Firefly Dash
+
+Efter de tre ljusen kan du springa mot ditt eget rekord. Välj **Journal → Map → Track Firefly Dash** med Mossy Bushfox utrustad. Starta vid lyan och invänta **GO**. Följ eldflugorna genom Roots, Moonwell och Mist och tillbaka till räven. Spring inom fem studs från varje ljus. Passagerna registreras automatiskt.
+
+Du har 30 sekunder. Guld kräver högst 7,0 sekunder och silver högst 9,5. Övriga genomförda lopp ger brons. Din bästa tid syns på kartan. Använd **End run** eller **B** på handkontroll för att avbryta. Med **Reduced motion** står eldflugorna stilla längs rutten.
 
 ## Nytt i vägvisningen
 

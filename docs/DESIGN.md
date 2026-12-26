@@ -15,6 +15,8 @@ Riktningen för Emerald Forest är mintgröna vägmarkeringar, mörka turkosgrö
 | src/shared/Glyphs.luau | Originalporträtt. Sammanhängande pixlar blir rektanglar som återanvänds i lokala mallar. |
 | src/server/Main.server.luau | Spelaranslutning, sex tillfälliga tomter, serverklocka, positioner, promptar och replikerade attribut. |
 | Rules, Expedition | Icke-väntande regler för ägg, köp, utveckling, flygande förföljare, förmågor, sigill, rörelsebudget och assistans. |
+| Firefly | Efter tredje ljuset startar ett personligt tidslopp vid lyan. Servern mäter passagerna efter ordinarie rörelsekontroll. Endast bästa tid i tiondelar sparas i det valfria fältet firefly. Omspel påverkar varken ekonomi eller band. |
+| Route, Scenery | Kompassen väljer en väg via fristadens broar. Varje klient visar sina egna eldflugor och aktiva ljus. |
 | Titan, Exchange | Deltagarbelöningar per tidsfönster och tidsbegränsade DNA-byten. |
 | Profiles, Session | Studio-minne, DataStore, profillås, formatvalidering och omförsök. |
 | src/client | HUD och journal, handkontroll, kompass, färg, partiklar, följeslagare och väktarmasker. |

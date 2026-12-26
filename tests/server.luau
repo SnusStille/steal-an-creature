@@ -63,7 +63,7 @@ local services = {
 		Bloom = d.ReplicatedStorage.Bloom,
 		Action = { OnServerEvent = action },
 		Update = {
-			FireClient = function(_, plr, p, egg, cd, plot)
+			FireClient = function(_, plr, p, egg, cd, plot, msg, found, seals, trade, lap)
 				data[plr] = {
 					nectar = p.nectar,
 					count = p.catches,
@@ -72,6 +72,8 @@ local services = {
 					plot = plot,
 					boots = p.Boots,
 					trail = p.trail,
+					best = p.firefly,
+					lap = lap and table.clone(lap),
 					fox = p.pets["2"] and p.pets["2"].bonds,
 				}
 			end,
@@ -223,9 +225,41 @@ end
 assert(data[c].fox == 2)
 nodes.Ember3.Interact.Triggered:fire(c)
 assert(data[c].fox == 2)
+local startLap = nodes.Burrow.Interact.Triggered
+startLap:fire(c)
+assert(not data[c].lap)
+local function atSite(part)
+	walk(c, part.Position.X, part.Position.Z)
+end
+atSite(nodes.Burrow)
+startLap:fire(c)
+assert(data[c].lap.nextPoint == 1)
+action:fire(c, "EndLap")
+assert(not data[c].lap and not data[c].best)
+startLap:fire(c)
+assert(data[c].lap.start == now + 3)
+action:fire(c, "Equip", 2)
+for _ = 1, 31 do
+	tick()
+end
+action:fire(c, "Dash")
+assert(data[c].cd > now)
+for i = 1, 3 do
+	atSite(nodes["Ember" .. i])
+	assert(data[c].lap.nextPoint == i + 1)
+end
+atSite(nodes.Burrow)
+local time = data[c].best
+assert(time and time > 30 and time < 100 and not data[c].lap and data[c].fox == 2)
+startLap:fire(c)
+assert(data[c].lap)
+c.root.Position = V(0, 4, 0)
+tick()
+assert(not data[c].lap and data[c].best == time)
 players.PlayerRemoving:fire(c)
 local again = player(10)
-assert(data[again].trail == 3 and data[again].fox == 2)
+assert(data[again].trail == 3 and data[again].fox == 2 and data[again].best == time)
+print("Embedded Firefly Dash: denial, cancel, countdown, dash, four gates, reset and saved record passed")
 print("Embedded server: nest 2, chase, equip, distance gate, all three lights, replay rejection and persistence passed")
 services.shutdown()
 print(

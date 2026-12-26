@@ -295,6 +295,9 @@ local function grove(hub, g, nodes)
 	label(guide, "Mossy Bushfox", 5.45, "E1FFA6", 33)
 	prompt(guide, "Track nest", "Mossy Bushfox  •  Uncommon")
 	local den = dais(g, "Burrow", -24, -131)
+	prompt(den, "Start Firefly Dash", "Bushfox den  •  3 lights required")
+	den.Interact.MaxActivationDistance = 6
+	den.Interact.HoldDuration = 0.55
 	local fill = obj(den, "Attachment", "Glowstone")
 	fill.CFrame = F.new(6, -4, 3)
 	local key = obj(fill, "PointLight", "Lantern")

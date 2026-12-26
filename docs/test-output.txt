@@ -2,11 +2,11 @@ assets/quaternius/Flowers.png: OK
 assets/quaternius/License_Source.txt: OK
 assets/quaternius/Petal_1.bin: OK
 assets/quaternius/Petal_1.gltf: OK
-Compiled 4 KLOC into 165 KB bytecode (read 0.00s, parse 0.00s, compile 0.00s)
+Compiled 5 KLOC into 178 KB bytecode (read 0.00s, parse 0.00s, compile 0.01s)
 Building project 'StealACreature'
 Built project to base.rbxl
-Saved 2201 instances
-Place readback: 270007 bytes, 2070 parts, 16 verified scripts, 31 prompts, 2 remotes
+Saved 2203 instances
+Place readback: 273941 bytes, 2070 parts, 17 verified scripts, 32 prompts, 2 remotes
 Embedded Bushfox: 205673 bytes, 4477 vertices, 7580 triangles, 25 bones, 10 tracks sampled
 22 portraits, reconstructed from in-game rectangles
 ok 1 onboarding, gates and deterministic hatches
@@ -21,12 +21,15 @@ ok 9 all 18 routes can be won via their bridge without duplicate grants
 ok 10 cooperative event boundaries, one payout and no bystander payout
 ok 11 restart, ownership fencing, stale or invalid saves
 ok 12 Bushfox trail, version 1 compatibility and one-time bonus
-Rule groups passed: 12
-100000 isolated chase ticks: 0.139 seconds
+ok 13 Firefly Dash only records valid finishes and preserves faster scores
+Rule groups passed: 13
+100000 isolated chase ticks: 0.164 seconds
 Exchange: incompatibility, forgery, single consent, disconnect, expiry, cancel, stale token, dual confirm and replay passed
 Embedded Profiles: load failure, lost response, concurrent owner, failed save, retry, fencing and unknown schema passed
+Embedded Firefly Dash: denial, cancel, countdown, dash, four gates, reset and saved record passed
 Embedded server: nest 2, chase, equip, distance gate, all three lights, replay rejection and persistence passed
 Built server script: two simulated players, race, chase, income, invalid movement, rejoin, autosave and close passed
+Embedded Firefly HUD: map, start, cancel, lights, return gate, finish and retry passed
 Built client script: startup, chase HUD, discovery, four journal pages, market, fusion, map, settings and full collection passed
 Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors
 Compass: 324 nest pairs, 18 home chases and 36 plot routes stayed on walkable paths

@@ -59,6 +59,7 @@ function class:Clone()
 	return object(self.kind)
 end
 function class:Play() end
+function class:Emit() end
 function class:IsDescendantOf(ancestor)
 	return self.Parent == ancestor
 end
@@ -233,68 +234,125 @@ for i = 1, 3 do
 	assert(R.collect(p, i))
 	send()
 end
+click("Journal")
+click("Map")
+click("Track Firefly Dash")
+local function lapFrame(nextPoint, start)
+	update:fire(p, 0, 0, 1, nil, nil, { 0, 0, 0 }, {}, { nextPoint = nextPoint, start = start })
+	heart:fire(0.1)
+end
+player.Character.HumanoidRootPart.Position = nodes.Burrow.Position
+lapFrame(1, 1003)
+assert(getButton(player.PlayerGui, "End run").Visible and not nodes.Burrow.Interact.Enabled)
+assert(getButton(player.PlayerGui, "Get ready"))
+click("End run")
+assert(action.sent[1] == "EndLap")
+send()
+assert(nodes.Burrow.Interact.Enabled)
+for i = 1, 4 do
+	lapFrame(i, 995)
+	assert(not nodes.Ember1.Interact.Enabled and not nodes.Burrow.Interact.Enabled)
+	if i < 4 then
+		player.Character.HumanoidRootPart.Position = nodes["Ember" .. i].Position
+	end
+end
+p.firefly = 68
+send()
+assert(nodes.Burrow.Interact.Enabled and not getButton(player.PlayerGui, "End run").Visible)
+click("Journal")
+click("Map")
+click("Track Firefly Dash")
+print("Embedded Firefly HUD: map, start, cancel, lights, return gate, finish and retry passed")
 print(
 	"Built client script: startup, chase HUD, discovery, four journal pages, market, fusion, map, settings and full collection passed"
 )
 -- Exercise the actor lifecycle separately with substitute MeshParts and a flat
 -- raycast. mesh.luau covers the real decoder and per-bone transforms.
-local shown={}
-local count=0
-local now=1000
-local pulse=signal()
-local function present(velocity,seconds)
-    now+=seconds or .1
-    player.Character.HumanoidRootPart.AssemblyLinearVelocity=r.Vector3.new(velocity,0,0)
-    pulse:fire(.1)
+local shown = {}
+local count = 0
+local now = 1000
+local pulse = signal()
+local function present(velocity, seconds)
+	now += seconds or 0.1
+	player.Character.HumanoidRootPart.AssemblyLinearVelocity = r.Vector3.new(velocity, 0, 0)
+	pulse:fire(0.1)
 end
-services.RunService.Heartbeat=pulse
-services.Players.GetPlayers=function() return {player} end
-workspace.GetServerTimeNow=function() return now end
-workspace.Raycast=function() return { Position = r.Vector3.zero } end
-RS.Bushfox=object("Folder")
-env.RaycastParams={new=function()return {} end}
-env.task={spawn=function(fn)fn()end}
-env.script={Parent=f}
-env.warn=function(...) error(table.concat({...}," ")) end
-function class:Destroy() count-=1 end
-local mock={
-    load=function()return {} end,
-    create=function(_,scale)
-        count+=1
-        local part=object("MeshPart")
-        part.Position=r.Vector3.zero
-        part.CFrame=r.CFrame.identity
-        return {offset=r.CFrame.identity,part=part,scale=scale}
-    end,
-    animate=function(_,clip)shown[clip]=true end,
+services.RunService.Heartbeat = pulse
+services.Players.GetPlayers = function()
+	return { player }
+end
+workspace.GetServerTimeNow = function()
+	return now
+end
+workspace.Raycast = function()
+	return { Position = r.Vector3.zero }
+end
+RS.Bushfox = object("Folder")
+env.RaycastParams = {
+	new = function()
+		return {}
+	end,
 }
-env.require=function(_) return mock end
-local fox=luau.load(f.Bushfox.Source,{debugName="Bushfox",environment=env})()
-local root=object("Root")
-root.Position=r.Vector3.new(0,4,18)
-root.CFrame=r.CFrame.new(root.Position)
-player.Character.HumanoidRootPart=root
-root.Spirit=object("BillboardGui")
-root.Spirit.Parent=root
-player.attrs.Familiar=21
+env.task = {
+	spawn = function(fn)
+		fn()
+	end,
+}
+env.script = { Parent = f }
+env.warn = function(...)
+	error(table.concat({ ... }, " "))
+end
+function class:Destroy()
+	count -= 1
+end
+local mock = {
+	load = function()
+		return {}
+	end,
+	create = function(_, scale)
+		count += 1
+		local part = object("MeshPart")
+		part.Position = r.Vector3.zero
+		part.CFrame = r.CFrame.identity
+		return { offset = r.CFrame.identity, part = part, scale = scale }
+	end,
+	animate = function(_, clip)
+		shown[clip] = true
+	end,
+}
+env.require = function(_)
+	return mock
+end
+local fox = luau.load(f.Bushfox.Source, { debugName = "Bushfox", environment = env })()
+local root = object("Root")
+root.Position = r.Vector3.new(0, 4, 18)
+root.CFrame = r.CFrame.new(root.Position)
+player.Character.HumanoidRootPart = root
+root.Spirit = object("BillboardGui")
+root.Spirit.Parent = root
+player.attrs.Familiar = 21
 present(0)
-assert(count==2 and root.Spirit.Enabled==false)
-for _,n in {6,11,19,30} do present(n) end
-present(0,20)
-root.Position=r.Vector3.new(-24,4,-131)
-root.CFrame=r.CFrame.new(root.Position)
-nodes.Egg2.Transparency=0
+assert(count == 2 and root.Spirit.Enabled == false)
+for _, n in { 6, 11, 19, 30 } do
+	present(n)
+end
+present(0, 20)
+root.Position = r.Vector3.new(-24, 4, -131)
+root.CFrame = r.CFrame.new(root.Position)
+nodes.Egg2.Transparency = 0
 present(0)
-fox.changed(nil,p,2,nil)
+fox.changed(nil, p, 2, nil)
 present(0)
-fox.changed(nil,p,0,2)
+fox.changed(nil, p, 0, 2)
 present(0)
-fox.changed({pets={["2"]={stage=0}}},p,0,nil)
-present(0,1.7)
-for _,clip in {"Idle","Excited","Capture","Hatch","Evolve","Walk","Follow","Run","Sleep","Fleet"} do assert(shown[clip],clip) end
-player.attrs.Familiar=0
-present(0,5)
-assert(root.Spirit.Enabled and count==1)
+fox.changed({ pets = { ["2"] = { stage = 0 } } }, p, 0, nil)
+present(0, 1.7)
+for _, clip in { "Idle", "Excited", "Capture", "Hatch", "Evolve", "Walk", "Follow", "Run", "Sleep", "Fleet" } do
+	assert(shown[clip], clip)
+end
+player.attrs.Familiar = 0
+present(0, 5)
+assert(root.Spirit.Enabled and count == 1)
 print("Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors")
 
 -- Walk the compass routes over the actual place geometry. Crossing rails are
@@ -305,32 +363,40 @@ local function flat(v)
 	return v * V(1, 0, 1)
 end
 local function onLand(pos)
-	if pos.Magnitude <= 55 then return true end
+	if pos.Magnitude <= 55 then
+		return true
+	end
 	for _, realm in C.realms do
-		local relative = r.CFrame.Angles(0,math.rad(realm.angle),0):PointToObjectSpace(pos)
-		if (relative + V(0,0,C.radius)).Magnitude <= 52 then return true end
-		if math.abs(relative.X) <= 8 and relative.Z <= -53 and relative.Z >= -99 then return true end
+		local relative = r.CFrame.Angles(0, math.rad(realm.angle), 0):PointToObjectSpace(pos)
+		if (relative + V(0, 0, C.radius)).Magnitude <= 52 then
+			return true
+		end
+		if math.abs(relative.X) <= 8 and relative.Z <= -53 and relative.Z >= -99 then
+			return true
+		end
 	end
 	return false
 end
 local function walk(pos, dest, goal, chase)
-	pos,goal = flat(pos),flat(goal)
+	pos, goal = flat(pos), flat(goal)
 	for _ = 1, 400 do
-		assert(onLand(pos), "Compass left walkable land at "..tostring(pos))
+		assert(onLand(pos), "Compass left walkable land at " .. tostring(pos))
 		local point = route.waypoint(pos, dest, goal, "End", chase)
-		if (pos - goal).Magnitude < (if chase then C.hatchRadius else 2) then return end
+		if (pos - goal).Magnitude < (if chase then C.hatchRadius else 2) then
+			return
+		end
 		local delta = point - pos
-		pos += delta.Unit * math.min(1.7,delta.Magnitude)
+		pos += delta.Unit * math.min(1.7, delta.Magnitude)
 	end
-	error("Route did not converge: "..tostring(pos).." to "..tostring(goal))
+	error("Route did not converge: " .. tostring(pos) .. " to " .. tostring(goal))
 end
 for n = 1, 18 do
-	local pos = nodes["Egg"..n].Position
+	local pos = nodes["Egg" .. n].Position
 	for m = 1, 18 do
-		walk(pos, C.realm(m), nodes["Egg"..m].Position, false)
+		walk(pos, C.realm(m), nodes["Egg" .. m].Position, false)
 	end
 	walk(pos, 0, nodes.Heart.Position, true)
-	walk(pos, 0, nodes["Plot"..(n%6+1)].Position, false)
-	walk(nodes["Plot"..(n%6+1)].Position, C.realm(n), pos, false)
+	walk(pos, 0, nodes["Plot" .. (n % 6 + 1)].Position, false)
+	walk(nodes["Plot" .. (n % 6 + 1)].Position, C.realm(n), pos, false)
 end
 print("Compass: 324 nest pairs, 18 home chases and 36 plot routes stayed on walkable paths")
