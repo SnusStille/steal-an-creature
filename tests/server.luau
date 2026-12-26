@@ -64,7 +64,16 @@ local services = {
 		Action = { OnServerEvent = action },
 		Update = {
 			FireClient = function(_, plr, p, egg, cd, plot)
-				data[plr] = { nectar = p.nectar, count = p.catches, egg = egg, cd = cd, plot = plot, boots = p.Boots }
+				data[plr] = {
+					nectar = p.nectar,
+					count = p.catches,
+					egg = egg,
+					cd = cd,
+					plot = plot,
+					boots = p.Boots,
+					trail = p.trail,
+					fox = p.pets["2"] and p.pets["2"].bonds,
+				}
 			end,
 		},
 	},
@@ -182,6 +191,41 @@ for _ = 1, 500 do
 	tick()
 end
 assert(data[c].nectar >= 5)
+-- Walk a second character along the actual route, then attempt the secret trail.
+local function walk(plr, x, z)
+	local target = V(x, 3, z)
+	local start = plr.root.Position
+	local steps = math.ceil((target - start).Magnitude / 1.58)
+	for i = 1, steps do
+		plr.root.Position = start:Lerp(target, i / steps)
+		tick()
+	end
+end
+walk(c, 0, -103)
+walk(c, -23, -122)
+nodes.Egg2.Interact.Triggered:fire(c)
+assert(data[c].egg == 2)
+action:fire(c, "Dash")
+walk(c, 0, -98)
+walk(c, 0, -45)
+assert(data[c].count == 2 and data[c].fox == 1)
+action:fire(c, "Equip", 2)
+nodes.Ember1.Interact.Triggered:fire(c)
+assert(data[c].trail == 0)
+walk(c, 0, -101)
+for i = 1, 3 do
+	local pos = nodes["Ember" .. i].Position
+	walk(c, pos.X, pos.Z)
+	nodes["Ember" .. i].Interact.Triggered:fire(c)
+	assert(data[c].trail == i)
+end
+assert(data[c].fox == 2)
+nodes.Ember3.Interact.Triggered:fire(c)
+assert(data[c].fox == 2)
+players.PlayerRemoving:fire(c)
+local again = player(10)
+assert(data[again].trail == 3 and data[again].fox == 2)
+print("Embedded server: nest 2, chase, equip, distance gate, all three lights, replay rejection and persistence passed")
 services.shutdown()
 print(
 	"Built server script: two simulated players, race, chase, income, invalid movement, rejoin, autosave and close passed"

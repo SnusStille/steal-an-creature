@@ -161,6 +161,26 @@ for i = 1, 3 do
 		end)
 	end
 end
+for i = 1, 3 do
+	local ember = nodes["Ember" .. i]
+	ember.Interact.Triggered:Connect(function(plr)
+		local t = clock()
+		local s, root = usable(plr, t)
+		if
+			not s
+			or s.run
+			or (root.Position - ember.Position).Magnitude > 10
+			or (s.pos - flat(ember.Position)).Magnitude > 10
+		then
+			return
+		end
+		local ok, msg = R.collect(s.p, i)
+		if ok then
+			refresh(plr, s)
+		end
+		tell(plr, s, msg)
+	end)
+end
 action.OnServerEvent:Connect(function(plr, cmd, id)
 	if type(cmd) ~= "string" or #cmd > 12 then
 		return

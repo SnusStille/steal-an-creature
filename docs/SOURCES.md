@@ -28,3 +28,10 @@ Vid senare tillgång till legitimt spelmaterial bör en jämförelse mäta tid t
 | DejaVu Sans Bold | [DejaVu Fonts](https://dejavu-fonts.github.io/License.html). Typsnittsfilen distribueras inte här. | Enbart rasteriserad text i FieldGuide.png. |
 
 En undersökt Kenney-spegel hade en licensfil som uttryckligen gällde Castle Kit. Den användes inte som underlag för Nature Kit. Inga externa Roblox-modeller, pluginprogram eller skript importerades. Inga inköp gjordes. De enda inbäddade skripten kontrolleras mot projektets källfiler vid varje testbygge. Kontrollsummor för det nedladdade materialet finns i [assets.sha256](assets.sha256).
+
+
+## Mossy Bushfox · version 2
+
+De sex bilderna som delades i chatten användes som visuell vägledning. Den sjätte bilden styrde proportioner och färgval. Inga referensbilder distribueras i repot. Geometri, UV, materialkartor, ben, rörelser och renderingar skapades i projektet med Blender 4.3.2 och koden i art/bushfox. Inga externa basmodeller, animationer eller abonnemang användes för figuren. FFmpeg kodar den tysta granskningsfilmen.
+
+Klientintegrationen bygger på [EditableMesh](https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/engine/classes/EditableMesh.yaml) och [AssetService](https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/engine/classes/AssetService.yaml) i Roblox dokumentation. Spelmodellen använder färger per hörn och egna lokala klipp. FBX och GLB levereras separat med UV-material för import och vidare bearbetning.

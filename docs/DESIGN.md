@@ -31,9 +31,15 @@ Klienten skickar ett kommando och högst ett relevant argument via Action. Updat
 - DataStore Bloomwake_v1 använder nyckeln u följd av UserId. UpdateAsync binder profilen till ett unikt lås i 150 sekunder. Autosparning sker ungefär var 45:e sekund. En kopia sparas medan spelet fortsätter. Varje skrivning måste fortfarande äga låset. Vid okänd profilversion, misslyckad läsning eller aktivt främmande lås nekas inloggning. Tre misslyckade skrivförsök ger ett nytt försök efter tio sekunder under pågående session. Vid utgånget lås avslutas sessionen. En serverkrasch eller ett långvarigt avbrott kan förlora framsteg sedan senaste sparning.
 - Handeln är en serverlokal växling av de senaste gratisproven. En sökning gäller i 120 sekunder och en match i 60. Båda bekräftar samma matchnummer. Att lämna fristaden, avbryta eller koppla från avslutar matchen. Båda proven konsumeras i en enda operation i minnet. De två bandökningarna sparas i separata profiler och kan vid haveri sparas vid olika tidpunkter. Ingen handel med bestående äganderätt eller valuta erbjuds.
 
+## Mossy Bushfox och ljusspåret
+
+Speldata i assets/bushfox/Bushfox.bfx läggs in av tools/Embed.luau som hexkodade StringValue-block i ReplicatedStorage.Bushfox. Varje klient skapar högst en gemensam grundmesh ur datan. BushfoxMesh.luau sköter avkodning, färger, bindpose, vikter och rörelsesampling. Bushfox.luau styr lokala figurer och visningen i journalen. Den begränsar uppdateringsfrekvens och avstånd. De tre utvecklingsstadierna ger olika storlek och Fleet-styrka. Rose aura markerar den utrustade följeslagaren.
+
+Guide vid start, Burrow vid det andra boet och Ember1–3 är fasta objekt i platsen. Skyddet på servern kontrollerar avstånd, utrustad art, ordning och pågående jakt. Ett nytt valfritt profilfält trail lagrar antalet hittade ljus. Gammal version 1-data utan fältet läses som noll. Sista ljuset ger 40 nektar och ett extra band. Nästa spurt laddar en sekund snabbare när Bushfox är utrustad. Förmågan fungerar även med 2D-grafik.
+
 ## Nästa etapp
 
 1. Verifiera med Studio och riktig mobil. Mät bildtid, minne, laddning och nätverk vid sex samtidiga jakter. Kontrollera läsbarheten hos små touchknappar och kamerans sikt vid landmärken. Justera rörelsetoleransen med realistisk latens.
-2. Bygg Mossy Bushfox först när konceptbilden finns. Använd art-ID 2 och behåll porträtt som reserv. Planera källfil, FBX, GLB, texturer, licens och granskningsbilder per art och version. Testa pivot, ben, vikter och rörelser i en isolerad Studio-plats före integration. Inga 3D-varelser eller riggar har producerats i denna etapp.
+2. Granska Mossy Bushfox i en privat Studio-plats. Jämför tassar, ögon och svans med referensbilderna i assets/bushfox/previews. Använd samma testkrav för Sporeling Frog, Bark Golem, Flora Griffin, Ancient Antler och Emerald Stalker innan de får egna 3D-versioner.
 3. Utöka fångstmetoder, miljöljud, väder och habitatbyggande. Bloom Titan är nu ett gemensamt kläckningsmål. En framtida fysisk boss behöver telegraferade attacker och deltagartester. Riddjur, separata individvärden, bestående tomtbyggen och handel med permanenta varelser ingår inte i denna version.
 4. Vänta med Frozen Kingdom, Inferno Valley, Sky Islands och The Void tills de första tre områdena håller på mobil. Undvik betalda slumputfall och tidsstraff. Ingen betalningskod är aktiverad.

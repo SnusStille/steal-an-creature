@@ -1,14 +1,17 @@
-"""Offline geometry review. Reads the serialized place dump. No creature models."""
+"""Offline geometry review. Reads the serialized place dump. Includes the embedded BFX2 skin at rest."""
 import bpy, json, os, math
 from mathutils import Vector, Matrix
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 sc.render.engine='CYCLES'
-sc.cycles.samples=10
+sc.cycles.samples=int(os.getenv("MAP_SAMPLES",10))
 sc.cycles.use_denoising=False
+sc.cycles.max_bounces=2
+sc.cycles.diffuse_bounces=1
+sc.cycles.sample_clamp_indirect=1.5
 sc.view_settings.view_transform="AgX"
 sc.view_settings.look="AgX - Medium High Contrast"
-sc.render.resolution_percentage=100
+sc.render.resolution_percentage=int(os.getenv("MAP_SCALE",100))
 sc.render.resolution_x=1800
 sc.render.resolution_y=1180
 world=sc.world=bpy.data.worlds.new("Sky")
@@ -53,15 +56,71 @@ for name,kind,cf,sz,col,material in json.load(open('build/parts.json')):
     m=Matrix([cf[x:x+3] for x in [3,6,9]]).to_4x4()
     m.translation=Vector(cf[:3])
     obj.matrix_world=transform@m@Matrix.Diagonal(Vector(sz+[1]))
+# Render the same quantized vertex colors as the runtime path. Output is a
+# geometry reconstruction, not a capture of Roblox lighting or skinning.
+def read_fox():
+    import struct, io
+    file=io.BytesIO(open('assets/bushfox/Bushfox.bfx','rb').read())
+    def read(fmt):
+        fmt='<'+fmt
+        return struct.unpack(fmt,file.read(struct.calcsize(fmt)))
+    magic,nv,nt,nb,na,x,y,z=read('4sHHBBhhh')
+    assert magic==b'BFX2'
+    for i in range(nb):
+        file.read(read('B')[0]+7)
+    vertices=[]
+    colors=[]
+    faces=[]
+    smooth=[]
+    for i in range(nv):
+        a,b,c,red,green,blue,*_=read('hhhBBBBBB')
+        vertices.append(Vector((x+a,-z-c,y+b))/4096)
+        colors.append([(chan/255)**2.2 for chan in (red,green,blue)]+[1])
+    for i in range(nt):
+        a,b,c,s=read('HHHB')
+        if (vertices[b-1]-vertices[a-1]).cross(vertices[c-1]-vertices[a-1]).length>1e-8:
+            faces.append((a-1,b-1,c-1))
+            smooth.append(s)
+    mesh=bpy.data.meshes.new("BFX2 • Bushfox")
+    mesh.from_pydata(vertices,[],faces)
+    mesh.update()
+    col=mesh.color_attributes.new(name="Coat",type='FLOAT_COLOR',domain='POINT')
+    for i,c in enumerate(colors):col.data[i].color=c
+    for i,poly in enumerate(mesh.polygons):poly.use_smooth=smooth[i]
+    mat=bpy.data.materials.new('Bushfox • native colors')
+    mat.use_nodes=True
+    attr=mat.node_tree.nodes.new('ShaderNodeAttribute')
+    attr.attribute_name='Coat'
+    mat.node_tree.links.new(attr.outputs[0],mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
+    mesh.materials.append(mat)
+    return mesh
+fox=read_fox()
+for name,loc,heading,size in [('Guide',(8,-12,1.2),-.84,1.04),('Burrow',(-24,131,1.2),.42,1.18)]:
+    o=bpy.data.objects.new(name,fox)
+    sc.collection.objects.link(o)
+    o.location=loc
+    o.rotation_euler[2]=math.pi+heading
+    o.scale=(size,)*3
+
 bpy.ops.object.camera_add()
 cam=sc.camera=bpy.context.object
 cam.data.type="ORTHO"
 cam.data.clip_end=1600
 def render(title,target,offset,scale):
+    if title not in os.getenv("MAPS","Grove Archipelago Forest").split():return
+    # Match the warm pool of light at the mouth of the den.
+    if title=="Grove":
+        bpy.ops.object.light_add(type="POINT",location=(-20,128,7))
+        key=bpy.context.object
+        key.data.energy=1320
+        key.data.shadow_soft_size=2.2
+        key.data.color=(1,.87,.67)
     cam.location=Vector(target)+Vector(offset)
     cam.rotation_euler=(-Vector(offset)).to_track_quat('-Z','Y').to_euler()
     cam.data.ortho_scale=scale
-    sc.render.filepath=os.path.abspath('docs/'+title+'.png')
+    sc.render.filepath=os.path.abspath(os.getenv('MAP_OUT','docs')+'/'+title+'.png')
     bpy.ops.render.render(write_still=True)
+    if title=='Grove':bpy.data.objects.remove(key,do_unlink=True)
+render("Grove",(-24,131,4),(7.7,-6.8,2.7),13.3)
 render("Archipelago",(0,77,2),(0,-390,480),396)
 render("Forest",(0,142,11),(34,-139,122),154)

@@ -32,7 +32,7 @@ for _, o in d:GetDescendants() do
 		remotes += 1
 	end
 end
-assert(scripts == 13 and prompts == 27 and remotes == 2 and bases == 1)
+assert(scripts == 15 and prompts == 31 and remotes == 2 and bases == 1)
 assert(d.Workspace.StreamingEnabled and nodes.ModelStreamingMode == r.Enum.ModelStreamingMode.Persistent)
 assert(not d.ServerScriptService.Bloom.Main.Disabled)
 assert(not d.StarterPlayer.StarterPlayerScripts.Bloom.Main.Disabled)

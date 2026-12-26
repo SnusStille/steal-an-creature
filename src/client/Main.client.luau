@@ -10,6 +10,7 @@ local W = require(script.Parent:WaitForChild("Widgets"))
 local draw = require(script.Parent:WaitForChild("Portrait"))
 local action, update = RS:WaitForChild("Action"), RS:WaitForChild("Update")
 local nodes = workspace:WaitForChild("Bloomwake"):WaitForChild("Nodes")
+local Fox = require(script.Parent:WaitForChild("Bushfox"))
 local new, frame, text, button = W.new, W.frame, W.text, W.button
 local px = UDim2.fromOffset
 local hex = Color3.fromHex
@@ -109,8 +110,61 @@ local function announce(msg, id)
 end
 local function portrait(parent, id, x, y, w, pet)
 	local box = new("Frame", parent, { Size = px(w, w * 13 / 15), Position = px(x, y), BackgroundTransparency = 1 })
-	draw(box, id, if pet then pet.stage else 1, pet and pet.aura)
+	local tag = draw(box, id, if pet then pet.stage else 1, pet and pet.aura)
+	if id == 2 then
+		Fox.preview(box, tag)
+	end
 end
+local function study()
+	local pane = frame(body, 0, 0, 306, 266, "294650")
+	local mat = new("Frame", pane, { Size = px(280, 244), Position = px(13, 11), BackgroundTransparency = 1 })
+	local art = draw(mat, 2, 1, false)
+	local model = Fox.preview(mat, art, true)
+	text(body, "Mossy Bushfox", 317, 4, 236, 36, 23, "FFECBF")
+	text(body, "UNCOMMON    /    FLEET", 317, 40, 236, 26, 14, "89E9C0")
+	if model then
+		local tracks = { "Idle", "Walk", "Run", "Sleep", "Excited", "Follow", "Fleet", "Capture", "Hatch", "Evolve" }
+		local i = 1
+		local label = text(body, "Idle", 355, 86, 159, 38, 19)
+		for _, side in { -1, 1 } do
+			button(body, if side == -1 then "‹" else "›", if side == -1 then 316 else 514, 84, 42, 42, function()
+				i = (i - 1 + side) % #tracks + 1
+				model.clip = tracks[i]
+				model.start = workspace:GetServerTimeNow()
+				label.Text = model.clip
+			end)
+		end
+		button(body, "Turn 45°", 317, 142, 236, 43, function()
+			model.angle += math.pi / 4
+			model.model.part.CFrame = CFrame.Angles(0, model.angle, 0)
+		end, "9BDDFB")
+		text(
+			body,
+			if p.reduced then "Motion paused in Options" else "Choose a movement",
+			315,
+			186,
+			240,
+			30,
+			13,
+			"BFDED3"
+		)
+	else
+		text(
+			body,
+			"3D preview unavailable. Check Mesh / Image APIs or try again after loading.",
+			322,
+			71,
+			230,
+			124,
+			16,
+			"FFE6BE"
+		)
+	end
+	button(body, "Back to journal", 317, 220, 236, 43, function()
+		open("Journal")
+	end, "FFDD7A")
+end
+
 local function journal()
 	local species = C.species[selected]
 	local pet = p.pets[tostring(selected)]
@@ -154,8 +208,23 @@ local function journal()
 	end
 	local info = frame(body, 304, 0, 256, 266, "1B374B")
 	text(info, species[1], 6, 9, 244, 28, 21, "FFF2BF")
-	text(info, C.rarity[species[2]] .. "  •  " .. species[3], 6, 40, 244, 21, 15, "89E9C0")
-	text(info, C.abilities[species[3]], 8, 62, 240, 40, 14)
+	text(
+		info,
+		C.rarity[species[2]] .. "  •  " .. (if selected == 2 and p.trail == 3 then "Fleet +" else species[3]),
+		6,
+		40,
+		244,
+		21,
+		15,
+		"89E9C0"
+	)
+	if selected == 2 then
+		button(info, "Open 3D study", 12, 65, 232, 34, function()
+			open("Study")
+		end, "ADDAED")
+	else
+		text(info, C.abilities[species[3]], 8, 62, 240, 40, 14)
+	end
 	if not pet then
 		text(
 			info,
@@ -353,14 +422,22 @@ local function trade()
 		end)
 	end
 end
-local pages = { Trade = trade, Journal = journal, Market = market, ["DNA Lab"] = lab, Map = map, Options = options }
+local pages = {
+	Study = study,
+	Trade = trade,
+	Journal = journal,
+	Market = market,
+	["DNA Lab"] = lab,
+	Map = map,
+	Options = options,
+}
 render = function()
 	if not panel.Visible then
 		return
 	end
 	local focus = Gui.SelectedObject
 	if focus and focus:IsDescendantOf(body) then
-		Gui.SelectedObject = tabs[page]
+		Gui.SelectedObject = tabs[page] or tabs.Journal
 	end
 	body:ClearAllChildren()
 	title.Text = page .. "    /    " .. p.nectar .. " nectar    •    " .. C.count(p) .. "/19"
@@ -384,7 +461,7 @@ open = function(name)
 	compass.Visible = false
 	render()
 	if Input.GamepadEnabled then
-		Gui.SelectedObject = tabs[page]
+		Gui.SelectedObject = tabs[page] or tabs.Journal
 	end
 end
 local function resize()
@@ -428,9 +505,23 @@ for _, name in { "Market", "DNA Lab", "Journal" } do
 		open(name)
 	end)
 end
+nodes:WaitForChild("Guide"):WaitForChild("Interact").Triggered:Connect(function()
+	if p and carrying == 0 then
+		tracked = 2
+		close()
+		announce("Follow the compass to nest 2 • left of the bridge")
+	end
+end)
 update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progress, exchangeState)
 	offer = exchangeState or {}
 	local old = p
+	Fox.changed(old, data, id, discovery)
+	if old and old.equip ~= 2 and data.equip == 2 then
+		tracked = nil
+	end
+	if old and old.trail ~= data.trail then
+		tracked = nil
+	end
 	seals = progress or seals
 	p, carrying, charge, plot = data, id, cd, slot
 	wallet.Text = p.nectar .. " nectar    •    +" .. C.income(p) .. " / 10s    •    " .. C.count(p) .. "/19"
@@ -514,8 +605,9 @@ RunService.Heartbeat:Connect(function(dt)
 		target = nodes["DNA Lab"].Position
 		name = "DNA Lab"
 	else
-		local id = tracked or (if selected == 19 then 1 else selected)
-		if not tracked and p.pets[tostring(id)] then
+		local onTrail = not tracked and p.equip == 2 and (p.trail or 0) < 3
+		local id = if onTrail then 2 else tracked or (if selected == 19 then 1 else selected)
+		if not tracked and not onTrail and p.pets[tostring(id)] then
 			for i = 1, 18 do
 				if not p.pets[tostring(i)] and C.count(p) >= C.realms[C.realm(i)].need then
 					id = i
@@ -528,6 +620,10 @@ RunService.Heartbeat:Connect(function(dt)
 		if -axis:PointToObjectSpace(pos).Z < 92 and pos.Magnitude < 99 then
 			target = axis * Vector3.new(0, 0, -99)
 			name = C.realms[realm].name
+		elseif onTrail then
+			local nextLight = (p.trail or 0) + 1
+			target = nodes["Ember" .. nextLight].Position
+			name = ({ "Roots", "Moonwell", "Mist" })[nextLight]
 		elseif id % 6 == 0 and seals[realm] < 2 then
 			target = nodes["Seal" .. realm .. "_" .. (seals[realm] + 1)].Position
 			name = if seals[realm] == 0 then "Moon seal" else "Sun seal"

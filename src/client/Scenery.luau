@@ -34,6 +34,12 @@ local function decorate(part, style, y, range)
 	draw(tag, id, stage, style >= 1000)
 	return tag
 end
+for _, home in { "Guide", "Burrow" } do
+	local pad = nodes:WaitForChild(home)
+	if not pad:FindFirstChild("Spirit") then
+		decorate(pad, 22, 2.54, 64)
+	end
+end
 local function guardian(p)
 	if p.Name ~= "Warden" then
 		return

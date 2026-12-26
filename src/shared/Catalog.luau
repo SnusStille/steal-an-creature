@@ -71,6 +71,12 @@ function C.speed(p)
 	return 17 + p.Boots + (if fleet > 0 then fleet + 1 else 0)
 end
 function C.quest(p)
+	if p.equip == 2 and (p.trail or 0) < 3 then
+		return "Bushfox trail  "
+			.. (p.trail or 0)
+			.. "/3  •  "
+			.. ({ "Cross the arch", "Find the Moonwell", "Behind the waterfall" })[(p.trail or 0) + 1]
+	end
 	local n = C.count(p)
 	if n == 0 then
 		return "Follow mint lights • take a Forest egg"

@@ -278,6 +278,101 @@ local function stepping(g, nodes, m, i, c)
 	end
 end
 
+local function grove(hub, g, nodes)
+	-- Den, moon gate and a hidden ledge behind the existing cascade.
+	local function dais(parent, key, x, z)
+		local m = at(x, 0, z)
+		round(parent, "Basalt rosette", 7.6, 0.64, m * at(0, 0.29, 0), "375458", "Slate")
+		round(parent, "Jade line", 7.38, 0.13, m * at(0, 0.64, 0), "80FFD0", "Neon")
+		local top = round(nodes, key, 7.23, 0.5, m * at(0, 0.95, 0), "83B353", "Grass")
+		for j = 1, 7 do
+			local sprig = m * turn(j * 30 - 120) * at(0, 1.05, -3.3)
+			oval(parent, "Sorrel", V(1.15, 0.42, 2), sprig * F.Angles(0.59, 0, 0), "BECE52", "Grass")
+		end
+		return top
+	end
+	local guide = dais(hub, "Guide", 8, 12)
+	label(guide, "Mossy Bushfox", 5.45, "E1FFA6", 33)
+	prompt(guide, "Track nest", "Mossy Bushfox  •  Uncommon")
+	local den = dais(g, "Burrow", -24, -131)
+	local fill = obj(den, "Attachment", "Glowstone")
+	fill.CFrame = F.new(6, -4, 3)
+	local key = obj(fill, "PointLight", "Lantern")
+	key.Color = r.Color3.fromHex("FFE8B4")
+	key.Range = 14
+	key.Brightness = 1.65
+	local gate = at(-23, 0, -134) * turn(-12)
+	for _, s in { -1, 1 } do
+		part(g, "Weathered plinth", V(3, 1.7, 3), gate * at(5.3 * s, 0.85, 0), "314847", "Slate")
+		for i = 1, 4 do
+			local block = gate * at(5.35 * s, 1.02 + i * 1.67, 0) * turn((i % 3) * 4)
+			part(g, "Relic", V(2.04, 1.63, 2.4), block, if i % 2 == 1 then "638078" else "54786B", "Rock")
+			if i == 3 then
+				part(g, "Rune", V(0.72, 0.72, 0.24), block * at(0, 0, 1.25) * F.Angles(0, 0, pi / 4), "62FFD1", "Neon")
+			end
+		end
+	end
+	for j = -4, 4 do
+		local f = gate * at(0, 7.95, 0) * F.Angles(0, 0, math.rad(j * 20)) * at(0, 5.4, 0)
+		part(g, "Arch stone", V(1.81, 2.12, 2.41), f, "4B6766", "Slate")
+		oval(g, "Moss cap", V(2.23, 0.8, 2.65), f * at(0, 1.04, 0), "78AB47", "Grass")
+		if j == 0 then
+			part(
+				g,
+				"Heart of the grove",
+				V(1.7, 1.7, 1.7),
+				f * at(0, -2.36, 0) * F.Angles(0.62, 0.17, pi / 4),
+				"72FFE0",
+				"Neon"
+			)
+		elseif math.abs(j) < 4 then
+			local h = 2 + ((j + 3) * 5) % 4
+			local p = f * V(0, 1, 1.29)
+			beam(g, "Ivy", p, p - V(0, h, 0), 0.15, "3B8547", "Grass")
+			for n = 1, h do
+				oval(
+					g,
+					"Ivy leaf",
+					V(0.68, 0.94, 0.18),
+					F.new(p - V(0, n, 0)) * F.Angles(0, 0, if n % 2 == 1 then 0.64 else -0.64),
+					"68B34B",
+					"Grass"
+				)
+			end
+		end
+	end
+	for i, point in { { -24, -143 }, { 13, -151 }, { -12, -181 } } do
+		local m = at(point[1], 0, point[2])
+		local mark =
+			part(nodes, "Ember" .. i, V(1.37, 1.37, 1.37), m * at(0, 3.8, 0) * F.Angles(0.7, 0, 0.7), "FCD567", "Neon")
+		label(mark, ({ "I   •   Roots", "II   •   Moonwell", "III   •   Mist" })[i], 2.7, "FFF7AF", 32)
+		prompt(mark, "Collect light", "Bushfox trail  •  " .. i .. " / 3")
+		round(g, "Wishing pool", 8, 0.13, m * at(0, 0.09, 0), "35AD98", "Glass")
+		round(g, "Pad", 4, 0.21, m * at(0, 0.24, 0), "699A39", "Grass")
+		for j = 1, 5 do
+			local size = if j == 5 then 2.7 else 0.85 + (i + j) % 3 * 0.46
+			local f = m * turn(j * 71) * at(0, 0, -5 - j % 2)
+			round(g, "Milkstem", 0.43 * size, 1.26 * size, f * at(0, 0.63 * size, 0), "C2F2AF")
+			oval(g, "Gills", V(1.6, 0.33, 1.6) * size, f * at(0, 1.27 * size, 0), "80FFE2", "Neon")
+			oval(g, "Jade cap", V(1.86, 0.94, 1.86) * size, f * at(0, 1.55 * size, 0), "139B82")
+			for k = 1, 3 do
+				oval(
+					g,
+					"Dew",
+					V(0.29, 0.12, 0.27) * size,
+					f * turn(120 * k) * at(0, 1.95 * size, 0.38 * size),
+					"68FFCF",
+					"Neon"
+				)
+			end
+		end
+		local light = obj(mark, "PointLight", "Gleam")
+		light.Color = r.Color3.fromHex("FFE589")
+		light.Range = 11
+		light.Brightness = 1.1
+	end
+end
+
 return function(game)
 	local L = game.Lighting
 	L.Brightness = 2.3
@@ -360,6 +455,9 @@ return function(game)
 		island(g, center, 53, ({ "60B369", "686BB3", "72A847" })[i], rock, color)
 		bridge(g, m, i, color)
 		landmark(g, center, i)
+		if i == 1 then
+			grove(hub, g, nodes)
+		end
 		stepping(g, nodes, m, i, color)
 		for k, side in { -1, 1 } do
 			local f = center * at(side * 32, 0, 6)

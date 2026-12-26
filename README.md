@@ -1,6 +1,17 @@
 # Steal a Creature! · Bloomwake
 
-Första spelversionen för privat test i Roblox Studio. Spelet har engelska menyer. Öppna **StealACreature.rbxl** med **File → Open from File** och tryck **Play**. Du behöver inga tillägg, API-nycklar eller externa modell-ID:n för att börja testa. Platsfilen är byggd och återinläst i Lune. Den har ännu inte provkörts i Studio.
+Version 2 med Mossy Bushfox för privat test i Roblox Studio. Spelet har engelska menyer. Öppna **StealACreature.rbxl** med **File → Open from File** och tryck **Play**. Du behöver inga tillägg, API-nycklar eller externa modell-ID:n för att börja testa. Platsfilen är byggd och återinläst i Lune. Den har ännu inte provkörts i Studio.
+
+## Nytt i Emerald Forest
+
+![Mossy Bushfox i Blender](assets/bushfox/previews/hero.png)
+
+- [Öppna platsfilen](StealACreature.rbxl) · [Blender, FBX, GLB, animationer och import](assets/bushfox/README.md) · [Film](assets/bushfox/previews/Bushfox.mp4)
+- **3D i Play**. Modellens speldata finns i platsfilen. Klienten skapar ett delat EditableMesh. Kontrollera **Experience Settings → Security → Allow Mesh / Image APIs** om du bara ser pixelporträtt. Funktionen är avstängd som standard i publicerade upplevelser och beror på Roblox behörigheter och ledigt grafikminne. Det går att spela med porträtten.
+- Prova **Journal → Mossy Bushfox → Open 3D study** för att vrida räven och välja bland tio rörelser. 3D-versionen visas även vid start, vid lyan i Emerald Forest och när räven är utrustad. Alla övriga arter använder fortfarande fältporträtt.
+- Ta ägget i bo 2, kläck det och välj **Equip**. Samla tre ljus i ordning. Börja vid stenporten bakom lyan, fortsätt till den glödande svampringen och sök sedan bakom vattenfallet. Belöningen är 40 nektar, +1 band och en sekund kortare väntetid för spurt när räven är utrustad.
+
+![Stenporten och den förenklade spelfiguren i Blender](docs/Grove.png)
 
 ![Blenderöversikt av geometrin i platsfilen](docs/Archipelago.png)
 

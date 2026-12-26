@@ -21,7 +21,7 @@ return function(C, R)
 		if s.charge > t or t < s.blocked then
 			return false
 		end
-		s.charge = t + 6 - C.power(s.p, "Gust")
+		s.charge = t + 6 - C.power(s.p, "Gust") - (if s.p.trail == 3 and s.p.equip == 2 then 1 else 0)
 		s.boost = t + 1.1
 		return true
 	end

@@ -217,6 +217,78 @@ for id = 2, 19 do
 	R.hatch(p, id)
 end
 send(0, 19)
+nodes.Guide.Interact.Triggered:fire()
+send(0, 2)
+click("Journal")
+click("Open 3D study")
+click("Back to journal")
+click("×")
+R.command(p, "Equip", 2)
+send()
+for i = 1, 3 do
+	assert(R.collect(p, i))
+	send()
+end
 print(
 	"Built client script: startup, chase HUD, discovery, four journal pages, market, fusion, map, settings and full collection passed"
 )
+-- Exercise the actor lifecycle separately with substitute MeshParts and a flat
+-- raycast. mesh.luau covers the real decoder and per-bone transforms.
+local shown={}
+local count=0
+local now=1000
+local pulse=signal()
+local function present(velocity,seconds)
+    now+=seconds or .1
+    player.Character.HumanoidRootPart.AssemblyLinearVelocity=r.Vector3.new(velocity,0,0)
+    pulse:fire(.1)
+end
+services.RunService.Heartbeat=pulse
+services.Players.GetPlayers=function() return {player} end
+workspace.GetServerTimeNow=function() return now end
+workspace.Raycast=function() return { Position = r.Vector3.zero } end
+RS.Bushfox=object("Folder")
+env.RaycastParams={new=function()return {} end}
+env.task={spawn=function(fn)fn()end}
+env.script={Parent=f}
+env.warn=function(...) error(table.concat({...}," ")) end
+function class:Destroy() count-=1 end
+local mock={
+    load=function()return {} end,
+    create=function(_,scale)
+        count+=1
+        local part=object("MeshPart")
+        part.Position=r.Vector3.zero
+        part.CFrame=r.CFrame.identity
+        return {offset=r.CFrame.identity,part=part,scale=scale}
+    end,
+    animate=function(_,clip)shown[clip]=true end,
+}
+env.require=function(_) return mock end
+local fox=luau.load(f.Bushfox.Source,{debugName="Bushfox",environment=env})()
+local root=object("Root")
+root.Position=r.Vector3.new(0,4,18)
+root.CFrame=r.CFrame.new(root.Position)
+player.Character.HumanoidRootPart=root
+root.Spirit=object("BillboardGui")
+root.Spirit.Parent=root
+player.attrs.Familiar=21
+present(0)
+assert(count==2 and root.Spirit.Enabled==false)
+for _,n in {6,11,19,30} do present(n) end
+present(0,20)
+root.Position=r.Vector3.new(-24,4,-131)
+root.CFrame=r.CFrame.new(root.Position)
+nodes.Egg2.Transparency=0
+present(0)
+fox.changed(nil,p,2,nil)
+present(0)
+fox.changed(nil,p,0,2)
+present(0)
+fox.changed({pets={["2"]={stage=0}}},p,0,nil)
+present(0,1.7)
+for _,clip in {"Idle","Excited","Capture","Hatch","Evolve","Walk","Follow","Run","Sleep","Fleet"} do assert(shown[clip],clip) end
+player.attrs.Familiar=0
+present(0,5)
+assert(root.Spirit.Enabled and count==1)
+print("Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors")

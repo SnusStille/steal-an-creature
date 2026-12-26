@@ -6,16 +6,23 @@
 
 | Kontroll | Resultat och omfattning |
 | --- | --- |
-| Bygge och återinläsning | Versionslåsta verktyg laddades ned och verifierades. Källmaterialets fyra kontrollsummor stämde. Luau-kompilering och Rojo/Lune-bygge lyckades. Binär platsfil med 1 896 delar, en spawn, 27 promptar, två RemoteEvents och 13 inbäddade skript. Samtliga skript matchade källan. |
+| Bygge och återinläsning | Versionslåsta verktyg laddades ned och verifierades. Källmaterialets fyra kontrollsummor stämde. Luau-kompilering och Rojo/Lune-bygge lyckades. Binär platsfil med 2 070 delar, en spawn, 31 promptar, två RemoteEvents och 15 inbäddade skript. Samtliga skript matchade källan. |
+| Blender och utbyte | [Kontrollogg](blender-tests.txt). Återöppnad .blend, båda FBX-modellerna, GLB och tio individuella FBX-klipp. 25 ben, UV, vikter och texturer har kontrollerats. Blender-vyer granskades från fyra håll och i närbild. |
+| Inbyggd mesh | Platsens data jämfördes byte för byte med Bushfox.bfx. Lune läste 4 477 hörn, 7 580 användbara trianglar och 25 ben. Alla tio klipp samplades på Bone-instanser. EditableMesh-anrop och ytvisning simulerades. |
+| Ljusspår | Två simulerade spelare. Bo 2, återkomst, utrustning, försök på för stort avstånd, tre ljus, skydd mot dubbla belöningar och återanslutning. Profiler utan det nya fältet kontrollerades. |
 | Porträtt | 22 mönster återskapades exakt ur rektanglar. Fältguiden granskades visuellt. |
-| Spelregler | 11 testgrupper. Startprofil, upplåsning, blockering av dubbla försök, felaktiga kommandon, ekonomi, utveckling, hybrid, rörelse, spurt, refill, assistans, väktare, sköld, gemensamt mål och sessionslås. Alla 18 simulerade brovägar från bon i platsfilen nådde kläckning, inklusive kontroller av sigill. Ingen kollisionssimulering. |
+| Spelregler | 12 testgrupper. Startprofil, upplåsning, blockering av dubbla försök, felaktiga kommandon, ekonomi, utveckling, hybrid, rörelse, spurt, refill, assistans, väktare, sköld, gemensamt mål och sessionslås. Alla 18 simulerade brovägar från bon i platsfilen nådde kläckning, inklusive kontroller av sigill. Ingen kollisionssimulering. |
 | Server | Det inbäddade huvudskriptet kördes med två simulerade spelare, manuell klocka, positioner och ersättningar för Roblox-tjänster. Skilda tomter, samtidig äggjakt, köp, inkomst, avvisad förflyttning, återanslutning och serveravslut fungerade. |
 | Klient | Det inbäddade lokala skriptet kördes med simulerade händelser och gränssnittsobjekt. Start, jakt, kläckning, fyra journalsidor, utrustning, utveckling, marknad, fusion, karta, bytesbekräftelse, inställningar och full samling genomfördes. Detta mäter inte hur UI ser ut eller reagerar på en fysisk enhet. |
 | Sparfel | En simulerad DataStore gav läsfel, förlorat svar, befintligt lås, skrivfel och okänd profilversion. Kontrollerna bekräftade att data bevarades, omförsök gjordes och en gammal skribent avvisades. |
 | Bytessäkerhet | Separata test av två godkännanden, förfalskade och gamla matchnummer, avbrott, utgången match och upprepade bekräftelser. Bara ett lyckat byte delade ut bonus. |
-| Prestanda | 100 000 beräkningar av isolerad jaktlogik i Lune tog cirka 0,15 sekunder på byggmaskinen. Tiden gäller bara testloopen. Bildfrekvens, Roblox-fysik, GUI, dataöverföring och strömning ingick inte. |
+| Prestanda | 100 000 beräkningar av isolerad jaktlogik i Lune tidsmättes på byggmaskinen, se körloggen. Tiden gäller bara testloopen. Bildfrekvens, Roblox-fysik, GUI, dataöverföring och strömning ingick inte. |
+
+Klienttestet kör även 3D-styrningen med simulerade MeshParts, karaktärshastigheter och underlag. Alla tio rörelselägen, avståndsgränser och återgång till porträtt kontrollerades. Det återstår att bekräfta att Roblox renderar den dynamiska skinningen på riktiga enheter.
 
 ## Kontroller före publicering
+
+- [ ] **Bushfox**. Starta Play med API-stöd. Kontrollera modellen vid start, i journalen, i lyan, på tomten och som följeslagare. Jämför alla tio klipp, ringa in glidande tassar, prova Reduced motion och växla utrustning under förflyttning. Kontrollera också porträtt när API-åtkomst saknas.
 
 - [ ] **Studio Play**. Kontrollera Output, startkamera, att alla broar går att korsa, första ägget, att stå still tills väktaren fångar spelaren, död under jakt och automatisk kläckning. Testa också hoppvägarna, båda sigillen och guidning hem från sidobon.
 - [ ] **Server & Clients**. Starta två klienter. Ta samma ägg samtidigt. Kontrollera att endast en kan bära det, att alla ser samma nedkylning och att lagkamratens spurt hjälper högst en gång. Öka till sex klienter och kontrollera tomter, strömning och inkomst.

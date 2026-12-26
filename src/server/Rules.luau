@@ -4,6 +4,7 @@ return function(C)
 	function R.new()
 		return {
 			version = 1,
+			trail = 0,
 			nectar = 0,
 			equip = 0,
 			pets = {},
@@ -23,6 +24,7 @@ return function(C)
 		if
 			type(p) ~= "table"
 			or p.version ~= 1
+			or (p.trail ~= nil and not int(p.trail, 0, 3))
 			or type(p.pets) ~= "table"
 			or not int(p.nectar, 0, 1e9)
 			or not int(p.catches, 0, 1e12)
@@ -67,6 +69,25 @@ return function(C)
 		if p.equip == 0 then
 			p.equip = id
 		end
+	end
+	function R.collect(p, i)
+		local pet = p.pets["2"]
+		if not pet or p.equip ~= 2 then
+			return false, "Equip Mossy Bushfox to follow the lights"
+		end
+		if p.trail == 3 then
+			return false, "Trail complete • Fleet recharges faster"
+		end
+		if (p.trail or 0) + 1 ~= i then
+			return false, "Find the lights in order • Roots, Moonwell, Mist"
+		end
+		p.trail = i
+		if i == 3 then
+			R.credit(p, 40)
+			pet.bonds += 1
+			return true, "Trail complete • +40 nectar, +1 bond, faster dash"
+		end
+		return true, if i == 1 then "Find the Moonwell among the mushrooms" else "Look behind the waterfall"
 	end
 	function R.command(p, cmd, id)
 		if cmd == "Reduced" then
