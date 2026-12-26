@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Mesh = require(script.Parent:WaitForChild("Skin"))
+local pasture = require(script.Parent:WaitForChild("Pasture"))
 local player = Players.LocalPlayer
 local nodes = workspace:WaitForChild("Bloomwake"):WaitForChild("Nodes")
 local C = require(RS.Bloom.Catalog)
@@ -260,22 +261,29 @@ local function controller(species, assetName, homes)
 				actors[plr].still = still
 			end
 		end
-		for i = 1, 6 do
+		for i = 1, C.plots do
+			local anchor = nodes["Plot" .. i]
+			if (anchor.Position - here).Magnitude >= 64 then
+				continue
+			end
 			for k = 1, 3 do
-				local plot = if k == 1 then nodes["Plot" .. i] else nodes["Display" .. i .. "_" .. k]
-				local style = plot:GetAttribute("Familiar") or 0
-				if matches(style) and (plot.Position - here).Magnitude < 49 then
-					local v = plot.Position + Vector3.yAxis * 0.12
-					local goal = CFrame.lookAt(v, Vector3.new(0, v.Y, 0))
+				local slot = if k == 1 then anchor else nodes["Display" .. i .. "_" .. k]
+				local style = slot:GetAttribute("Familiar") or 0
+				if matches(style) then
+					local goal, clip, speed = pasture(t, anchor.Position, i, k, reduced)
+					-- Keep even giant tails clear of the fence on tight corners.
+					local size = (slot:GetAttribute("SizePct") or 100) / 100
+					local scale = math.min(1.34, (0.82 + 0.08 * (style % 10)) * math.sqrt(size))
 					pose(
-						plot,
-						(if k == 1 then 1.13 else 0.86) * (plot:GetAttribute("SizePct") or 100) / 100,
+						slot,
+						scale,
 						goal,
-						"Idle",
+						clip,
 						nil,
-						plot:FindFirstChild("Spirit"),
+						slot:FindFirstChild("Spirit"),
 						style >= 1000,
-						plot:GetAttribute("Variant")
+						slot:GetAttribute("Variant"),
+						speed
 					)
 				end
 			end

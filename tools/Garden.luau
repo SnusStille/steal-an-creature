@@ -63,9 +63,6 @@ return function(hub, m, id, side, part, beam, round, oval)
 			)
 			oval(hub, "Honeysuckle", V(0.87, 0.86, 0.87), sprig * at(0, 1.1, -0.28), if j == 0 then "FFE86D" else cap)
 		end
-		local f = m * at(9 * side, 0.95, d * 10)
-		round(hub, "Pet rim", 9.65, 0.45, f, post, "Wood")
-		round(hub, "Pet halo", 9.2, 0.25, f * at(0, 0.22, 0), rail, "SmoothPlastic")
 	end
 	local back = m * at(side * 18.3, 0, 18.6) * rot(0, math.pi * 0.5, 0)
 	for k = 0, 3 do
@@ -75,11 +72,25 @@ return function(hub, m, id, side, part, beam, round, oval)
 		end
 		panel(pole, 9.3)
 	end
-	local altar = m * at(-3 * side, 0.77, 0)
-	round(hub, "Owner crest", 16, 0.36, altar, post, "Wood")
-	round(hub, "Laurel rim", 15.6, 0.24, altar * at(0, 0.27, 0), cap, "SmoothPlastic")
-	for k = 1, 10 do
-		local f = altar * rot(0, k * math.pi / 5, 0) * at(0, 0.47, 6.76)
-		part(hub, "Inlay", V(0.58, 0.12, 0.58), f * rot(0, 0.785, 0), rail, "SmoothPlastic")
+	-- Low corner plantings frame the meadow without intruding on the paths.
+	for _, d in { -1, 1 } do
+		for n = 1, 4 do
+			local tuft = m
+				* at(-side * (13.9 + 0.9 * math.sin(n * 2)), 0.78, d * (9.4 + 1.87 * n))
+				* rot(0, n * 1.92, 0)
+			for k = 1, 3 do
+				oval(
+					hub,
+					"Sedge",
+					V(0.42, 1.38, 0.79),
+					tuft * rot(0, k * 2, 0) * at(0, 0.39, 0.39) * rot(0.68, 0, 0),
+					if k == 1 then "398C55" else "71C536",
+					"Grass"
+				)
+			end
+			if n % 2 == 1 then
+				oval(hub, "Blossom", V(0.9, 0.6, 0.87), tuft * at(0, 1.1, 0), cap)
+			end
+		end
 	end
 end

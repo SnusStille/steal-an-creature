@@ -206,6 +206,13 @@ assert(data[a].sprint == 1)
 walk(a, -23, -10)
 nodes.Tempo.Interact.Triggered:fire(a)
 assert(data[a].tempo == 1 and data[a].strength == 2)
+assert(
+	a.attrs.TrainAt == nodes.Train.attrs.Exercise
+		and a.attrs.TempoAt == nodes.Tempo.attrs.Exercise
+		and a.attrs.SprintAt == nodes.Sprint.attrs.Exercise
+)
+assert(a.attrs.TrainAt < a.attrs.SprintAt and a.attrs.SprintAt < a.attrs.TempoAt)
+assert(not nodes.Transit)
 walk(a, 0, -80)
 walk(b, 0, -80)
 nodes.Door1.Interact.Triggered:fire(a)

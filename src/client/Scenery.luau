@@ -3,6 +3,7 @@ local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
 local C = require(RS.Bloom.Catalog)
 local draw = require(script.Parent.Portrait)
+local pasture = require(script.Parent:WaitForChild("Pasture"))
 local player = Players.LocalPlayer
 local nodes = workspace:WaitForChild("Bloomwake"):WaitForChild("Nodes")
 local skies = Instance.new("ColorCorrectionEffect")
@@ -140,7 +141,7 @@ local function animateGym(t, reduced)
 	for key, station in stations do
 		local start = station.base:GetAttribute("Exercise")
 		local age = if start then t - start else 10
-		local moving = not reduced and age >= 0 and age < 1
+		local moving = not reduced and age >= 0 and age < (if key == "Sprint" then 1.53 else 1.10)
 		if not moving and not station.moving then
 			continue
 		end
@@ -148,10 +149,20 @@ local function animateGym(t, reduced)
 		local delta = CFrame.identity
 		if moving then
 			if key == "Train" then
-				delta = CFrame.new(0, 1.66 * math.cos(1.57 * math.min(1, age / 0.35)) ^ 2, 0)
+				delta = CFrame.new(
+					0,
+					2.1
+						* math.sin(math.pi * 0.5 * math.clamp(age / 0.32, 0, 1)) ^ 2
+						* math.cos(math.pi * 0.5 * math.clamp((age - 0.46) / 0.51, 0, 1)) ^ 2,
+					0
+				)
 			elseif key == "Tempo" then
 				local pivot = CFrame.new(station.base.Position + Vector3.new(-2, 6.6, 0))
-				delta = pivot * CFrame.Angles(0, 0, -0.58 * math.sin(age * 12) * math.exp(-3.3 * age)) * pivot:Inverse()
+				local function recoil(u)
+					return -0.48 * math.sin(12 * u) * math.exp(-3.5 * u)
+				end
+				local swing = recoil(age) + recoil(math.max(0, age - 0.46))
+				delta = pivot * CFrame.Angles(0, 0, swing * math.clamp((1.10 - age) / 0.19, 0, 1)) * pivot:Inverse()
 			else
 				delta = CFrame.new((age * 6 + 0.5) % 1 - 0.5, 0, 0)
 			end
@@ -268,6 +279,7 @@ end)
 for _, plr in Players:GetPlayers() do
 	connect(plr)
 end
+local residents = {}
 for i = 1, C.plots do
 	local p = nodes:WaitForChild("Plot" .. i)
 	local crests = {}
@@ -282,9 +294,9 @@ for i = 1, C.plots do
 				gem.CanCollide, gem.CanQuery, gem.CanTouch = false, false, false
 				gem.Size = Vector3.new(0.89, 0.89, 0.41)
 				gem.Color = Color3.fromHex(realm.color)
-				local aim = Vector3.new(0, p.Position.Y, 0)
+				local aim = Vector3.new(0, p.Position.Y, p.Position.Z)
 				gem.CFrame = CFrame.lookAt(p.Position, aim)
-					* CFrame.new((j - 4) * 1.61, 1.15 + 0.19 * math.abs(j - 4), -6.2)
+					* CFrame.new((j - 4) * 1.61, 2.92, 18.17)
 					* CFrame.Angles(0, 0, math.pi * 0.25)
 				gem.Parent = p
 				crests[j] = gem
@@ -296,19 +308,37 @@ for i = 1, C.plots do
 	end
 	p:GetAttributeChangedSignal("Crests"):Connect(medals)
 	medals()
-	local function display()
-		decorate(p, p:GetAttribute("Familiar") or 0, 3.8, 53)
-		p.Sign.StudsOffsetWorldSpace = Vector3.new(0, 7.8, 0)
-	end
-	p:GetAttributeChangedSignal("Familiar"):Connect(display)
-	for k = 2, 3 do
-		local slot = nodes:WaitForChild("Display" .. i .. "_" .. k)
+	local side = math.sign(p.Position.X)
+	p.Sign.StudsOffsetWorldSpace = Vector3.new(15.7 * side, 5.3, 0)
+	for k = 1, 3 do
+		local slot = if k == 1 then p else nodes:WaitForChild("Display" .. i .. "_" .. k)
 		local function place()
-			decorate(slot, slot:GetAttribute("Familiar") or 0, 3.8, 53)
+			local style = slot:GetAttribute("Familiar") or 0
+			local tag = decorate(slot, style, 1.8, 64)
+			if tag then
+				residents[slot] = { tag = tag, center = p.Position, plot = i, spot = k, style = style }
+			else
+				residents[slot] = nil
+			end
 		end
 		slot:GetAttributeChangedSignal("Familiar"):Connect(place)
 		place()
 	end
+	local function lantern()
+		local lamp = p:FindFirstChild("Mint lantern")
+		if p:GetAttribute("Lantern") and not lamp then
+			local light = Instance.new("PointLight")
+			light.Name = "Mint lantern"
+			light.Color = Color3.fromHex("62FFE5")
+			light.Brightness = 2.1
+			light.Range = 15
+			light.Parent = p
+		elseif lamp and not p:GetAttribute("Lantern") then
+			lamp:Destroy()
+		end
+	end
+	p:GetAttributeChangedSignal("Lantern"):Connect(lantern)
+	lantern()
 	local function garden()
 		local level = p:GetAttribute("Habitat") or 0
 		for n = 1, 3 do
@@ -323,9 +353,7 @@ for i = 1, C.plots do
 				bud.Material = Enum.Material.Neon
 				bud.Color = Color3.fromHex(({ "75F5AF", "8FDEFF", "FF9FD5" })[n])
 				bud.Size = Vector3.new(1.7, 1.7, 1.7)
-				bud.CFrame = CFrame.new(p.Position)
-					* CFrame.Angles(0, math.rad((i - 1) * 30 + 105 + (n - 2) * 28), 0)
-					* CFrame.new(0, 3, -7)
+				bud.CFrame = CFrame.new(p.Position + Vector3.new(side * 18.3, 3.8, (n - 2) * 9.3))
 					* CFrame.Angles(0.7, 0, 0.7)
 				bud.Parent = p
 			elseif n > level and p:FindFirstChild(name) then
@@ -335,7 +363,6 @@ for i = 1, C.plots do
 	end
 	p:GetAttributeChangedSignal("Habitat"):Connect(garden)
 	garden()
-	display()
 end
 local motes = Instance.new("ParticleEmitter")
 motes.Texture = "rbxasset://textures/particles/sparkles_main.dds"
@@ -582,8 +609,25 @@ local function breeze(t, pos, reduced)
 		lit.light.Brightness = if reduced then 2 else 3 + math.sin(9 * t)
 	end
 end
+local function roam(t, pos, reduced)
+	for slot, v in residents do
+		local tag = v.tag
+		if not tag.Parent or tag.Enabled == false or (v.center - pos).Magnitude >= 66 then
+			continue
+		end
+		local root, _, _, hop = pasture(t, v.center, v.plot, v.spot, reduced)
+		local scale = math.sqrt((slot:GetAttribute("SizePct") or 100) / 100)
+		local size = (2.65 + (v.style % 10) * 0.46) * scale
+		if size ~= v.size then
+			tag.Size = UDim2.fromScale(size, size * 13 / 15)
+			v.size = size
+		end
+		tag.StudsOffsetWorldSpace = root.Position - v.center + Vector3.yAxis * (size * 0.46 + hop)
+	end
+end
 local function motion(t, pos, reduced)
 	animateGym(t, reduced)
+	roam(t, pos, reduced)
 	conveyor(t, pos, reduced)
 	animateFire(t, pos, reduced)
 end

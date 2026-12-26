@@ -7,6 +7,14 @@ local function signal()
 	local s = {}
 	function s:Connect(fn)
 		table.insert(self, fn)
+		return {
+			Disconnect = function()
+				local at = table.find(self, fn)
+				if at then
+					table.remove(self, at)
+				end
+			end,
+		}
 	end
 	function s:fire(...)
 		for _, f in ipairs(self) do
@@ -361,9 +369,8 @@ do
 		local centre = compass.Position.X.Scale * w + compass.Position.X.Offset
 		local radius = compass.Size.X.Offset * scale(compass) * 0.5
 		assert(centre + radius <= w - 5)
-		local gear = find(canvas, "Inventory")
-		local edge = w + gear.Position.X.Offset - gear.Size.X.Offset * scale(gear)
-		assert(edge > w - 72 and gear.Position.Y.Offset + gear.Size.Y.Offset * scale(gear) < h - 95)
+		assert(not find(canvas, "Inventory") and not find(canvas, "PetsShortcut") and not find(canvas, "BagShortcut"))
+		local edge = w - 10
 		for _, v in keys.children do
 			if v.kind == "TextButton" and v.Visible ~= false then
 				local right = keys.Position.X.Offset + (v.Position.X.Offset + v.Size.X.Offset) * scale(keys)
@@ -558,6 +565,16 @@ do
 			return k == "Motor6D"
 		end,
 	}
+	function player.Character:GetDescendants()
+		local result = {}
+		for name, obj in self do
+			if type(obj) == "table" and obj.IsA then
+				obj.Name = name
+				table.insert(result, obj)
+			end
+		end
+		return result
+	end
 	player.Character.RightShoulder = shoulder
 	nodes.Door1.Interact.PromptButtonHoldBegan:fire(player)
 	workspace.GetServerTimeNow = function()
@@ -604,7 +621,52 @@ do
 		assert(hip.Transform == r.CFrame.identity and core.Transform == r.CFrame.identity)
 		at += 1
 	end
-	print("Training: waist, hip and arms posed and restored for all three exercises")
+	local function constraint(part)
+		local servo = table.clone(shoulder)
+		servo.C0 = nil
+		servo.IsA = function(_, name)
+			return name == "AnimationConstraint"
+		end
+		servo.Attachment0 = { CFrame = r.CFrame.Angles(0.1, 0.45, -0.66) }
+		servo.Attachment1 = { Parent = { Name = part } }
+		return servo
+	end
+	local modern = constraint("RightUpperArm")
+	player.Character.RightShoulder = nil
+	player.Character.DynamicShoulder = modern
+	player.Character.RightKnee = constraint("RightLowerLeg")
+	for _, kind in { "Train", "Tempo", "Sprint" } do
+		at += 2.1
+		player.attrs[kind .. "At"] = at
+		player:GetAttributeChangedSignal(kind .. "At"):fire()
+		at += 0.5
+		services.RunService.PreSimulation:fire()
+		assert(modern.Transform ~= r.CFrame.identity, "Missing " .. kind .. " on R15")
+		services.RunService.PreAnimation:fire()
+		assert(modern.Transform == r.CFrame.identity)
+	end
+	local visitor = object("Player")
+	visitor.CharacterAdded = signal()
+	local remote = constraint("LeftUpperArm")
+	visitor.Character = {
+		GetDescendants = function()
+			return { remote }
+		end,
+	}
+	remote.Name = "LeftShoulder"
+	services.Players.PlayerAdded:fire(visitor)
+	visitor.attrs.TrainAt = at
+	visitor:GetAttributeChangedSignal("TrainAt"):fire()
+	at += 0.26
+	services.RunService.PreSimulation:fire()
+	assert(remote.Transform ~= r.CFrame.identity)
+	services.RunService.PreAnimation:fire()
+	assert(remote.Transform == r.CFrame.identity)
+	visitor.Character = nil
+	services.RunService.PreSimulation:fire()
+	assert(remote.Transform == r.CFrame.identity)
+	services.RunService.PreAnimation:fire()
+	print("Training: Motor6D, upgraded R15 constraints, server-only starts, observer motion and cleanup passed")
 	workspace.GetServerTimeNow = clock
 	print("Embedded strike: shoulder wind-up, release, restoration and reduced motion passed")
 end
@@ -632,6 +694,7 @@ click("Fuse")
 click("Fuse adult DNA   •   60 nectar")
 assert(action.sent[1] == "Fuse")
 click("Map")
+assert(not getButton(player.PlayerGui, "Transit"))
 click("Track biome")
 send()
 click("Journal")
@@ -804,6 +867,9 @@ local mock = {
 	end,
 }
 env.require = function(mod)
+	if mod == f.Pasture then
+		return run(mod)
+	end
 	if mod == RS.Bloom.Catalog then
 		return C
 	end

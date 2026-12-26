@@ -14,6 +14,10 @@ A deterministic server simulation chooses the last eligible nest first. It check
 
 The client simulation opens the top-left backpack, switches to a portrait canvas, uses the upgrade action, closes with B, selects the egg filter and uses a bonus egg. It checks dual and empty sighting alerts, the fire countdown, a lost nest, canopy rest transforms and motor restoration for all three gym exercises. The collapse test advances across skipped waves to check each of the new impact cues.
 
+## Exercise and garden checks
+
+The server simulation checks that successful exercises stamp the correct player and station. The client tests cover motor and constraint discovery, arm and leg motion, a missed hold event, a second player and pose restoration. The pasture test samples all 18 paths over 100 seconds at 30 Hz, checking distance to the fence, center spacing, speed, continuity and reduced motion. The place reader checks for invisible resident anchors and verifies the old platforms, flower and travel controls are absent.
+
 ## Market and interface
 
 The automated checks exercise all 53 moving components on the conveyor and reactor, the gym equipment, fire effects, the tracking buttons and the sale page. They cover distance checks, wallet capacity, depleted items, invalid item types, permanent gear and one-unit payouts. The Golem controller test exercises its forest perch, following and Bloom. The menu layout reserves a message area above the controls.

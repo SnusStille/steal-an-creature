@@ -43,6 +43,12 @@ A pickup captures the shell size, variant and fire bonus on that player's run. A
 
 A pet’s stage and mutation determine the base yield, multiplied by its saved size divided by 100. Habitat scales the collection and Bloom adds its flat bonus. The display bank uses the individual pet yield. Each balance tracks a separate remainder in hundredths and only credits whole nectar. Missing size in an older save defaults to 100%.
 
+## Player movement and gardens
+
+Workout reads Motor6D and AnimationConstraint joints on every new exercise. The local prompt starts anticipation, and accepted actions stamp the player and equipment with server time. Other players animate the named avatar from that timestamp. PreSimulation applies the pose after the animator. PreAnimation restores the previous transform. Reduced motion, a changed character or a completed exercise retires the pose. See [Roblox joint migration](https://create.roblox.com/docs/reference/engine/classes/AnimationConstraint).
+
+Pasture evaluates curved routes from server time, plot number and spot. Three residents share a trail at staggered phases. Each follows the tangent and switches between idle, walking and running. The low-memory portrait and the skinned mesh share a path and ground reference. The server stores resident IDs, with one invisible anchor per spot. The plot chest collects the existing bank.
+
 ## Sanctuary services
 
 Each painted plot has an open path entrance, cross fencing and two gate lanterns. The client sways nearby tagged tree crowns and suspends the effect with reduced motion. The market has two striped counters and a fusion reactor. The amber walkway is separate from the training court. Each counter uses a local proximity prompt, and the server checks both the root and its sampled position for each sale. Prices come from Catalog. The permanent band, eggs, pets and saved bonds are excluded. The sell page closes on leaving the stall. The permanent bonus from each speed training station is capped at 20 ranks. Run speed rises by 0.30 studs per second per rank. Punch intervals decrease from 0.40 to 0.20 seconds.

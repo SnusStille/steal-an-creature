@@ -21,7 +21,7 @@ local function scroll(parent)
 end
 function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 	local sorts = { "Name", "Rarity", "Income", "Bond" }
-	local filters = { "All", "Stars", "Locked", "Shown" }
+	local filters = { "All", "Stars", "Locked", "At home" }
 	local search = new("TextBox", body, {
 		Position = px(0, 0),
 		Size = px(136, 38),
@@ -309,8 +309,8 @@ function I.bag(body, p, send, refresh, portrait, manage)
 	if current.upgrade then
 		local descriptions = {
 			Boots = "+" .. p.Boots .. " running speed",
-			Habitat = (1 + p.Habitat) .. "× base income  •  " .. math.min(3, 1 + p.Habitat) .. " display slots",
-			Lantern = "Your plot glows mint green.",
+			Habitat = (1 + p.Habitat) .. "× base income  •  " .. math.min(3, 1 + p.Habitat) .. " garden spots",
+			Lantern = "Your gate lantern glows mint green.",
 		}
 		W.icon(box, id, 83, 14, 76)
 		text(box, current.name, 3, 95, 236, 30, 20)

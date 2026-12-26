@@ -2,15 +2,16 @@ assets/quaternius/Flowers.png: OK
 assets/quaternius/License_Source.txt: OK
 assets/quaternius/Petal_1.bin: OK
 assets/quaternius/Petal_1.gltf: OK
-Compiled 10 KLOC into 383 KB bytecode (read 0.00s, parse 0.01s, compile 0.02s)
+Compiled 10 KLOC into 398 KB bytecode (read 0.00s, parse 0.01s, compile 0.01s)
 Building project 'SaveAnEgg'
 Built project to base.rbxl
-Saved 10920 instances
+Saved 10876 instances
 Place opening: custom camera aimed at ARK 07 and seven-segment rescue board passed
-Counts 22 67
-Place readback: 995375 bytes, 10496 parts, 22 verified scripts, 67 prompts, 2 remotes
+Counts 24 66
+Place readback: 993884 bytes, 10453 parts, 24 verified scripts, 66 prompts, 2 remotes
 Boundary: continuous persistent barriers along plaza and labs plus 28 compact rescue prompts passed
 Canopies, gate lanterns and crossed rails 71 12 192
+Garden routes: 18 residents over 100s, 10.68 minimum separation, 11.51 max radius, walk/run/rest and reduced motion
 Embedded Bushfox: 228403 bytes, 5404 vertices, 9232 triangles, 25 bones, 10 tracks sampled
 Embedded Sporeling: 227927 bytes, 5276 vertices, 9240 triangles, 25 bones, 10 tracks sampled
 Embedded Golem: 231085 bytes, 5192 vertices, 9300 triangles, 25 bones, 10 tracks sampled
@@ -31,7 +32,7 @@ ok 11 restart, ownership fencing, stale or invalid saves
 ok 12 Bushfox trail, version 1 compatibility and one-time bonus
 ok 13 Firefly Dash only records valid finishes and preserves faster scores
 Rule groups passed: 13
-100000 isolated chase ticks: 0.141 seconds
+100000 isolated chase ticks: 0.199 seconds
 Facility: seven gates, 100 probability draws, cycle skips, legacy saves, inventory, locks, slots, crafting and stack limits passed
 Collection: seven permanent plot crests, no duplicate unlocks and full keeper rank passed
 Training: legacy ranks, separate caps, movement budget and max punch cadence passed
@@ -51,7 +52,7 @@ HUD: 9 simulated canvas sizes, menu countdown and shortcut bounds passed
 Market Walk: Shop, Index, Sell, auto-close and 53 moving fusion components passed
 Gym and fire: three moving machines, rest transforms, reduced motion and hazard culling passed
 Rare encounter pod: active, approach, release and absence passed
-Training: waist, hip and arms posed and restored for all three exercises
+Training: Motor6D, upgraded R15 constraints, server-only starts, observer motion and cleanup passed
 Embedded strike: shoulder wind-up, release, restoration and reduced motion passed
 Navigation HUD: egg chase overrides den, plot selection and synchronized nest timer passed
 Embedded Firefly HUD: map, start, cancel, lights, return gate, finish and retry passed

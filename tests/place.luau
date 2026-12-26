@@ -21,6 +21,13 @@ local roots = {
 	[d.StarterPlayer.StarterPlayerScripts.Bloom:GetFullName()] = "client",
 }
 for _, o in d:GetDescendants() do
+	assert(
+		not table.find(
+			{ "Transit", "Pet rim", "Pet halo", "Owner crest", "Laurel rim", "Garden pool", "Anther", "Projector" },
+			o.Name
+		),
+		o.Name
+	)
 	if o:IsA("LuaSourceContainer") then
 		local folder = assert(roots[o.Parent:GetFullName()])
 		local suffix = if o.ClassName == "ModuleScript" then "" else "." .. folder
@@ -36,13 +43,14 @@ for _, o in d:GetDescendants() do
 			assert(o.Enabled and o.Neutral)
 		end
 	elseif o:IsA("ProximityPrompt") then
+		assert(o.ActionText ~= "Travel")
 		prompts += 1
 	elseif o:IsA("RemoteEvent") then
 		remotes += 1
 	end
 end
 print("Counts", scripts, prompts)
-assert(scripts == 22 and prompts == 67 and remotes == 2 and bases == 1)
+assert(scripts == 24 and prompts == 66 and remotes == 2 and bases == 1)
 assert(d.Workspace.StreamingEnabled and nodes.ModelStreamingMode == r.Enum.ModelStreamingMode.Persistent)
 assert(not d.ServerScriptService.Bloom.Main.Disabled)
 assert(not d.StarterPlayer.StarterPlayerScripts.Bloom.Main.Disabled)
@@ -56,7 +64,13 @@ for id = 1, 29 do
 	assert(egg.CFrame.Position.Magnitude > 100)
 end
 for n = 1, 6 do
-	assert(nodes["Plot" .. n].Sign.Title.Text == "Vacant")
+	local p = nodes["Plot" .. n]
+	assert(p.Sign.Title.Text == "Vacant" and p.Transparency == 1 and not p.CanCollide)
+	for k = 2, 3 do
+		local slot = nodes["Display" .. n .. "_" .. k]
+		assert(slot.Transparency == 1 and slot.CFrame == p.CFrame and not slot.CanCollide)
+	end
+	assert(nodes["Collect" .. n].Interact.ActionText == "Collect")
 end
 print(
 	"Place readback:",

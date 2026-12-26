@@ -319,10 +319,10 @@ return function(C)
 			for k = 1, math.min(3, 1 + p.Habitat) do
 				if not p.slots[tostring(k)] then
 					p.slots[tostring(k)] = id
-					return true, "On display • slot " .. k
+					return true, "In your garden • spot " .. k
 				end
 			end
-			return false, "Remove a display or upgrade Habitat"
+			return false, "Recall a pet or upgrade Habitat"
 		end
 		if cmd == "Equip" then
 			p.equip = if p.equip == id then 0 else id

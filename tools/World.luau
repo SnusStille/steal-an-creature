@@ -1,6 +1,5 @@
 local r = require("@lune/roblox")
 local C = require("../src/shared/Catalog")
-local flower = require("./Flower")
 local V, F, E = r.Vector3.new, r.CFrame, r.Enum
 local pi = math.pi
 local function at(x, y, z)
@@ -536,17 +535,21 @@ return function(game)
 			block(hub, "Plot trim", x, 0.52, z, 38, 0.14, 39, "C5E989", "SmoothPlastic")
 			block(hub, "Garden", x, 0.63, z, 37, 0.15, 38, "8DDC3E", "Grass")
 			garden(hub, m, id, s, part, beam, round, oval)
-			for _, d in { -1, 1 } do
-				local slot = round(
+			-- Invisible, persistent slot metadata. Visuals are evaluated locally.
+			for k = 1, 3 do
+				local anchor = part(
 					nodes,
-					"Display" .. id .. "_" .. (if d == -1 then 2 else 3),
-					8.6,
-					0.3,
-					m * at(9 * s, 1.35, d * 10),
-					"90BA98",
-					"Metal"
+					if k == 1 then "Plot" .. id else "Display" .. id .. "_" .. k,
+					V(0.2, 0.2, 0.2),
+					m * at(0, 0.745, 0),
+					steel
 				)
-				slot:SetAttribute("Familiar", 0)
+				anchor.Transparency = 1
+				anchor.CastShadow = false
+				anchor:SetAttribute("Familiar", 0)
+				if k == 1 then
+					label(anchor, "Vacant", 7.5, "FFF3BB", 42)
+				end
 			end
 			for row = 0, 5 do
 				for col = row % 2, 5, 2 do
@@ -560,25 +563,38 @@ return function(game)
 					)
 				end
 			end
-			for k = -2, 2 do
-				round(
+			for k = 0, 2 do
+				oval(
 					hub,
-					"Footpath",
-					3,
-					0.19,
-					m * at(s * (k * 2.7 - 9), 0.77, 0.48 * math.sin(k * 2)),
-					"FFE8B6",
+					"Stepping stone",
+					V(2.4, 0.15, 3.8),
+					m * at(-s * (16 - k * 2.7), 0.76, 0.42 * math.sin(2 * k)) * turn(13 * k),
+					"F1EDCF",
 					"Sandstone"
 				)
 			end
-			local plate = round(nodes, "Plot" .. id, 15, 0.55, m * at(-3 * s, 1, 0), "F0CA8D", "Sandstone")
-			label(plate, "Vacant", 7.5, "FFF3BB", 34)
-			local pad = round(nodes, "Collect" .. id, 8, 0.35, m * at(-15.5 * s, 0.9, 0), "9EFF78", "Neon")
+			-- A small collection chest against one gatepost keeps the entrance clear.
+			local chest = m * at(-s * 16.1, 1.58, -3.85) * turn(s * 83)
+			local pad = part(nodes, "Collect" .. id, V(3.35, 1.65, 2.1), chest, "915038", "WoodPlanks")
+			part(hub, "Carved lid", V(3.56, 0.63, 2.23), chest * at(0, 0.78, 0), "D87B45", "Wood")
+			for _, edge in { -1, 1 } do
+				part(hub, "Chest band", V(0.25, 1.98, 2.31), chest * at(edge * 1.2, 0.13, 0), "523D4B", "Metal")
+				part(hub, "Brass rivet", V(0.17, 0.17, 0.1), chest * at(edge * 1.2, 0.66, 1.17), gold, "Metal")
+			end
+			part(hub, "Latch", V(0.87, 0.86, 0.22), chest * at(0, 0.45, 1.18), gold, "Metal")
+			part(
+				hub,
+				"Nectar gem",
+				V(0.42, 0.42, 0.13),
+				chest * at(0, 0.45, 1.31) * F.Angles(0, 0, pi / 4),
+				mint,
+				"Neon"
+			)
 			prompt(pad, "Collect", "")
-			label(pad, "Income", 3.4, "C7FF86", 16)
+			label(pad, "Income", 2.45, "C7FF86", 15)
 		end
 	end
-	-- Flat navigational insignia. The flower garden frames the back of the plaza.
+	-- Flat navigational insignia. Keep the rear walkway open.
 	for i, c in { steel, jade, limestone } do
 		round(hub, "Inlay", 21 - i * 1.17, 0.12, at(0, 0.16 + 0.026 * i, 0), c, "SmoothPlastic")
 	end
@@ -586,9 +602,6 @@ return function(game)
 		oval(hub, "Laurel", V(4, 0.07, 9), at(3 * s, 0.33, 1.4) * turn(-s * 38), if s < 0 then jade else "168479")
 	end
 	oval(hub, "Seed", V(3.1, 0.07, 6.65), at(0, 0.34, -3), steel)
-	round(hub, "Garden pool", 25, 0.34, at(0, 0.18, 58), "429FAD", "Glass")
-	flower(part, hub, 58)
-	oval(hub, "Anther", V(3, 3, 3), at(0, 5.6, 58), gold, "Neon")
 	local core = oval(nodes, "Heart", V(0.2, 0.2, 0.2), at(0, 0.42, 0), gold, "Neon")
 	core.Transparency = 1
 	local spawn = part(hub, "Landing", V(9, 0.2, 7), at(0, 0.2, 18), bone, nil, true, "SpawnLocation")
@@ -737,7 +750,7 @@ return function(game)
 		line.TextSize = 48
 	end
 	require("./Bazaar")(hub, nodes, obj, part, round, oval, beam, prompt)
-	-- A low field guide at the rear garden replaces the third identical kiosk.
+	-- A low field guide beside the path replaces the third identical kiosk.
 	local guideStand = at(12, 0, 44) * turn(-135)
 	round(hub, "Desk base", 5.5, 0.57, guideStand * at(0, 0.37, 0), steel, "Metal")
 	round(hub, "Stem", 1.3, 2.4, guideStand * at(0, 1.8, 0), gold, "Metal")
@@ -790,16 +803,6 @@ return function(game)
 	for _, s in { -1, 1 } do
 		block(hub, "Display rim", 31, 8 + s * 6, -54, 23, 0.6, 1.4, mint, "Neon")
 		block(hub, "Column", 31 + s * 10.9, 7, -54, 1.1, 14, 1.5, blue, "Metal")
-	end
-	local transfer = round(nodes, "Transit", 12, 0.6, at(-25, 0.4, -54), "80FDF6", "Neon")
-	label(transfer, "Transit", 4, mint, 19)
-	prompt(transfer, "Travel", "")
-	for k = 0, 2 do
-		for _, s in { -1, 1 } do
-			local x = -25 + s * (4.4 + 0.3 * k)
-			block(hub, "Projector", x, 2 + k, -54 - k * 2, 0.8, 4 + k * 2, 1.1, blue, "Metal")
-			block(hub, "Beam", x, 4 + k * 2, -54 - k * 2, 1, 0.9, 1.1, mint, "Neon")
-		end
 	end
 	-- Frontage. Two cooling drums, an illuminated crest and the ARK lettering.
 	local plant = obj(world, "Folder", "Facility")

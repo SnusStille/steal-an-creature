@@ -8,7 +8,7 @@ This development build replaces the archipelago with a single research complex. 
 
 ## Backpack and Index
 
-Use the yellow backpack in the top left or press **B**. **All** combines your pets, bonus eggs, training bands, permanent upgrades and supplies. **Pals**, **Eggs**, **Gear** and **Loot** narrow the grid. Pick a pet to see its size, stage and production. **Manage** opens its lock, favorite, plot and evolution controls. The egg and paw shortcuts on the right jump to eggs and pet management. The backpack, Pets and Index switch to stacked layouts on narrow portrait screens.
+Use the yellow backpack in the top left or press **B**. **All** combines your pets, bonus eggs, training bands, permanent upgrades and supplies. **Pals**, **Eggs**, **Gear** and **Loot** narrow the grid. Pick a pet to see its size, stage and production. **Manage** opens its lock, favorite, plot and evolution controls. Open **Eggs** in the bag for bonus items and **Pets** for the full collection. The backpack, Pets and Index switch to stacked layouts on narrow portrait screens.
 
 ![Backpack with a sample collection](docs/Backpack.png)
 
@@ -27,11 +27,11 @@ Facing the burning research station, look left for training and right for the ma
 
 ## First rescue
 
-1. Train at the weights for power, the heavy bag for faster punches and the treadmill for run speed. Each speed track has 20 permanent ranks. Hold the door prompt for up to eight seconds to keep striking. Use **E**, controller **X**, or the touch prompt. Every player contributes to shared damage.
+1. Train at the weights for power, the heavy bag for faster punches and the treadmill for run speed. Hold the prompt for a press, two punches or a running stride. Turn off **Reduced motion** to see the full exercise. Each speed track has 20 permanent ranks. Hold the door prompt for up to eight seconds to keep striking. Use **E**, controller **X**, or the touch prompt. Every player contributes to shared damage.
 2. Hold **E · Save** at an egg in Emerald Forest. Carry it on your back and outrun the fire. Dash with **Shift**, **R2** or the on-screen button. Escape via the cyan EVAC pad or sprint back to the sanctuary. A teammate can slow the fire by dashing alongside. Saved pets stay safe.
-3. **Index** indexes all species. **Pets** holds rescued companions. Equip a pet for its ability, lock it to prevent evolution and variant changes, or place it on your plot. Income ticks every ten seconds. Displayed creatures earn an extra bonus on the collection pad. Habitat opens additional slots.
+3. **Index** indexes all species. **Pets** holds rescued companions. Equip a pet for its ability, lock it to prevent evolution and variant changes, or place it on your plot. Income ticks every ten seconds. Use **Place** to let a pet roam your fenced garden and earn extra nectar. Collect the bonus at the chest by the gate. Habitat opens room for up to three pets.
 4. Open **Bag** to use or craft supplies. Each rescue gives amber. Three amber craft one of three training bands. A combo of two rescues gives a bonus egg and every third rescue gives a power plum. Moon dust from biome 2 onward automatically discounts evolution. Access chips from biome 3 onward damage a nearby gate.
-5. The transit pad on the left takes you to the deepest open biome. Crystal Caverns and Forgotten Jungle require two and five discoveries for egg pickup. For the last nest in each of the first three biomes, attune Moon then Sun during the same round.
+5. Use **Menu → Map** to track a gate or biome and follow the compass on foot. Crystal Caverns and Forgotten Jungle require two and five discoveries for egg pickup. For the last nest in each of the first three biomes, attune Moon then Sun during the same round.
 6. Find and equip **Mossy Bushfox** in the forest. Follow the three lights to unlock Firefly Dash at the den. Trading swaps temporary DNA samples with both players’ consent. Neither creature leaves its owner.
 
 Complete a habitat’s entire collection to add its colored crest to the front of your plot. Collect all seven for the **ARK Keeper** title. Watch the rescue board for sightings. Special pods move with the rare nests, opening as you approach.

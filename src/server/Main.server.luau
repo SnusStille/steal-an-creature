@@ -73,8 +73,7 @@ local function refresh(plr, s)
 		elseif crests > 0 then "Keeper " .. crests .. "/7"
 		else C.count(p) .. "/" .. #C.species
 	plot.Sign.Title.Text = plr.DisplayName .. "  •  " .. rank
-	plot.Color = if p.Lantern > 0 then Color3.fromHex("8FFFE1") else Color3.fromHex("F0CA8D")
-	plot.Material = if p.Lantern > 0 then Enum.Material.Neon else Enum.Material.Sandstone
+	plot:SetAttribute("Lantern", p.Lantern > 0)
 	for k = 1, 3 do
 		local id = p.slots[tostring(k)]
 		local item = id and p.pets[tostring(id)]
@@ -89,9 +88,6 @@ local function refresh(plr, s)
 				elseif k == 1 and not table.find({ p.slots["2"] or 0, p.slots["3"] or 0 }, p.equip) then style
 				else 0
 		)
-		if k > 1 then
-			part.Color = Color3.fromHex(if p.Habitat + 1 >= k then "6FE9CC" else "547082")
-		end
 	end
 	nodes["Collect" .. s.plot].Sign.Title.Text = "Collect • " .. p.bank
 	plot:SetAttribute("Habitat", p.Habitat)
@@ -327,6 +323,7 @@ for key, stat in { Train = "strength", Tempo = "tempo", Sprint = "sprint" } do
 			return
 		end
 		nodes[key]:SetAttribute("Exercise", t)
+		s.player:SetAttribute(key .. "At", t)
 		local line = if stat == "tempo"
 			then string.format("Punch speed  %.1f/s", 1 / C.strikeDelay(s.p))
 			elseif stat == "sprint" then string.format("Run speed  %.1f", C.speed(s.p))
@@ -334,18 +331,6 @@ for key, stat in { Train = "strength", Tempo = "tempo", Sprint = "sprint" } do
 		tell(s.player, s, line)
 	end)
 end
-interact("Transit", function(s, root, t)
-	if s.run then
-		return
-	end
-	local n = facility.depth
-	if n == 0 or not facility.access(n, t) then
-		tell(s.player, s, "Break gate 01 first")
-		return
-	end
-	transfer(s, root, Vector3.new(0, 0, -C.gate(n) - 10), t)
-	tell(s.player, s, "Arrived • " .. C.realms[n].name)
-end)
 for i = 1, 7 do
 	nodes["Door" .. i].Interact.Triggered:Connect(function(plr)
 		local t = clock()
@@ -381,7 +366,7 @@ for i = 1, C.plots do
 		end
 		local bonus = s.p.bank
 		if bonus <= 0 then
-			tell(s.player, s, "Display a creature to earn a bonus")
+			tell(s.player, s, "Place a pet in your garden to earn nectar")
 			return
 		end
 		R.credit(s.p, bonus)
@@ -571,8 +556,7 @@ local function leave(plr)
 		nodes["Display" .. s.plot .. "_" .. k]:SetAttribute("Familiar", 0)
 	end
 	plot:SetAttribute("Habitat", 0)
-	plot.Color = Color3.fromHex("F0CA8D")
-	plot.Material = Enum.Material.Sandstone
+	plot:SetAttribute("Lantern", false)
 	pending += 1
 	if not profiles.save(s.profile, true) then
 		warn("Final save unconfirmed", plr.UserId)

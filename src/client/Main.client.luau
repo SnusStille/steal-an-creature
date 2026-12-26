@@ -92,47 +92,28 @@ local seals = { 0, 0, 0 }
 local tracked, lap = nil, nil
 local page, selected = "Journal", 1
 local render, open, alert
-local gear = new(
-	"Frame",
-	canvas,
-	{ Name = "Inventory", BackgroundTransparency = 1, Size = px(52, 115), AnchorPoint = Vector2.new(1, 0) }
-)
-local gearScale = new("UIScale", gear, {})
-local function shortcut(parent, caption, destination, iconName, y, color)
-	local compact = parent == gear
-	local tile = button(parent, caption, 0, y, if compact then 52 else 121, if compact then 52 else 46, function()
-		if destination == "Bag" then
-			inventory.filterBag("Eggs")
-		end
+local function shortcut(caption, destination, iconName, y, color)
+	local tile = button(keys, caption, 0, y, 121, 46, function()
 		open(destination)
 	end, color)
 	tile.Name = destination .. "Shortcut"
-	if compact then
-		W.icon(tile, iconName, 7, 6, 38)
-	else
-		tile.TextColor3 = hex("FFFFFF")
-		tile.TextSize = 22
-		tile.TextStrokeColor3 = hex("091B33")
-		tile.TextStrokeTransparency = 0.02
-		new("UIPadding", tile, { PaddingLeft = UDim.new(0, 32) })
-		W.icon(tile, iconName, -25, 7, 31)
-	end
+	tile.TextColor3 = hex("FFFFFF")
+	tile.TextSize = 22
+	tile.TextStrokeColor3 = hex("091B33")
+	tile.TextStrokeTransparency = 0.02
+	new("UIPadding", tile, { PaddingLeft = UDim.new(0, 32) })
+	W.icon(tile, iconName, -25, 7, 31)
 	return tile
 end
-local shopButton = shortcut(keys, "Shop", "Market", "Market", 0, "86EC40")
-local indexButton = shortcut(keys, "Index", "Journal", "Journal", 55, "43D8FF")
-local menuButton = shortcut(keys, "Menu", "Menu", "Menu", 110, "A9AAF9")
+local shopButton = shortcut("Shop", "Market", "Market", 0, "86EC40")
+local indexButton = shortcut("Index", "Journal", "Journal", 55, "43D8FF")
+local menuButton = shortcut("Menu", "Menu", "Menu", 110, "A9AAF9")
 local backpack = button(hud, "", 0, 0, 45, 41, function()
 	inventory.filterBag("All")
 	open("Bag")
 end, "FFCB53")
 backpack.Name = "Backpack"
 W.icon(backpack, "Bag", 4, 2, 37)
-local bagButton = shortcut(gear, "", "Bag", 1, 0, "FF706A")
-local petsButton = shortcut(gear, "", "Pets", "Pets", 62, "FFBD58")
-local badge = frame(bagButton, 30, -5, 28, 21, "BC2956", 10)
-local eggCount = text(badge, "", 0, 0, 28, 21, 13)
-badge.Visible = false
 local cancel = button(keys, "End run", 0, 0, 107, 38, function()
 	send("EndLap")
 end, "FFAB98")
@@ -156,7 +137,7 @@ local function close()
 	panel.Visible = false
 	clearPage()
 	keys.Visible = true
-	gear.Visible = not lap and carrying == 0
+
 	Gui.SelectedObject = nil
 	hud.Visible = true
 	event.Visible = true
@@ -516,7 +497,7 @@ local function lab()
 end
 local function map()
 	for i, realm in C.realms do
-		local x = (i - 1) % 4 * 141
+		local x = (i - 1) % 4 * 141 + (if i > 4 then 70 else 0)
 		local y = math.floor((i - 1) / 4) * 70
 		local box = frame(body, x, y, 133, 63, "1B374B", 11)
 		local opened = i <= (nodes:GetAttribute("Depth") or 0)
@@ -527,10 +508,6 @@ local function map()
 			close()
 		end, if opened then "95F25C" else "ABCDFE")
 	end
-	button(body, "Transit", 425, 72, 129, 59, function()
-		tracked = "Transit"
-		close()
-	end, "FFD875")
 	local lights = p.trail or 0
 	local hint = if p.firefly
 		then string.format(
@@ -542,16 +519,7 @@ local function map()
 		elseif not p.pets["2"] then "Bushfox trail    /    Bring home the egg from Forest nest 2"
 		else "Bushfox trail    /    " .. lights .. " of 3    •    " .. C.course[lights + 1]
 	text(body, hint, 4, 141, 552, 39, 15, "A5FFCF")
-	text(
-		body,
-		"52% standard • six events at 8% each. Mutations 6% or 30%. Titan bonus +30 for two rescues during pollen rain.",
-		10,
-		180,
-		540,
-		50,
-		15,
-		"FFDD98"
-	)
+	text(body, "Follow the compass through open gates. Use EVAC to return home.", 10, 180, 540, 50, 15, "FFDD98")
 	button(body, "Track plot " .. plot, 0, 231, 266, 36, function()
 		tracked = 0
 		close()
@@ -782,7 +750,7 @@ open = function(name)
 	panel.Visible = true
 	hud.Visible = false
 	keys.Visible = false
-	gear.Visible = false
+
 	event.Visible = false
 	dash.Visible = false
 	compass.Visible = false
@@ -916,9 +884,9 @@ local function resize()
 	local top =
 		math.clamp(h * 0.46 - 78 * railScale, 12 + 48 * scale, math.max(12 + 48 * scale, h - 96 - 156 * railScale))
 	keys.Position = px(10, top)
-	gear.Position = UDim2.new(1, -13, 0, top + 18 * railScale)
+
 	keysScale.Scale = railScale
-	gearScale.Scale = railScale
+
 	hudScale.Scale = scale
 	eventScale.Scale = scale
 	compassScale.Scale = if w < 600 then 0.78 else 1
@@ -934,174 +902,129 @@ local function resize()
 end
 canvas:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
--- Wind up during the native hold prompt. Apply only a local animation layer
--- between Animator updates. Damage and rewards come from the server.
-local gesture
-local offsets = {}
-local function restorePose()
+-- Local anticipation works without a round trip. The server timestamps
+-- completed exercises for everyone, including users who missed the hold event.
+local Workout = require(script.Parent:WaitForChild("Workout"))
+local gestures, offsets, bindings = {}, {}, {}
+RunService.PreAnimation:Connect(function()
 	for joint, base in offsets do
 		if joint.Parent then
 			joint.Transform = base
 		end
 	end
 	table.clear(offsets)
-end
-RunService.PreAnimation:Connect(restorePose)
--- R6 and R15 motors have different bases. Curves are authored in torso space.
-local function ease(x)
-	x = math.clamp(x, 0, 1)
-	return x * x * (3 - 2 * x)
-end
-local function pose(kind, joint, side, hand, u, age)
-	local push = ease((u - 0.39) / 0.61)
-	local load = math.sin(math.pi * math.min(1, u)) ^ 2
-	local follow = math.sin(math.pi * math.clamp((u - 1) / 0.42, 0, 1))
-	if kind == "Sprint" then
-		local phase = age * 16.8
-		local stride = math.sin(phase) * side
-		if joint == "Shoulder" then
-			return -0.87 * stride + 0.08, 0, 0.14 * side
-		elseif joint == "Elbow" then
-			return 1.24 + 0.25 * stride, 0, 0
-		elseif joint == "Hip" then
-			return 0.84 * stride + 0.23, 0, 0
-		elseif joint == "Knee" then
-			return -0.32 - 0.98 * math.max(0, side * math.cos(phase)), 0, 0
-		elseif joint == "Core" then
-			return -0.24, 0.18 * math.sin(phase), 0.06 * math.cos(phase)
-		elseif joint == "Neck" then
-			return 0.18, -0.13 * math.sin(phase), 0
-		end
-	elseif kind == "Train" then
-		local lift = ease((u - 0.30) / 0.75)
-		local dip = math.sin(math.pi * math.min(1, u * 1.14)) ^ 2
-		if joint == "Shoulder" then
-			return 0.89 + 1.93 * lift + 0.06 * follow, 0, side * (0.35 - 0.13 * lift)
-		elseif joint == "Elbow" then
-			return 1.54 * (1 - lift) + 0.11, 0, 0
-		elseif joint == "Hip" then
-			return 0.65 * dip, 0, 0.085 * side
-		elseif joint == "Knee" then
-			return -0.94 * dip, 0, 0
-		elseif joint == "Core" then
-			return -0.26 * dip + 0.10 * lift, 0, 0
-		elseif joint == "Neck" then
-			return 0.13 * dip + 0.07 * lift, 0, 0
-		end
-	else
-		local swing = 0.53 * push - 0.43 * load - 0.09 * follow
-		if joint == "Shoulder" then
-			if side == hand then
-				return 0.48 + 1.15 * push - 0.57 * load - 0.14 * follow, 0.22 * side * push, -0.11 * side
-			else
-				return 0.69 - 0.16 * push, 0, -0.17 * side
-			end
-		elseif joint == "Elbow" then
-			return if side == hand then 1.29 - 1.21 * push + 0.34 * follow else 1.54, 0, 0
-		elseif joint == "Hip" then
-			return 0.13 * load - 0.16 * side * hand * push, -0.17 * swing * hand, 0
-		elseif joint == "Knee" then
-			return -0.28 * load, 0, 0
-		elseif joint == "Core" then
-			return -0.15 * push, swing * hand, 0.07 * side * load
-		elseif joint == "Neck" then
-			return 0.08 * push, -0.74 * swing * hand, 0
-		end
-	end
-	return 0, 0, 0
-end
+end)
 RunService.PreSimulation:Connect(function()
-	if not gesture then
-		return
-	end
-	local age = workspace:GetServerTimeNow() - gesture.at
-	local u = age / gesture.impact
-	if u > 2.25 or not p or p.reduced or player.Character ~= gesture.character or carrying > 0 then
-		gesture = nil
-		return
-	end
-	local weight = ease(u * 2.9) * (1 - ease((u - 1.1) / 1.15))
-	for _, v in gesture.joints do
-		local joint = v.motor
-		if not joint.Parent then
-			continue
+	local t = workspace:GetServerTimeNow()
+	for user, g in gestures do
+		if
+			not p
+			or p.reduced
+			or g.character ~= user.Character
+			or (user == player and (carrying > 0 or lap))
+			or not Workout.apply(g, t, offsets)
+		then
+			gestures[user] = nil
 		end
-		local original = joint.Transform
-		offsets[joint] = original
-		local axes = joint.C0.Rotation
-		local x, y, z = pose(gesture.kind, v.key, v.side, gesture.hand, u, age)
-		local aim = axes:Inverse() * CFrame.Angles(x, y, z) * axes
-		joint.Transform = original:Lerp(aim, weight)
 	end
 end)
 local leftPunch = false
-local function startGesture(kind, duration, repeatStrike)
-	if not p or lap or carrying > 0 or panel.Visible or not player.Character then
+local function startGesture(user, kind, duration, source, serverTime)
+	if not p or not user.Character or (user == player and (lap or carrying > 0 or panel.Visible)) then
 		return
 	end
 	local now = workspace:GetServerTimeNow()
-	if repeatStrike and gesture and gesture.first and now - gesture.at < gesture.impact + 0.14 then
-		gesture.first = false
-		return
+	local previous = gestures[user]
+	if previous and previous.character == user.Character and previous.kind == kind then
+		local age = now - previous.at
+		if source == "strike" and previous.first and age < previous.impact + 0.14 then
+			previous.first = false
+			return
+		end
+		if
+			kind ~= "Punch"
+			and source ~= "hold"
+			and age < duration + 0.28
+			and user == player
+			and next(previous.joints)
+		then
+			return
+		end
+		if kind == "Sprint" and age < previous.duration - 0.24 then
+			previous.duration = age + 1.98
+			return
+		end
 	end
 	local hand = if leftPunch then -1 else 1
-	if kind == "Punch" or kind == "Tempo" then
+	if user == player and (kind == "Punch" or kind == "Tempo") then
 		audio.play("Punch", nil, 0.75)
 		leftPunch = not leftPunch
 	end
 	if p.reduced then
 		return
 	end
-	local character = player.Character
-	local joints = {}
-	local function add(name, key, side)
-		local joint = character:FindFirstChild(name, true)
-		if joint and joint:IsA("Motor6D") then
-			table.insert(joints, { motor = joint, key = key, side = side })
-			return true
-		end
-		return false
-	end
-	if not add("Waist", "Core", hand) then
-		add("RootJoint", "Core", hand)
-	end
-	add("Neck", "Neck", hand)
-	for _, side in { -1, 1 } do
-		local prefix = if side == 1 then "Right" else "Left"
-		for _, key in { "Shoulder", "Elbow", "Hip", "Knee" } do
-			if kind == "Punch" and hand ~= side and (key == "Shoulder" or key == "Elbow") then
-				continue
-			end
-			if not add(prefix .. key, key, side) then
-				add(prefix .. " " .. key, key, side)
-			end
-		end
-	end
-	gesture = {
-		at = now - (if repeatStrike then duration * 0.78 else 0),
-		impact = math.max(0.08, duration),
-		first = kind == "Punch" and not repeatStrike,
-		kind = kind,
-		hand = hand,
-		joints = joints,
-		character = character,
-	}
+	local at = if source == "strike"
+		then now - duration * 0.78
+		elseif serverTime and user ~= player then serverTime - duration
+		else now
+	local g = Workout.create(user.Character, kind, at, hand, duration)
+	g.first = kind == "Punch" and source == "hold"
+	gestures[user] = g
 end
 local function windup(part, kind)
 	local prompt = part:WaitForChild("Interact")
 	prompt.PromptButtonHoldBegan:Connect(function(who)
 		if who == player then
-			startGesture(kind, prompt.HoldDuration, false)
+			startGesture(player, kind, prompt.HoldDuration, "hold")
 		end
 	end)
+	if kind ~= "Punch" then
+		prompt.Triggered:Connect(function(who)
+			if who == player then
+				startGesture(player, kind, prompt.HoldDuration, "trigger")
+			end
+		end)
+	end
 end
 player:GetAttributeChangedSignal("StrikeAt"):Connect(function()
 	if p then
-		startGesture("Punch", C.strikeDelay(p) * 0.44, true)
+		startGesture(player, "Punch", C.strikeDelay(p) * 0.44, "strike")
 	end
 end)
-for _, key in { "Train", "Tempo", "Sprint" } do
-	windup(nodes[key], key)
+local exercises = { "Train", "Tempo", "Sprint" }
+local function observe(user)
+	if bindings[user] then
+		return
+	end
+	local links = {}
+	bindings[user] = links
+	for _, kind in exercises do
+		local key = kind .. "At"
+		table.insert(
+			links,
+			user:GetAttributeChangedSignal(key):Connect(function()
+				local at = user:GetAttribute(key)
+				if at and workspace:GetServerTimeNow() - at < 1.5 then
+					startGesture(user, kind, nodes[kind].Interact.HoldDuration, "confirm", at)
+				end
+			end)
+		)
+	end
+end
+Players.PlayerAdded:Connect(observe)
+Players.PlayerRemoving:Connect(function(user)
+	for _, link in bindings[user] or {} do
+		link:Disconnect()
+	end
+	bindings[user] = nil
+	gestures[user] = nil
+end)
+observe(player)
+for _, user in Players:GetPlayers() do
+	observe(user)
+end
+for _, kind in exercises do
+	windup(nodes[kind], kind)
 end
 for i = 1, 7 do
 	windup(nodes["Door" .. i], "Punch")
@@ -1163,11 +1086,8 @@ update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progre
 	menuButton.Visible = not lap and id == 0
 	shopButton.Visible = menuButton.Visible
 	indexButton.Visible = menuButton.Visible
-	gear.Visible = menuButton.Visible and not panel.Visible
+
 	backpack.Visible = menuButton.Visible
-	local eggs = data.bag["1"] or 0
-	badge.Visible = eggs > 0
-	eggCount.Text = if eggs > 99 then "99+" else tostring(eggs)
 	W.reduced = data.reduced
 	if old then
 		if id ~= 0 and carrying == 0 then
@@ -1191,7 +1111,7 @@ update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progre
 		if old.bank and data.bank < old.bank then
 			audio.play("Collect")
 		end
-		if msg and msg:find("On display") then
+		if msg and msg:find("In your garden") then
 			audio.play("Place")
 		end
 	end
@@ -1433,9 +1353,6 @@ RunService.Heartbeat:Connect(function(dt)
 		if (target - pos).Magnitude <= 7 then
 			tracked = nil
 		end
-	elseif tracked == "Transit" then
-		target = nodes.Transit.Position
-		name = "Transit"
 	elseif tracked == 0 then
 		target = nodes["Plot" .. plot].Position
 		name = "My plot"
