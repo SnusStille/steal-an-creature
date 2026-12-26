@@ -7,40 +7,32 @@ local palette = { "3277B0", "2B956D", "3259CF", "903EC6", "BD731A", "C33B6F", "7
 local order, filter, query, slot, bagFilter, bagOrder = 1, 1, "", 1, 1, false
 local offset = 0
 local function scroll(parent)
-	return new(
-		"ScrollingFrame",
-		parent,
-		{
-			Position = px(0, 46),
-			Size = px(310, 220),
-			BackgroundTransparency = 1,
-			CanvasSize = px(0, 0),
-			BorderSizePixel = 0,
-			ScrollBarThickness = 5,
-			ScrollBarImageColor3 = Color3.fromHex("8DF9FF"),
-			ScrollingDirection = Enum.ScrollingDirection.Y,
-		}
-	)
+	return new("ScrollingFrame", parent, {
+		Position = px(0, 46),
+		Size = px(310, 220),
+		BackgroundTransparency = 1,
+		CanvasSize = px(0, 0),
+		BorderSizePixel = 0,
+		ScrollBarThickness = 5,
+		ScrollBarImageColor3 = Color3.fromHex("8DF9FF"),
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+	})
 end
 function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 	local sorts = { "Name", "Rarity", "Income", "Bond" }
 	local filters = { "All", "Stars", "Locked", "Shown" }
-	local search = new(
-		"TextBox",
-		body,
-		{
-			Position = px(0, 0),
-			Size = px(136, 38),
-			Text = query,
-			PlaceholderText = "Find a pet",
-			ClearTextOnFocus = false,
-			Font = Enum.Font.FredokaOne,
-			TextSize = 15,
-			TextColor3 = Color3.fromHex("132859"),
-			BackgroundColor3 = Color3.fromHex("F0FCFF"),
-			TextTruncate = Enum.TextTruncate.AtEnd,
-		}
-	)
+	local search = new("TextBox", body, {
+		Position = px(0, 0),
+		Size = px(136, 38),
+		Text = query,
+		PlaceholderText = "Find a pet",
+		ClearTextOnFocus = false,
+		Font = Enum.Font.FredokaOne,
+		TextSize = 15,
+		TextColor3 = Color3.fromHex("132859"),
+		BackgroundColor3 = Color3.fromHex("F0FCFF"),
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	})
 	W.curve(search, 10)
 	button(body, sorts[order], 144, 0, 78, 38, function()
 		order = order % 4 + 1
@@ -53,7 +45,7 @@ function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 		refresh()
 	end, "8FF5FF")
 	local list = scroll(body)
-	local details = frame(body, 318, 0, 242, 266, "16569B")
+	local details = frame(body, 318, 0, 242, 266, "153F68")
 	local function show()
 		list:ClearAllChildren()
 		details:ClearAllChildren()
@@ -106,15 +98,7 @@ function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 		end
 		if not selected then
 			text(list, "No matches", 0, 45, 300, 48, 20)
-			text(
-				details,
-				"Rescue an egg to fill your collection. Try clearing filters or searching by name.",
-				18,
-				35,
-				206,
-				172,
-				18
-			)
+			text(details, "Save an egg or clear your filters.", 18, 35, 206, 172, 18)
 			return
 		end
 		for n, id in ids do
@@ -123,26 +107,9 @@ function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 			local card = button(list, "", 4 + (n - 1) % 3 * 99, 4 + math.floor((n - 1) / 3) * 110, 92, 102, function()
 				offset = list.CanvasPosition.Y
 				selectPet(id)
-			end, palette[sp[2]])
-			if id == selected then
-				new(
-					"UIStroke",
-					card,
-					{ Color = Color3.fromHex("FFF373"), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }
-				)
-			end
-			portrait(card, id, 21, 9, 50, item, true)
-			text(card, sp[1], 1, 51, 90, 30, 12)
-			text(
-				card,
-				string.format("+%.1f/s", C.speciesIncome(id, item) * (1 + p.Habitat) / 10),
-				1,
-				81,
-				90,
-				18,
-				12,
-				"FFEB7E"
-			)
+			end, palette[sp[2]], id == selected)
+			portrait(card, id, 16, 5, 60, item, true)
+			text(card, sp[1], 1, 66, 90, 33, 13)
 			if item.favorite then
 				text(card, "★", 0, 3, 20, 20, 16, "FFDE45")
 			end
@@ -154,7 +121,7 @@ function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 		local a = pet(selected)
 		local sp = C.species[selected]
 		text(details, sp[1], 2, 5, 238, 25, 20)
-		portrait(details, selected, 7, 39, 106, a)
+		portrait(details, selected, 10, 29, 95, a)
 		text(
 			details,
 			C.rarity[sp[2]]
@@ -174,7 +141,16 @@ function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 			14,
 			"FFEA93"
 		)
-		text(details, C.abilities[sp[3]], 3, 123, 236, 23, 13)
+		text(
+			details,
+			string.format("+%.1f/s   •   %s", C.speciesIncome(selected, a) * (1 + p.Habitat) / 10, sp[3]),
+			3,
+			121,
+			236,
+			24,
+			15,
+			"A4FFBB"
+		)
 		local function toggle(cmd)
 			send(cmd, selected)
 		end
@@ -235,12 +211,16 @@ function I.bag(body, p, send, refresh)
 		local card = button(list, "", 4 + (j - 1) % 3 * 99, 5 + math.floor((j - 1) / 3) * 108, 91, 99, function()
 			slot = id
 			refresh()
-		end, palette[item[4]])
-		W.icon(card, id, 24, 8, 42)
-		text(card, item[1], 2, 49, 87, 31, 12)
-		text(card, "×" .. count(id), 2, 77, 87, 20, 14, "FFF08A")
+		end, if count(id) == 0 then "476383" else palette[item[4]], id == slot)
+		W.icon(card, id, 21, 7, 48)
+		text(card, item[1], 1, 55, 89, 39, 13)
+		if count(id) > 0 then
+			local counter = frame(card, 58, 4, 30, 21, "122D47", 7)
+			text(counter, tostring(count(id)), 0, 0, 30, 21, 13, "FFF08A")
+		end
 	end
-	local box = frame(body, 318, 0, 242, 266, "175698")
+	list.CanvasSize = px(0, math.ceil(#ids / 3) * 108 + 3)
+	local box = frame(body, 318, 0, 242, 266, "153F68")
 	local item = C.bag[slot]
 	W.icon(box, slot, 86, 10, 70)
 	text(box, item[1] .. " ×" .. count(slot), 4, 80, 234, 30, 19)

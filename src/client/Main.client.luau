@@ -4,6 +4,8 @@ local RunService = game:GetService("RunService")
 local Tween = game:GetService("TweenService")
 local Input = game:GetService("UserInputService")
 local Gui = game:GetService("GuiService")
+local prompts = game:GetService("ProximityPromptService")
+local previousPrompts
 local player = Players.LocalPlayer
 local C = require(RS:WaitForChild("Bloom"):WaitForChild("Catalog"))
 local W = require(script.Parent:WaitForChild("Widgets"))
@@ -25,21 +27,25 @@ local gui = new("ScreenGui", player:WaitForChild("PlayerGui"), {
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 })
 local canvas = new("Frame", gui, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
-local hud = frame(canvas, 12, 10, 354, 74)
+local hud = frame(canvas, 12, 10, 194, 41, "173954", 15)
 hud.Name = "Wallet"
 local hudScale = new("UIScale", hud, {})
-W.icon(hud, "Money", 7, 5, 28)
-W.icon(hud, 2, 188, 5, 28)
-local wallet = text(hud, "ARK 07", 37, 5, 151, 27, 17, "FFE182", true)
-local muscle = text(hud, "Power", 219, 5, 130, 27, 17, "C3FF8B", true)
-local quest = text(hud, "Opening journal…", 14, 31, 327, 38, 15, "E4FEF3", true)
-local event = frame(canvas, 0, 10, 206, 64)
+W.icon(hud, "Money", 7, 7, 26)
+W.icon(hud, 2, 114, 7, 26)
+local wallet = text(hud, "0", 36, 4, 78, 33, 16, "FFE184", true)
+local muscle = text(hud, "1", 142, 4, 48, 33, 16, "BCFFA1", true)
+local event = frame(canvas, 0, 10, 146, 41, "173954", 15)
 event.AnchorPoint = Vector2.new(1, 0)
 event.Position = UDim2.new(1, -12, 0, 10)
 event.Name = "Countdown"
 local eventScale = new("UIScale", event, {})
-local timer = text(event, "", 0, 4, 206, 28, 20, "FFEDAC")
-local timeBar = frame(event, 9, 55, 188, 5, "9AFF72", 3)
+local timer = text(event, "", 0, 1, 146, 31, 16, "FFEDAC")
+local timeBar = new(
+	"Frame",
+	event,
+	{ Position = px(10, 32), Size = px(126, 4), BackgroundColor3 = hex("7DF1CF"), BorderSizePixel = 0 }
+)
+W.curve(timeBar, 2)
 local courseHUD = frame(canvas, 0, 0, 254, 51, "214C8F")
 courseHUD.AnchorPoint = Vector2.new(0.5, 1)
 courseHUD.Position = UDim2.new(0.5, 0, 1, -82)
@@ -47,66 +53,74 @@ local courseText = text(courseHUD, "", 3, 1, 248, 33, 16)
 local healthBar = frame(courseHUD, 8, 36, 238, 8, "FFD262", 4)
 courseHUD.Visible = false
 
-local goal = text(event, "", 4, 27, 198, 30, 13)
-local compass = frame(canvas, 0, 0, 212, 42, "172E40")
+local compass = frame(canvas, 0, 0, 188, 34, "15364E", 13)
 compass.AnchorPoint = Vector2.new(0.5, 0)
 compass.Name = "Compass"
 local compassScale = new("UIScale", compass, {})
-local arrow = text(compass, "▲", 3, 2, 38, 38, 22, "81F6B2")
-local marker = text(compass, "", 41, 3, 165, 36, 14)
+local arrow = text(compass, "▲", 3, 1, 32, 32, 18, "81F6B2")
+local marker = text(compass, "", 35, 1, 150, 32, 14)
+local quest = text(hud, "", 0, 48, 194, 36, 14, "E4FEF3", true)
+quest.Visible = false
+local function number(n)
+	if n >= 1000000 then
+		return string.format("%.1fM", n / 1e6)
+	end
+	if n >= 10000 then
+		return string.format("%.1fk", n / 1e3)
+	end
+	return tostring(n)
+end
 local function send(cmd, id)
 	action:FireServer(cmd, id)
 end
-local dash = button(canvas, "Dash", 0, 0, 142, 52, function()
+local dash = button(canvas, "Dash", 0, 0, 100, 41, function()
 	send("Dash")
 end, "FFDD7A")
+dash.Visible = Input.TouchEnabled == true
 dash.AnchorPoint = Vector2.new(0.5, 1)
 dash.Position = UDim2.new(0.5, 0, 1, -17)
-local panel = frame(canvas, 0, 0, 592, 396, "102538", 22)
+local panel = frame(canvas, 0, 0, 592, 344, "102538", 22)
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.5)
 panel.Visible = false
 panel.Name = "FieldKit"
 local panelScale = new("UIScale", panel, {})
-local keys = new("Frame", canvas, { Name = "Shortcuts", BackgroundTransparency = 1, Size = px(126, 260) })
+local keys = new("Frame", canvas, { Name = "Shortcuts", BackgroundTransparency = 1, Size = px(194, 44) })
 local keysScale = new("UIScale", keys, {})
 local p, carrying, charge, plot = nil, 0, 0, 0
 local seals = { 0, 0, 0 }
 local tracked, lap = nil, nil
 local page, selected = "Journal", 1
 local render, open
-local journalButton = button(keys, "Journal", 0, 0, 121, 45, function()
-	open("Journal")
-end)
-local cancel = button(keys, "End run", 0, 0, 121, 45, function()
+local menuButton = button(keys, "Menu", 97, 0, 97, 39, function()
+	open("Menu")
+end, "BCE6F6")
+local petsButton = button(keys, "Pets", 0, 0, 89, 39, function()
+	open("Pets")
+end, "A4F69A")
+local cancel = button(keys, "End run", 0, 40, 107, 38, function()
 	send("EndLap")
 end, "FFAB98")
 cancel.Visible = false
-local title = text(panel, "", 20, 10, 349, 38, 19, nil, true)
-local menuClock = frame(panel, 375, 10, 140, 38, "193F88", 11)
-local menuTime = text(menuClock, "", 0, 0, 140, 38, 16, "FFF0AB")
+local title = text(panel, "", 379, 9, 80, 40, 15, "FFE188")
+local menuClock = frame(panel, 460, 10, 58, 38, "193F88", 11)
+local menuTime = text(menuClock, "", 0, 0, 58, 38, 16, "FFF0AB")
 menuTime.Name = "MenuClock"
-local body = new("Frame", panel, { Size = px(560, 266), Position = px(16, 112), BackgroundTransparency = 1 })
-local openKeys = {}
-for n, label in { "Pets", "Bag", "Market", "Options" } do
-	local b = button(keys, label, 0, 52 * n, 121, 43, function()
-		open(label)
-	end, ({ "86DCFF", "FFD47A", "B7FA63", "C9B5FF" })[n])
-	openKeys[n] = b
-end
+local body = new("Frame", panel, { Size = px(560, 266), Position = px(16, 62), BackgroundTransparency = 1 })
 local function clearPage()
 	for _, actor in companions do
 		actor.clearPreview()
 	end
 	body:ClearAllChildren()
 end
-for _, b in { journalButton, table.unpack(openKeys) } do
+for _, b in { menuButton, petsButton } do
 	new("UIPadding", b, { PaddingLeft = UDim.new(0, 23) })
-	W.icon(b, b.Text, -19, 8, 26)
+	W.icon(b, b.Text, -17, 8, 23)
 end
 local function close()
 	if panel.Visible then
 		audio.play("Close", nil, 0.82)
+		prompts.Enabled = previousPrompts
 	end
 	panel.Visible = false
 	clearPage()
@@ -114,25 +128,25 @@ local function close()
 	Gui.SelectedObject = nil
 	hud.Visible = true
 	event.Visible = true
-	dash.Visible = true
+	dash.Visible = Input.TouchEnabled == true
 end
 local cross = button(panel, "×", 526, 10, 48, 38, close, "FF5059")
 cross.TextSize = 29
 cross.TextColor3 = hex("FFFFFF")
 local offer = {}
 local tabs = {}
-for i, name in { "Journal", "Pets", "Bag", "Market", "DNA Lab", "Map", "Trade", "Options" } do
-	tabs[name] = button(panel, name, 14 + (i - 1) * 71, 59, 65, 40, function()
+for i, name in { "Pets", "Bag", "Journal", "Menu" } do
+	tabs[name] = button(panel, name, 14 + (i - 1) * 92, 10, 85, 39, function()
 		open(name)
 	end)
 end
-local toast = frame(canvas, 0, 0, 374, 76, "24435A")
+local toast = frame(canvas, 0, 0, 310, 48, "24435A")
 toast.AnchorPoint = Vector2.new(0.5, 1)
 toast.Position = UDim2.new(0.5, 0, 1, -81)
 toast.Visible = false
 local toastScale = new("UIScale", toast, {})
-local notice = text(toast, "", 12, 0, 350, 76, 16, "FFE6A5")
-local icon = new("Frame", toast, { Size = px(60, 52), Position = px(12, 12), BackgroundTransparency = 1 })
+local notice = text(toast, "", 10, 0, 290, 48, 15, "FFE6A5")
+local icon = new("Frame", toast, { Size = px(42, 37), Position = px(8, 6), BackgroundTransparency = 1 })
 
 local serial = 0
 local function announce(msg, id)
@@ -145,15 +159,15 @@ local function announce(msg, id)
 			audio.play(if C.species[id][2] >= 5 then "Rare" else "Discover")
 		end
 	end
-	notice.Position = px(if id then 76 else 12, 0)
-	notice.Size = px(if id then 288 else 350, 76)
+	notice.Position = px(if id then 54 else 10, 0)
+	notice.Size = px(if id then 246 else 290, 48)
 	notice.Text = msg
 	toast.Visible = true
 	if not p.reduced then
 		toast.Position = UDim2.new(0.5, 0, 1, -67)
 		Tween:Create(toast, TweenInfo.new(0.18), { Position = UDim2.new(0.5, 0, 1, -81) }):Play()
 	end
-	task.delay(2.6, function()
+	task.delay(if id then 2.2 else 1.45, function()
 		if serial == n then
 			toast.Visible = false
 		end
@@ -502,15 +516,7 @@ local function trade()
 			text(box, if i == 1 then "Give DNA sample" else "Receive +1 bond", 76, 6, 196, 30, 15, "FFDA83")
 			text(box, C.species[id][1], 76, 36, 196, 46, 16)
 		end
-		text(
-			body,
-			"Only samples are used. You both keep your creatures. Both players must confirm.",
-			10,
-			135,
-			540,
-			58,
-			16
-		)
+		text(body, "Both players keep their pets. Confirm to swap DNA.", 10, 135, 540, 58, 16)
 		button(body, if offer.accepted then "Waiting for partner" else "Confirm exchange", 0, 205, 320, 49, function()
 			if not offer.accepted then
 				send("Confirm", key)
@@ -523,15 +529,7 @@ local function trade()
 	end
 	local label = if offer.sample then C.species[offer.sample][1] .. " DNA" else "Hatch an egg to collect DNA"
 	text(body, label, 0, 8, 560, 35, 23, "FFDA83")
-	text(
-		body,
-		"Each hatch replaces your free sample. Exchange it for +1 bond with another species you already own. Your pets stay safe. Unused samples expire when you leave.",
-		24,
-		51,
-		512,
-		94,
-		16
-	)
+	text(body, "Swap samples for +1 bond. You keep both pets. Samples expire when you leave.", 24, 51, 512, 94, 16)
 	if key then
 		text(body, "Looking for a compatible player in the sanctuary…", 5, 148, 550, 40, 16, "A8FFF3")
 		button(body, "Cancel search", 100, 201, 360, 50, function()
@@ -543,7 +541,54 @@ local function trade()
 		end)
 	end
 end
+local function menu()
+	for n, k in { "Market", "Map", "Training", "DNA Lab", "Trade", "Options" } do
+		local x, y = (n - 1) % 3 * 190, math.floor((n - 1) / 3) * 110
+		local tile = button(body, k, x, y, 180, 99, function()
+			open(k)
+		end, if k == "Training" then "A7EFBC" else "BAE8FF")
+		tile.TextYAlignment = Enum.TextYAlignment.Bottom
+		new("UIPadding", tile, { PaddingBottom = UDim.new(0, 12) })
+		W.icon(tile, ({ "Market", 6, 2, 5, 3, "Options" })[n], 66, 12, 48)
+	end
+	text(
+		body,
+		C.count(p) .. "/" .. #C.species .. " saved     •     +" .. C.income(p) .. " nectar / 10s",
+		0,
+		225,
+		560,
+		34,
+		16,
+		"FFF2BD"
+	)
+end
+local function training()
+	local entries = {
+		{ "Power", p.strength, 999, "Train", (2 + p.strength) .. " damage" },
+		{ "Punch speed", p.tempo, 20, "Tempo", string.format("%.1f hits/s", 1 / C.strikeDelay(p)) },
+		{ "Run speed", p.sprint, 20, "Sprint", string.format("%.1f studs/s", C.speed(p)) },
+	}
+	for n, row in entries do
+		local box = frame(body, 0, (n - 1) * 90, 560, 80, "1B374B")
+		text(box, row[1], 15, 7, 173, 29, 18, nil, true)
+		text(box, row[5], 15, 37, 173, 30, 15, "A8FAE2", true)
+		text(box, "Level " .. row[2] .. " / " .. row[3], 186, 9, 210, 26, 15)
+		local rail = frame(box, 194, 45, 190, 10, "113451", 5)
+		local meter = new(
+			"Frame",
+			rail,
+			{ Size = UDim2.fromScale(row[2] / row[3], 1), BackgroundColor3 = hex("8FF586"), BorderSizePixel = 0 }
+		)
+		W.curve(meter, 5)
+		button(box, "Find", 416, 17, 126, 46, function()
+			tracked = row[4]
+			close()
+		end)
+	end
+end
 local pages = {
+	Menu = menu,
+	Training = training,
 	Pets = function()
 		inventory.pets(
 			body,
@@ -579,12 +624,16 @@ render = function()
 	end
 	local focus = Gui.SelectedObject
 	if focus and focus:IsDescendantOf(body) then
-		Gui.SelectedObject = tabs[page] or tabs.Journal
+		Gui.SelectedObject = tabs[page] or tabs.Menu
 	end
 	clearPage()
-	title.Text = page .. "    /    " .. p.nectar .. " nectar    •    " .. C.count(p) .. "/" .. #C.species
+	title.Text = number(p.nectar) .. " N"
 	for name, b in tabs do
-		b.BackgroundColor3 = hex(if name == page then "8CF344" else "9FDDFF")
+		b.BackgroundColor3 = hex(
+			if name == (if tabs[page] then page elseif page == "Study" then "Journal" else "Menu")
+				then "A1F686"
+				else "91C9E9"
+		)
 	end
 	pages[page]()
 end
@@ -601,6 +650,10 @@ open = function(name)
 		Tween:Create(panel, TweenInfo.new(0.16), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 	end
 	page = name
+	if not panel.Visible then
+		previousPrompts = prompts.Enabled
+		prompts.Enabled = false
+	end
 	panel.Visible = true
 	hud.Visible = false
 	keys.Visible = false
@@ -609,37 +662,24 @@ open = function(name)
 	compass.Visible = false
 	render()
 	if Input.GamepadEnabled then
-		Gui.SelectedObject = tabs[page] or tabs.Journal
+		Gui.SelectedObject = tabs[page] or tabs.Menu
 	end
 end
 local function resize()
 	local w, h = canvas.AbsoluteSize.X, canvas.AbsoluteSize.Y
-	local scale = math.clamp(math.min((w - 34) / 565, (h - 16) / 296), 0.45, 1)
-	local compact = h < 510 and w >= 545
-	keys.Position = px(12, 21 + 74 * scale)
-	local keyWidth = if compact then 101 else 121
-	keysScale.Scale = if compact then math.clamp((w - 207) / 535, 0.60, 0.94) else math.clamp((h - 148) / 384, 0.68, 1)
-	journalButton.Size = px(keyWidth, 43)
-	for i, key in openKeys do
-		key.Size = px(keyWidth, 43)
-		key.Position = if compact then px(i * (keyWidth + 6), 0) else px(0, 52 * i)
-	end
+	local scale = math.clamp((w - 34) / 346, 0.65, 1)
+	keys.Position = px(12, 10 + 49 * scale)
+	keysScale.Scale = scale
 	hudScale.Scale = scale
 	eventScale.Scale = scale
-	compassScale.Scale = if compact
-		then 0.8
-		else math.min(math.max(scale, 0.8), math.max(0.55, (w - 41 - 121 * keysScale.Scale) / 212))
-	panelScale.Scale = math.clamp(math.min((w - 18) / 592, (h - 12) / 396), 0.36, 1.25)
-	toastScale.Scale = math.min(1, (w - 12) / 374)
-	compass.Position = if compact
-		then UDim2.new(1, -99, 0, 22 + 74 * scale)
-		else UDim2.new(
-			0,
-			math.max(w / 2, 24 + 121 * keysScale.Scale + 106 * compassScale.Scale),
-			0,
-			19 + 78 * scale
-		)
-	dash.Size = px(if w < 460 then 110 else 142, if w < 460 then 44 else 52)
+	compassScale.Scale = if w < 600 then 0.78 else 1
+	panelScale.Scale = math.clamp(math.min((w - 22) / 592, (h - 32) / 344), 0.32, 1)
+	toastScale.Scale = math.clamp((w - 24) / 310, 0.65, 1)
+	compass.Position = if w < 405
+		then UDim2.new(0.5, 0, 0, 18 + 89 * scale)
+		elseif w < 630 then UDim2.new(1, -89, 0, 12 + 49 * scale)
+		else UDim2.new(0.5, 0, 0, 13)
+	dash.Size = px(100, 41)
 end
 canvas:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
@@ -667,51 +707,80 @@ RunService.PreSimulation:Connect(function()
 		return
 	end
 	local pose = if u <= 1 then 0.5 - 0.5 * math.cos(math.pi * u) else 0.5 + 0.5 * math.cos(math.pi * (u - 1) / 1.25)
-	for _, joint in gesture.joints do
+	for i, joint in gesture.joints do
 		local original = joint.Transform
 		offsets[joint] = original
 		-- C0 puts R6 and R15 shoulders in different local spaces.
 		local axes = joint.C0.Rotation
 		local a = if gesture.training then 1.94 * pose else 1.38 * pose - 0.34 * math.sin(math.min(1, u) * math.pi)
+		if gesture.running then
+			a = math.sin(age * 15) * 0.98 * (if i == 1 then 1 else -1)
+		end
 		local aim = axes:Inverse() * CFrame.Angles(a, 0, -0.08 * pose) * axes
 		joint.Transform = original:Lerp(aim, math.min(1, pose * 2.7))
 	end
 end)
-local function windup(part, training)
+local leftPunch = false
+local function startGesture(kind, duration, repeatStrike)
+	if not p or lap or carrying > 0 or panel.Visible or not player.Character then
+		return
+	end
+	local now = workspace:GetServerTimeNow()
+	if repeatStrike and gesture and gesture.first and now - gesture.at < gesture.impact + 0.14 then
+		gesture.first = false
+		return
+	end
+	local punch = kind == "Punch" or kind == "Tempo"
+	if punch then
+		audio.play("Punch", nil, 0.75)
+	end
+	if p.reduced then
+		return
+	end
+	local character = player.Character
+	local joints = {}
+	local function add(name)
+		local joint = character:FindFirstChild(name .. "Shoulder", true)
+			or character:FindFirstChild(name .. " Shoulder", true)
+		if joint and joint:IsA("Motor6D") then
+			table.insert(joints, joint)
+		end
+	end
+	if punch then
+		add(if leftPunch then "Left" else "Right")
+		leftPunch = not leftPunch
+	else
+		add("Right")
+		add("Left")
+	end
+	gesture = {
+		at = now - (if repeatStrike then duration * 0.78 else 0),
+		impact = math.max(0.08, duration),
+		first = kind == "Punch" and not repeatStrike,
+		training = kind == "Train",
+		running = kind == "Sprint",
+		joints = joints,
+		character = character,
+	}
+end
+local function windup(part, kind)
 	local prompt = part:WaitForChild("Interact")
 	prompt.PromptButtonHoldBegan:Connect(function(who)
-		if who ~= player or not p or lap or carrying > 0 or panel.Visible or not player.Character then
-			return
+		if who == player then
+			startGesture(kind, prompt.HoldDuration, false)
 		end
-		if not training then
-			audio.play("Punch", nil, 0.75)
-		end
-		if p.reduced then
-			return
-		end
-		local character = player.Character
-		local joints = {}
-		for _, name in { "RightShoulder", "Right Shoulder", "LeftShoulder", "Left Shoulder" } do
-			if not training and name:sub(1, 4) == "Left" then
-				break
-			end
-			local joint = character:FindFirstChild(name, true)
-			if joint and joint:IsA("Motor6D") then
-				table.insert(joints, joint)
-			end
-		end
-		gesture = {
-			at = workspace:GetServerTimeNow(),
-			impact = math.max(0.08, prompt.HoldDuration),
-			training = training,
-			joints = joints,
-			character = character,
-		}
 	end)
 end
-windup(nodes.Train, true)
+player:GetAttributeChangedSignal("StrikeAt"):Connect(function()
+	if p then
+		startGesture("Punch", C.strikeDelay(p) * 0.44, true)
+	end
+end)
+for _, key in { "Train", "Tempo", "Sprint" } do
+	windup(nodes[key], key)
+end
 for i = 1, 7 do
-	windup(nodes["Door" .. i], false)
+	windup(nodes["Door" .. i], "Punch")
 end
 local function toggle()
 	if panel.Visible then
@@ -749,7 +818,7 @@ nodes:WaitForChild("Guide"):WaitForChild("Interact").Triggered:Connect(function(
 	if p and carrying == 0 and not lap then
 		tracked = 2
 		close()
-		announce("Follow the compass to nest 2 • left of gate 01")
+		announce("Find nest 2")
 	end
 end)
 update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progress, exchangeState, race, combo)
@@ -758,16 +827,14 @@ update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progre
 	local finished = lap and not race
 	lap = race
 	cancel.Visible = lap ~= nil
-	journalButton.Visible = not lap and id == 0
+	menuButton.Visible = not lap and id == 0
+	petsButton.Visible = menuButton.Visible
 	W.reduced = data.reduced
-	for _, b in openKeys do
-		b.Visible = journalButton.Visible
-	end
 	if old then
 		if id ~= 0 and carrying == 0 then
 			audio.play("Rescue")
 		end
-		if data.strength ~= old.strength then
+		if data.strength ~= old.strength or data.sprint ~= old.sprint or data.tempo ~= old.tempo then
 			audio.play("Train")
 		end
 		if data.nectar < old.nectar then
@@ -805,8 +872,8 @@ update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progre
 	end
 	seals = progress or seals
 	p, carrying, charge, plot = data, id, cd, slot
-	wallet.Text = p.nectar .. "   +" .. C.income(p) .. "/10s"
-	muscle.Text = (p.strength or 1) .. " STR" .. (if (combo or 0) > 1 then "  x" .. combo else "")
+	wallet.Text = number(p.nectar)
+	muscle.Text = tostring(p.strength)
 	quest.Text = if id > 0 then "RUN!  " .. C.species[id][1] .. "  →  Sanctuary" else C.quest(p)
 	quest.TextColor3 = hex(if id > 0 then "FFBCAA" else "E4FEF3")
 	if (id > 0 or lap) and panel.Visible then
@@ -820,7 +887,7 @@ update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progre
 		announce(msg, discovery)
 	end
 	if panel.Visible and old and not msg and old.nectar ~= p.nectar then
-		title.Text = page .. "    /    " .. p.nectar .. " nectar    •    " .. C.count(p) .. "/" .. #C.species
+		title.Text = number(p.nectar) .. " N"
 	else
 		render()
 	end
@@ -852,21 +919,16 @@ RunService.Heartbeat:Connect(function(dt)
 			then "784CCC"
 			elseif left <= C.round.critical then "FD3449"
 			elseif left <= C.round.warn then "E87827"
-			else "1266C5"
+			else "173954"
 	)
-	menuTime.Text = timer.Text
+	menuTime.Text = string.format("%d:%02d", math.floor(countdown / 60), countdown % 60)
 	menuClock.BackgroundColor3 = event.BackgroundColor3
 	timeBar.Size =
-		px(188 * math.clamp(if left <= 0 then -left / (C.round.fall + C.round.rise) else left / C.round.open, 0, 1), 5)
+		px(126 * math.clamp(if left <= 0 then -left / (C.round.fall + C.round.rise) else left / C.round.open, 0, 1), 4)
 	timeBar.BackgroundColor3 = hex(if left <= 0 then "76F5FF" elseif left <= C.round.warn then "FFE878" else "9AFF72")
 	local variant = C.events[nodes:GetAttribute("Weather") or 1]
 	local total = nodes:GetAttribute("Contributions") or 0
 	local pollen = if total >= C.goal then "Titan calmed" else "Titan " .. total .. "/" .. C.goal
-	goal.Text = if left <= 0
-		then "Shelter active"
-		elseif left <= C.round.warn then "EVACUATE NOW"
-		elseif active and math.floor(t / 5) % 2 == 0 then pollen .. " • " .. seconds .. "s"
-		else variant .. "  •  " .. (round + 1)
 	local board = nodes.Board.Sign
 	local opened = nodes:GetAttribute("Depth") or 0
 	local special = {}
@@ -904,6 +966,7 @@ RunService.Heartbeat:Connect(function(dt)
 		elseif Input.GamepadEnabled then "Dash   R2"
 		else "Dash   Shift"
 	dash.BackgroundColor3 = hex(if t < charge then "93B3BD" else "FFDD7A")
+	dash.Visible = not panel.Visible and (Input.TouchEnabled or carrying > 0 or lap ~= nil or t < charge)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not root or not workspace.CurrentCamera then
 		return
@@ -956,8 +1019,8 @@ RunService.Heartbeat:Connect(function(dt)
 			local elapsedRace = t - lap.start
 			wallet.Text = if elapsedRace < 0
 				then "Start in " .. math.ceil(-elapsedRace)
-				else string.format("%.1fs  /  %ds", elapsedRace, C.lapLimit)
-			muscle.Text = (step - 1) .. " / 3 lights"
+				else string.format("%.1fs", elapsedRace)
+			muscle.Text = (step - 1) .. "/3"
 			quest.Text = if elapsedRace < 0
 				then "Wait by the fox until GO"
 				elseif step == 4 then "All lights!  Return to the den"
@@ -982,10 +1045,16 @@ RunService.Heartbeat:Connect(function(dt)
 		for _, g in nodes:GetChildren() do
 			if g.Name == "Warden" and g:GetAttribute("Target") == player.UserId then
 				local distance = math.floor((g.Position - pos).Magnitude)
-				quest.Text = C.realms[realm].guardian .. " • " .. distance .. " st • " .. name
+				quest.Text = "Fire  " .. distance .. " st"
 				quest.TextColor3 = hex(if distance < 12 then "FF9985" else "FFF2C1")
 				break
 			end
+		end
+	elseif tracked == "Sprint" or tracked == "Train" or tracked == "Tempo" then
+		target = nodes[tracked].Position
+		name = if tracked == "Sprint" then "Run speed" elseif tracked == "Tempo" then "Punch speed" else "Power"
+		if (target - pos).Magnitude < 7 then
+			tracked = nil
 		end
 	elseif tracked == "Transit" then
 		target = nodes.Transit.Position
@@ -1033,12 +1102,13 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 		end
 	end
+	quest.Visible = lap ~= nil or carrying > 0
 	local final = target
 	target, name = Route.waypoint(pos, destination, target, name, carrying > 0, depth)
 	if left > 0 and depth < destination and carrying == 0 then
 		quest.Text = if closeGate
 			then "Strike together • " .. (2 + p.strength) .. " damage per hit"
-			elseif depth == 0 then "Train at the weights • break gate 01"
+			elseif depth == 0 then "Train left • hit the gate"
 			else "Break gate " .. (depth + 1) .. " • " .. C.realms[depth + 1].name
 	end
 	if target ~= final then
@@ -1051,5 +1121,8 @@ RunService.Heartbeat:Connect(function(dt)
 		then name .. "  •  Ready in " .. waiting .. "s"
 		else name .. "   •   " .. (remaining or math.ceil(delta.Magnitude)) .. " st"
 	compass.Visible = not panel.Visible
-		and (carrying > 0 or waiting ~= nil or delta.Magnitude > (if lap or tracked == "Den" then 4 else 7))
+		and left > 0
+		and not closeGate
+		and (tracked ~= nil or carrying > 0 or waiting ~= nil or lap ~= nil or depth > 0 or activeLight ~= nil)
+		and (carrying > 0 or waiting ~= nil or delta.Magnitude > (if lap or tracked == "Den" then 4 else 9))
 end)

@@ -127,7 +127,7 @@ def render(title,target,offset,scale):
     bpy.ops.render.render(write_still=True)
     if title=='Pond':bpy.data.objects.remove(key,do_unlink=True)
 render("Facility",(0,389,14),(740,-325,650),965)
-render("Deck",(0,36,6),(44,-182,139),235)
+render("Deck",(0,7,7),(48,-187,193),284)
 render("Forest",(0,145,3),(4,-28,130),167)
 cam.data.type="PERSP"
 cam.data.lens=25

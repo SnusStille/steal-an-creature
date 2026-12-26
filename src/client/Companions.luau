@@ -33,7 +33,7 @@ local function controller(species, assetName, homes)
 		a.part:Destroy()
 		actors[key] = nil
 	end
-	local function pose(key, scale, root, clip, seconds, tag, aura, variant)
+	local function pose(key, scale, root, clip, seconds, tag, aura, variant, speed)
 		local actor = actors[key]
 		if actor and actor.scale ~= scale then
 			stop(key)
@@ -73,6 +73,15 @@ local function controller(species, assetName, homes)
 			end
 		end
 		local now = clock()
+		if speed and (clip == "Walk" or clip == "Follow" or clip == "Run" or clip == "Fleet") then
+			local pace = if clip == "Walk" then 6 elseif clip == "Follow" then 12 elseif clip == "Fleet" then 32 else 19
+			actor.gaitTime = (actor.gaitTime or 0)
+				+ math.clamp(now - (actor.lastBeat or now), 0, 0.12) * math.clamp(speed / pace, 0.72, 1.42)
+			seconds = actor.gaitTime
+		else
+			actor.gaitTime = 0
+		end
+		actor.lastBeat = now
 		if actor.clip ~= clip then
 			actor.clip = clip
 			actor.started = now
@@ -217,7 +226,7 @@ local function controller(species, assetName, homes)
 					then "Hatch"
 					elseif evolve then "Evolve"
 					elseif plr == player and t - shieldAt < 1.38 then "Shell"
-					elseif speed > 24 and species == 2 then "Fleet"
+					elseif speed > 29 and species == 2 then "Fleet"
 					elseif speed > 15 then "Run"
 					elseif speed > 9 then "Follow"
 					elseif speed > 1 then "Walk"
@@ -240,7 +249,8 @@ local function controller(species, assetName, homes)
 					nil,
 					tag,
 					style >= 1000,
-					if matches(style) then plr:GetAttribute("Variant") else nil
+					if matches(style) then plr:GetAttribute("Variant") else nil,
+					speed
 				)
 				actors[plr].still = still
 			end

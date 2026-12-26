@@ -2,7 +2,7 @@
 
 ## What the player sees
 
-The sanctuary faces a single illuminated gate. A mint path, amber chevrons and the large ARK 07 lettering establish the direction of travel. Players can work together to break the lock, sprint to a nest, distract a guardian or return through EVAC. Each successful rescue adds the named species or a bond. Other players keep their collections. [The previous map](../backups/Firefly-2.2.rbxl) is preserved for comparison.
+The sanctuary faces a single illuminated gate. A mint path, amber chevrons and the Save an Egg marquee establish the direction of travel. Players can work together to break the lock, sprint to a nest, slow the flames or return through EVAC. Each successful rescue adds the named species or a bond. Other players keep their collections. [The previous map](../backups/Firefly-2.2.rbxl) is preserved for comparison.
 
 | Lab | Landmark | Gate HP | Collection |
 | --- | --- | ---: | --- |
@@ -37,7 +37,7 @@ The client sends a command and an optional argument through Action. Only the own
 
 ## Progression and storage
 
-- A new species gives 15 nectar. A duplicate gives six and a bond. Depth and streak add bonuses. The guardian accelerates during a 35-second chase. A teammate can distract it once. Shell adds a grace period. A successful EVAC requires the matching lab.
+- A new species gives 15 nectar. A duplicate gives six and a bond. Depth and streak add bonuses. The advancing fire accelerates during a 35-second chase. A teammate can slow it once. Shell adds a grace period. A successful EVAC requires the matching lab.
 - Every ten seconds the collection yields income scaled by stage, later lab value, mutation and Habitat. Bloom adds a flat bonus. Displayed creatures also fill a separate bank. The plot previews the equipped pet when the first slot is empty. Use **Place** to earn display income.
 - Evolution costs 25 and 80 nectar before discounts. Two moon dust reduce a purchase by ten. Ascension normally requires a second bond. Bond three unlocks a rose aura. A lock blocks evolution and variant replacement. One record per species stores its highest variant index and largest size. There is no selling or deletion.
 - Filling a department earns a plot crest. Crests derive from the journal, so older saves inherit them. Finding three lights with Bushfox equipped unlocks the Firefly Dash course and a faster dash cooldown. Only the best lap time persists.

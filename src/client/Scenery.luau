@@ -40,28 +40,153 @@ for _, home in { "Guide", "Burrow", "FrogPool" } do
 		decorate(pad, if home == "FrogPool" then 12 else 22, 2.54, 64)
 	end
 end
-local function guardian(p)
-	if p.Name ~= "Warden" then
+-- Follow the server's moving heat front. Keep a solid silhouette for low graphics
+-- settings and reduced motion, even when Roblox culls the fire particles.
+local fronts = {}
+local function heatFront(marker)
+	if marker.Name ~= "Warden" then
 		return
 	end
-	task.spawn(function()
-		for _ = 1, 20 do
-			if p:GetAttribute("Realm") and p:GetAttribute("Target") then
-				break
-			end
-			task.wait(0.1)
-		end
-		if not p.Parent or not p:GetAttribute("Realm") then
-			return
-		end
-		local tag = billboard(p, 9, 0, 120)
-		tag.AlwaysOnTop = p:GetAttribute("Target") == player.UserId
-		draw(tag, 30 + (p:GetAttribute("Realm") - 1) % 3, 1, false)
-	end)
+	local flame = Instance.new("Fire")
+	flame.Color = Color3.fromHex("FFAC3C")
+	flame.SecondaryColor = Color3.fromHex("FF3821")
+	flame.Size, flame.Heat = 8, 6
+	flame.Parent = marker
+	local glow = Instance.new("PointLight")
+	glow.Range, glow.Brightness = 15, 2
+	glow.Color = Color3.fromHex("FF6731")
+	glow.Parent = marker
+	local tips = {}
+	for i = 1, 5 do
+		local tip = Instance.new("Part")
+		tip.Name = "Flare"
+		tip.Anchored = true
+		tip.CanCollide, tip.CanTouch, tip.CanQuery, tip.CastShadow = false, false, false, false
+		tip.Material = Enum.Material.Neon
+		tip.Color = Color3.fromHex(if i == 1 then "FFCB55" elseif i % 2 == 0 then "FF4324" else "FF852B")
+		tip.Size = if i == 1 then Vector3.new(2.4, 4.1, 2.4) else Vector3.new(1.33, 3 + i * 0.37, 1.33)
+		tip.Parent = marker
+		tips[i] = tip
+	end
+	fronts[marker] = { near = true, tips = tips, glow = glow, flame = flame }
 end
-nodes.ChildAdded:Connect(guardian)
-for _, p in nodes:GetChildren() do
-	guardian(p)
+nodes.ChildAdded:Connect(heatFront)
+for _, part in nodes:GetChildren() do
+	heatFront(part)
+end
+
+-- Local cosmetics are weightless and don't affect the authoritative runner.
+local function carryEgg(root, id)
+	local pack = Instance.new("Model")
+	pack.Name = "Carry"
+	local palette = C.species[id]
+	local function add(name, shape, material, size, frame, paint)
+		local part = Instance.new("Part")
+		part.Name, part.Shape, part.Material = name, shape, material
+		part.Massless = true
+		part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+		part.Color = Color3.fromHex(paint)
+		part.Size = size
+		part.CFrame = root.CFrame * CFrame.new(0, 0.27, 1.13) * frame
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = root, part
+		weld.Parent = part
+		part.Parent = pack
+	end
+	local ball, metal = Enum.PartType.Ball, Enum.Material.Metal
+	add("Shell", ball, Enum.Material.SmoothPlastic, Vector3.new(1.49, 2.05, 1.49), CFrame.identity, palette[4])
+	for i = -1, 1 do
+		local yaw = CFrame.Angles(0, i * 0.87, 0)
+		add(
+			"Spot",
+			ball,
+			Enum.Material.SmoothPlastic,
+			Vector3.new(0.34, 0.41, 0.13),
+			yaw
+				* CFrame.new(0, if i == 0 then 0.51 else 0.28, if i == 0 then 0.62 else 0.69)
+				* CFrame.Angles(-0.29, 0, 0),
+			palette[5]
+		)
+	end
+	for i = 1, 3 do
+		add(
+			"Cradle",
+			Enum.PartType.Cylinder,
+			if i == 2 then Enum.Material.Neon else metal,
+			Vector3.new(if i == 2 then 0.09 else 0.25, 1.54, 1.54),
+			CFrame.new(0, -0.17 * i, 0) * CFrame.Angles(0, 0, math.pi * 0.5),
+			if i == 2 then "95F9FA" else "263C56"
+		)
+	end
+	for _, size in { Vector3.new(0.18, 0.59, 0.09), Vector3.new(0.59, 0.18, 0.09) } do
+		add("Medic", Enum.PartType.Block, Enum.Material.SmoothPlastic, size, CFrame.new(0, -0.34, 0.795), "FFF3D1")
+	end
+	pack.Parent = root
+end
+
+local stations = {}
+for _, key in { "Train", "Tempo", "Sprint" } do
+	local base = nodes:WaitForChild(key)
+	local pieces = {}
+	for _, piece in base:GetChildren() do
+		if piece:GetAttribute("Equipment") == key then
+			pieces[piece] = piece.CFrame
+		end
+	end
+	stations[key] = { base = base, pieces = pieces }
+end
+
+local function animateGym(t, reduced)
+	for key, station in stations do
+		local start = station.base:GetAttribute("Exercise")
+		local age = if start then t - start else 10
+		local moving = not reduced and age >= 0 and age < 1
+		if not moving and not station.moving then
+			continue
+		end
+		station.moving = moving
+		local delta = CFrame.identity
+		if moving then
+			if key == "Train" then
+				delta = CFrame.new(0, 1.66 * math.sin(math.pi * age) ^ 2, 0)
+			elseif key == "Tempo" then
+				local pivot = CFrame.new(station.base.Position + Vector3.new(-2, 6.6, 0))
+				delta = pivot * CFrame.Angles(0, 0, -0.58 * math.sin(age * 12) * math.exp(-3.3 * age)) * pivot:Inverse()
+			else
+				delta = CFrame.new((age * 6 + 0.5) % 1 - 0.5, 0, 0)
+			end
+		end
+		for piece, rest in station.pieces do
+			piece.CFrame = delta * rest
+		end
+	end
+end
+
+local function animateFire(t, pos, reduced)
+	for marker, front in fronts do
+		if not marker.Parent then
+			fronts[marker] = nil
+			continue
+		end
+		local near = (marker.Position - pos).Magnitude < 130
+		front.flame.Enabled = near and not reduced
+		front.glow.Enabled = near
+		if not near and not front.near then
+			continue
+		end
+		front.near = near
+		local phase = if reduced then 0 else t * 3
+		front.glow.Brightness = 2 + 0.35 * math.sin(phase * 3)
+		for i, tip in front.tips do
+			tip.Transparency = if near then 0.04 else 1
+			local angle = i * math.pi * 0.5 + phase * 0.5
+			local radius = if i == 1 then 0 else 1.65
+			tip.CFrame = CFrame.new(marker.Position)
+				* CFrame.Angles(0, angle, 0)
+				* CFrame.new(radius, -1 + 0.37 * math.sin(phase * 2 + i), 0)
+				* CFrame.Angles(0.23, 0, if i == 1 then 0 else -0.34)
+		end
+	end
 end
 local followers = {}
 local function connect(plr)
@@ -80,9 +205,7 @@ local function connect(plr)
 		end
 		local id = plr:GetAttribute("Egg") or 0
 		if id > 0 then
-			local carry = billboard(root, 2.2, 4.6, 80)
-			carry.Name = "Carry"
-			draw(carry, id, 1, false)
+			carryEgg(root, id)
 		end
 	end
 	plr.CharacterAdded:Connect(attach)
@@ -338,6 +461,8 @@ local function stasis(t, pos, reduced)
 end
 local last = 0
 return function(t, pos, reduced, activeLight, done, race)
+	animateGym(t, reduced)
+	animateFire(t, pos, reduced)
 	illuminate(t, pos, reduced, activeLight, done, race)
 	stasis(t, pos, reduced)
 	for plr, tag in followers do

@@ -9,16 +9,16 @@ The fourth supplied concept guided the wide stance, mint toes, ringed eyes and l
 | File | Contents |
 | --- | --- |
 | [SporelingFrog.blend](SporelingFrog.blend) | Editable source with the Dew armature, 25 joints, 10 actions, packed maps, lights and review camera |
-| [SporelingFrog.glb](SporelingFrog.glb) | 17,516 triangles, UV material, skin and all ten actions |
+| [SporelingFrog.glb](SporelingFrog.glb) | 18,836 triangles, UV material, skin and all ten actions |
 | [SporelingFrog.fbx](SporelingFrog.fbx) | Full bind mesh and rig |
-| [SporelingFrog_Roblox.fbx](SporelingFrog_Roblox.fbx) | Reduced skin, 8,128 triangles on reimport to Blender |
+| [SporelingFrog_Roblox.fbx](SporelingFrog_Roblox.fbx) | Reduced skin, 9,234 triangles on reimport to Blender |
 | [BaseColor](SporelingFrog_BaseColor.png) and [Roughness](SporelingFrog_Roughness.png) | Baked 2,048 × 2,048 color and roughness maps |
 | [Clips](clips) | Ten separate skeleton-only FBX animations |
-| [Sporeling.bfx](Sporeling.bfx) | Compact game asset with 4,672 vertices, 8,140 surviving triangles, vertex colors, up to two bone influences and 15 motion samples per second |
+| [Sporeling.bfx](Sporeling.bfx) | Compact game asset with 5,276 vertices, 9,240 surviving triangles, vertex colors, up to two bone influences and 15 motion samples per second |
 
 ## In the place
 
-Use **Play → Journal → Sporeling Frog → Open 3D study**. Turn the model and cycle through the clips. Enable **Allow Mesh / Image APIs** if eligible. The illustrated portrait covers unsupported clients or memory limits. The client creates the live skin at runtime. Find the frog next to the first nest and equip it to try Shell against a guardian. It can also sit on a plot.
+Use **Play → Menu → Journal → Sporeling Frog → Open 3D study**. Turn the model and cycle through the clips. Enable **Allow Mesh / Image APIs** if eligible. The illustrated portrait covers unsupported clients or memory limits. The client creates the live skin at runtime. Find the frog next to the first nest and equip it to try Shell against a guardian. It can also sit on a plot.
 
 ## Manual import for a separate Studio review
 

@@ -485,10 +485,10 @@ action.OnServerEvent:Connect(function(plr, cmd, id)
 			for other, runner in online do
 				if runner.run and X.assist(s, runner, t) then
 					helped = true
-					tell(other, runner, "Teammate distracted the guardian!")
+					tell(other, runner, "Teammate slowed the fire!")
 				end
 			end
-			tell(plr, s, if helped then "Guardian distracted • keep running!" else nil)
+			tell(plr, s, if helped then "Fire slowed • keep running!" else nil)
 		end
 		return
 	end
@@ -656,7 +656,11 @@ local function tickPlayer(plr, s, t, dt)
 		then
 			s.hold = nil
 		elseif t >= s.impact then
-			if not hit(s, root, hold.gate, t, false) then
+			-- Carry forward at most one tick of scheduling drift, never a backlog.
+			local drift = math.clamp(t - s.impact, 0, 0.095)
+			if hit(s, root, hold.gate, t, false) then
+				s.impact -= drift
+			else
 				s.hold = nil
 			end
 		end

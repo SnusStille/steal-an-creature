@@ -159,4 +159,14 @@ for s in (-1,1):
         speck("Dew",q,(.056,.059,.049),"Head","CBED76",6)
     lock("Brow",[(s*.282,-1.46,2.117),(s*.514,-1.456,2.697),(s*1.221,-1.335,2.322)],.106,.102,"Head",["477421","81B638","5F8F2B"],Y,7)
 fungi(.0,1.269,1.527,.403,-.2,1.284,"Pelvis")
+# Uneven water-lily crown and a spray of little yellow stars on one haunch.
+for s in (-1,1):
+    leaf([(s*.8,.7,1.58),(s*1.41,.84,1.67),(s*1.69,1.05,1.32)],.18,'Rear'+side(s),0,Y)
+    leaf([(s*.91,.72,1.52),(s*1.55,.65,1.79),(s*1.728,.42,1.28)],.163,'Rear'+side(s),1,Y)
+    starflower((s*1.49,.769,1.497),(s*.53,0,.79),.175,'Rear'+side(s))
+# Brilliant dew and interrupted rings pick up the bioluminescent gills.
+for i in range(11):
+    a=tau*i/11
+    r=.045+.014*cos(3*a)
+    speck("Pearl",(.871*cos(a)-.024,.871*sin(a)-.451,3.406-.14*sin(a)),(r,r,r*.75),'Crown','99FFDB',6)
 exec((LIB/'finish.py').read_text())

@@ -99,8 +99,10 @@ def motion(clip,u):
         flap=14*sin(p);blink=pulse(u,.474,.092)
         crouch=.146*half(u)
     else:
-        tilt=6*pulse(u,.35,.259)-2*sin(p)
-        yaw=8*sin(p);nod=-4*sin(2*p)
+        tilt=8*pulse(u,.35,.259)-2*sin(p)
+        nod=3*pulse(u,.55,.09)+2*pulse(u,.66,.067)
+        wag=6*sin(2*p-.4)
+        yaw=10*sin(p)+2.6*sin(2*p);nod-=4*sin(2*p)
     mov={}
     def setpose(name,angles=(0,0,0),offset=(0,0,0)):
         e=Euler(tuple(radians(a) for a in angles),'XYZ')
@@ -111,10 +113,10 @@ def motion(clip,u):
     setpose('Head',(nod,tilt,yaw),(0,-.1 if nap else 0,-.11 if nap else 0))
     setpose('Brush1',(curl+2*sin(p),0,3*sin(p)+wag*.4))
     setpose('Brush2',(2.1*sin(p-.5),3*sin(p),2.6*sin(p-.38)+wag*.24))
-    setpose('Brush3',(1.5*sin(p-.85),3*sin(p-.4),2*sin(p-.7)))
+    setpose('Brush3',(1.5*sin(p-.85),3*sin(p-.4),2*sin(p-.7)+.22*wag+1.6*sin(2*p-1.08)))
     for sign in (-1,1):
         lr=side(sign)
-        twitch=13*pulse(u,.22 if sign>0 else .58,.082) if clip in ('Idle','Sleep') else 0
+        twitch=13*pulse(u,.22 if sign>0 else .58,.082) if clip in ('Idle','Sleep') else 2.45*sin(2*p-sign*.35) if gait else 0
         setpose('Ear'+lr,(-.69*flap-twitch,sign*(.58*flap+twitch),sign*flap*.25))
         setpose('Eye'+lr,offset=(-sign*.13*blink,.293*blink,.016*blink))
         setpose('Lid'+lr,offset=(sign*.093*blink,-.198*blink,.016*blink))

@@ -86,3 +86,16 @@ def speck(tag,c,r,b,color,n=8):
 def stroke(tag,points,w,b,clr,axis=Y):
     curve=[(*p,w*r,w*r) for p,r in zip(points,[.18]+[1]*(len(points)-2)+[.18])]
     sweep(tag,curve,5,[clr,clr],b,axis,finish='ink',smooth=True)
+
+# The little woodland stars share the warm yellow of the rescue station.
+# The shallow cups face out from the coat, each petal follows a separate arc.
+def starflower(center,normal,radius,bone):
+    c=V(center); n=V(normal).normalized()
+    x=n.cross(Z if abs(n.z)<.87 else X).normalized()
+    y=n.cross(x)
+    for i in range(5):
+        a=i*tau/5+.45
+        u=x*cos(a)+y*sin(a)
+        lock("Petal",[c-n*.022,c+u*(radius*.63)+n*(radius*.38),c+u*radius+n*(radius*.14)],
+          radius*.36,radius*.095,bone,["FF9020","FFF294","FFFFEB"],u.cross(n),5)
+    speck('Pollen',c+n*radius*.14,(radius*.316,)*3,bone,'FFBB27',7)

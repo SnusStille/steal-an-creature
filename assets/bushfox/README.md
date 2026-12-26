@@ -10,8 +10,8 @@ Denna figur bygger på den sjätte referensbilden i projektbriefen. Den bärande
 | --- | --- |
 | [MossyBushfox.blend](MossyBushfox.blend) | Redigerbar Blender 4.3-scen med 25 ben, tio Actions, UV-karta, packade bilder, belysning och kamera. |
 | [MossyBushfox.glb](MossyBushfox.glb) | Full modell, material, skelett och alla tio animationer i en fil. |
-| [MossyBushfox.fbx](MossyBushfox.fbx) | Full modell med bindpose och skelett, 14 698 trianglar. |
-| [MossyBushfox_Roblox.fbx](MossyBushfox_Roblox.fbx) | Lättare skinnad version för manuell 3D-import. Cirka 7 600 trianglar. |
+| [MossyBushfox.fbx](MossyBushfox.fbx) | Full modell med bindpose och skelett, 17 062 trianglar. |
+| [MossyBushfox_Roblox.fbx](MossyBushfox_Roblox.fbx) | Lättare skinnad version för manuell 3D-import. Cirka 9 297 trianglar. |
 | [BaseColor](MossyBushfox_BaseColor.png) och [Roughness](MossyBushfox_Roughness.png) | UV-bakade färg- och grovlekskartor, 2 048 × 2 048. Använd sRGB för färg och Non-Color för grovlek. Inga metalliska material. |
 | [clips](clips) | Separata FBX-rörelser för samma rigg, utan dubbletter av själva meshen. |
 | [Bushfox.bfx](Bushfox.bfx) | Projektets kompakta speldata. Byggverktyget lägger in hela filen i platsen. |
@@ -39,7 +39,7 @@ Den medföljande platsen behöver inga publicerade modell-ID:n. För egen gransk
 
 - Kroppsytor, ansiktsplan, överlappande pälstussar, öron, ögonskikt och bladrader har egna kontrollprofiler i art/bushfox/model.py. Ett ytavståndstest placerar mossan på kroppen. Detta är en procedurbyggd figur med redigerbar mesh.
 - bake.py lägger ut UV-remsor och bakar gradienter, bladnerver, mossstruktur och glans. rig.py beräknar vikter, andning, ögonlock, öron, svans och tvåledade benrörelser. Blender arbetar vid 30 bilder/s med nycklar varannan bild.
-- export.py reducerar geometri med extra vikt på ögon och nos. BFX2 använder kvantiserade positioner, färg per hörn, upp till två ben per hörn och lokala rörelsedata för 25 ben. Spelet använder 4 477 hörn och 7 580 trianglar efter borttagning av bortfallna trianglar. En delad EditableMesh kopplas till lokala MeshParts med egna ben. Kollisionsformen är en låda och figurerna är icke-kolliderande. Avståndsgränser styr när en figur visas.
+- export.py reducerar geometri med extra vikt på ögon och nos. BFX2 använder kvantiserade positioner, färg per hörn, upp till två ben per hörn och lokala rörelsedata för 25 ben. Spelet använder 5 404 hörn och 9 232 trianglar efter borttagning av bortfallna trianglar. En delad EditableMesh kopplas till lokala MeshParts med egna ben. Kollisionsformen är en låda och figurerna är icke-kolliderande. Avståndsgränser styr när en figur visas.
 - Den inbyggda färgversionen har enklare skuggning än Blender-materialet. Utveckling påverkar storlek, rörelse och förmåga. Detta är en modell med flera stadier, inte tre separata anatomiska modeller.
 - Aktuella API-villkor finns i [Roblox dokumentation för EditableMesh](https://create.roblox.com/docs/reference/engine/classes/EditableMesh). Verifiera särskilt dynamisk skinning, skalning av Bone och återgivning i ViewportFrame i målversionen av Studio.
 

@@ -57,8 +57,8 @@ function class:GetPropertyChangedSignal(key)
 	self.signals[key] = self.signals[key] or signal()
 	return self.signals[key]
 end
-function class:GetAttributeChangedSignal()
-	return signal()
+function class:GetAttributeChangedSignal(key)
+	return self:GetPropertyChangedSignal("attr_" .. key)
 end
 function class:ClearAllChildren()
 	self.children = {}
@@ -98,6 +98,15 @@ for _, o in d.Workspace.Bloomwake.Nodes:GetChildren() do
 			child.Sign["Lab" .. k] = {}
 		end
 	end
+	for _, item in o:GetChildren() do
+		if item:GetAttribute("Equipment") then
+			local v = object("Part")
+			v.CFrame = item.CFrame
+			v.start = v.CFrame
+			v.attrs.Equipment = item:GetAttribute("Equipment")
+			v.Parent = child
+		end
+	end
 	child.Parent = nodes
 end
 nodes.ChildAdded = signal()
@@ -121,6 +130,7 @@ RS.Bloom.Catalog = d.ReplicatedStorage.Bloom.Catalog
 RS.Bloom.Glyphs = d.ReplicatedStorage.Bloom.Glyphs
 local heart = signal()
 local services = {
+	ProximityPromptService = { Enabled = true },
 	Players = {
 		LocalPlayer = player,
 		PlayerAdded = signal(),
@@ -205,6 +215,24 @@ local function send(id, discovery)
 	heart:fire(0.1)
 end
 local function click(name)
+	local canvas = player.PlayerGui.children[1].children[1]
+	local menu
+	for _, o in canvas.children do
+		if o.Name == "Shortcuts" then
+			menu = getButton(o, "Menu")
+		end
+	end
+	if name == "Journal" and menu.Parent.Visible ~= false then
+		menu.Activated:fire()
+	end
+	if table.find({ "Trade", "Options", "Map", "Market", "Training", "DNA Lab" }, name) then
+		local tabs = menu.Parent.Parent
+		for _, o in tabs.children do
+			if o.Name == "FieldKit" then
+				getButton(o, "Menu").Activated:fire()
+			end
+		end
+	end
 	local button = assert(getButton(player.PlayerGui, name), "Missing button " .. name)
 	button.Activated:fire()
 end
@@ -262,7 +290,10 @@ do
 			if v.kind == "TextButton" and v.Visible ~= false then
 				local right = keys.Position.X.Offset + (v.Position.X.Offset + v.Size.X.Offset) * scale(keys)
 				local bottom = keys.Position.Y.Offset + (v.Position.Y.Offset + v.Size.Y.Offset) * scale(keys)
-				assert(right < centre - radius and bottom < h - 95, "HUD bounds at " .. w .. "x" .. h)
+				assert(
+					(right < centre - radius or bottom < compass.Position.Y.Offset) and bottom < h - 95,
+					"HUD bounds at " .. w .. "x" .. h
+				)
 			end
 		end
 	end
@@ -273,10 +304,46 @@ do
 	end
 	heart:fire(0.1)
 	assert(nodes.Board.Sign.Clock.Text == "0:06" and nodes.Board.Sign.Notice.Text == "GET TO AN EVAC PAD!")
-	assert(panel.Visible and not keys.Visible and find(panel, "MenuClock").Text == "Collapse  0:06")
+	assert(panel.Visible and not keys.Visible and find(panel, "MenuClock").Text == "0:06")
 	workspace.GetServerTimeNow = now
 	click("×")
+	assert(services.ProximityPromptService.Enabled)
 	print("HUD: 9 simulated canvas sizes, menu countdown and shortcut bounds passed")
+end
+do
+	local equipment = { nodes.Train, nodes.Sprint, nodes.Tempo }
+	for _, pad in equipment do
+		assert(#pad.children > 5)
+		pad.attrs.Exercise = 1000.78
+	end
+	heart:fire(0.1)
+	for _, pad in equipment do
+		for _, v in pad.children do
+			assert(v.CFrame ~= v.start)
+		end
+	end
+	p.reduced = true
+	heart:fire(0.1)
+	for _, pad in equipment do
+		for _, v in pad.children do
+			assert(v.CFrame == v.start)
+		end
+	end
+	p.reduced = false
+	local marker = object("Part")
+	marker.Position = r.Vector3.new(0, 4, 0)
+	marker.Name = "Warden"
+	marker.Parent = nodes
+	nodes.ChildAdded:fire(marker)
+	heart:fire(0.1)
+	assert(#marker.children == 7 and marker.children[1].Enabled and marker.children[3].Transparency < 0.1)
+	marker.Position = r.Vector3.new(0, 4, -185)
+	heart:fire(0.1)
+	assert(not marker.children[1].Enabled and marker.children[3].Transparency == 1)
+	marker.Parent = nil
+	table.remove(nodes.children, table.find(nodes.children, marker))
+	heart:fire(0.1)
+	print("Gym and fire: three moving machines, rest transforms, reduced motion and hazard culling passed")
 end
 do
 	local egg = nodes.Egg28
@@ -323,6 +390,18 @@ do
 	assert(shoulder.Transform ~= r.CFrame.identity)
 	services.RunService.PreAnimation:fire()
 	assert(shoulder.Transform == r.CFrame.identity)
+	local left = table.clone(shoulder)
+	player.Character.LeftShoulder = left
+	local strike = player:GetAttributeChangedSignal("StrikeAt")
+	strike:fire()
+	workspace.GetServerTimeNow = function()
+		return 1001.56
+	end
+	strike:fire()
+	services.RunService.PreSimulation:fire()
+	assert(left.Transform ~= r.CFrame.identity and shoulder.Transform == r.CFrame.identity)
+	services.RunService.PreAnimation:fire()
+	assert(left.Transform == r.CFrame.identity)
 	p.reduced = true
 	services.RunService.PreSimulation:fire()
 	assert(shoulder.Transform == r.CFrame.identity)
@@ -343,6 +422,10 @@ assert(action.sent[1] == "Evolve" and action.sent[2] == 1)
 for _ = 1, 8 do
 	click("›")
 end
+click("Training")
+click("Find")
+heart:fire(0.1)
+click("Journal")
 click("Market")
 click("Buy  •  15 nectar")
 assert(action.sent[1] == "Buy" and action.sent[2] == "Boots")
@@ -450,6 +533,7 @@ click("Name")
 click("All")
 p.bag["1"] = 3
 click("Bag")
+assert(not services.ProximityPromptService.Enabled)
 click("All")
 click("Use item")
 assert(action.sent[1] == "Use" and action.sent[2] == 1)

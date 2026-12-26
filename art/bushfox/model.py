@@ -239,6 +239,20 @@ for s in (-1,1):
     moss(tpoint(6,0 if s==1 else pi,1.115),Y,.279,.193,(s,0,.42),'Brush3',6)
 moss((0,2.531,3.394),X,.314,.28,Z,'Brush3',9)
 leaf([(0,-1.059,3.114),(-.066,-1.568,3.162),(.045,-1.656,2.705)],.19,'Head',0)
+# Add a small brass seed clasp on the breast and leaf tufts tucked below it.
+for s in [-1,1]:
+    leaf([(0,-1.47,1.39),(s*.22,-1.53,1.34),(s*.48,-1.428,1.535)],.106,'Spine',0,Z)
+    stroke("Cord",[(s*.453,-1.267,1.59),(s*.312,-1.432,1.5),(s*.087,-1.522,1.361)],.022,'Spine','7D4927',Z)
+    for x,y,z,d in [(.134,-2.028,2.038,.017),(.204,-1.988,2.056,.018),(.169,-2.01,2.004,.012)]:
+        speck("Freckle",(s*x,y,z),(d,d*.72,d),'Head','8F492D',6)
+sweep("Seed rim",[(0,-1.41,1.35,.17,.206),(0,-1.549,1.35,.182,.218),(0,-1.583,1.35,.141,.182)],8,['844C28','FFD15A','FFF8B8'],'Spine',X,normal=-Y,finish='shine')
+sweep("Seed jewel",[(0,-1.58,1.35,.134,.172),(0,-1.639,1.35,.085,.113),(0,-1.655,1.35,.025,.052)],8,['075644','13CF9A','C3FFF2'],'Spine',X,normal=-Y,finish='shine')
+speck("Glint",(-.044,-1.641,1.413),(.026,.015,.029),'Spine','EDFFF8',6)
+starflower((-.493,-1.395,2.968),(-.21,-.91,.54),.157,'Head')
+starflower((-.383,-1.443,3.027),(-.25,-.84,.57),.086,'Head')
+for s in (-1,1):
+    starflower((s*.867,2.22,2.988),(s*.77,-.21,.56),.179,'Brush3')
+    starflower((s*.898,2.402,2.963),(s*.83,-.1,.48),.102,'Brush3')
 # Anatomical proportion pass: slightly longer pasterns and an athletic loin.
 def fit(p):
     x,y,z=p

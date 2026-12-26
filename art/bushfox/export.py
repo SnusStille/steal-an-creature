@@ -56,10 +56,10 @@ select(lod)
 lod.modifiers.clear()
 hold=lod.vertex_groups.new(name="Preserve")
 for tag,start,end in components:
-    if tag in ('Leaflight','Glint','Truffle','Smile','Closed lid','Hood','Mask','Lash'):
+    if tag in ('Seed rim','Seed jewel','Leaflight','Glint','Truffle','Smile','Closed lid','Hood','Mask','Lash'):
         hold.add(list(range(start,end)),1,'REPLACE')
 dec=lod.modifiers.new('Travel','DECIMATE')
-dec.ratio=.52 if CODE=="Bushfox" else min(.82,8200/sum(len(f)-2 for f in faces))
+dec.ratio=min(.82,9300/sum(len(f)-2 for f in faces))
 dec.vertex_group=hold.name
 dec.vertex_group_factor=18
 dec.invert_vertex_group=True

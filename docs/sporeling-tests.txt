@@ -1,7 +1,7 @@
-CHECK SporelingFrog 17516 triangles 25 joints 10 actions
-CHECK SporelingFrog 17516 triangles 25 joints 0 actions
-CHECK Sporeling_Travel 8128 triangles 25 joints 0 actions
-CHECK SporelingFrog 17516 triangles 25 joints 10 actions
+CHECK SporelingFrog 18836 triangles 25 joints 10 actions
+CHECK SporelingFrog 18836 triangles 25 joints 0 actions
+CHECK Sporeling_Travel 9234 triangles 25 joints 0 actions
+CHECK SporelingFrog 18836 triangles 25 joints 10 actions
 CHECK Capture 259 curves (2.0, 38.0)
 CHECK Evolve 259 curves (2.0, 74.0)
 CHECK Excited 259 curves (2.0, 44.0)

@@ -1,7 +1,7 @@
-CHECK MossyBushfox 14698 triangles 25 joints 10 actions
-CHECK MossyBushfox 14698 triangles 25 joints 0 actions
-CHECK Bushfox_Travel 7641 triangles 25 joints 0 actions
-CHECK MossyBushfox 14698 triangles 25 joints 10 actions
+CHECK MossyBushfox 17062 triangles 25 joints 10 actions
+CHECK MossyBushfox 17062 triangles 25 joints 0 actions
+CHECK Bushfox_Travel 9297 triangles 25 joints 0 actions
+CHECK MossyBushfox 17062 triangles 25 joints 10 actions
 CHECK Capture 259 curves (2.0, 38.0)
 CHECK Evolve 259 curves (2.0, 74.0)
 CHECK Excited 259 curves (2.0, 44.0)

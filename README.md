@@ -8,8 +8,8 @@ This development build replaces the archipelago with a single research complex. 
 
 ## First rescue
 
-1. Train at the weights on the left. Each session adds permanent strength. Smash the first door with repeated interactions. Use **E**, controller **X**, or the touch prompt. Every player contributes to shared damage.
-2. Take an egg in Emerald Forest. Dash with **Shift**, **R2** or the on-screen button. Escape via the cyan EVAC pad or sprint back to the sanctuary. A teammate can distract the pursuer by dashing alongside. A capture only costs the carried egg.
+1. Train at the weights for power, the heavy bag for faster punches and the treadmill for run speed. Each speed track has 20 permanent ranks. Hold the door prompt for up to eight seconds to keep striking. Use **E**, controller **X**, or the touch prompt. Every player contributes to shared damage.
+2. Hold **E · Save** at an egg in Emerald Forest. Carry it on your back and outrun the fire. Dash with **Shift**, **R2** or the on-screen button. Escape via the cyan EVAC pad or sprint back to the sanctuary. A teammate can slow the fire by dashing alongside. The fire only costs the carried egg.
 3. **Journal** indexes all species. **Pets** holds rescued companions. Equip a pet for its ability, lock it to prevent evolution and variant changes, or place it on your plot. Income ticks every ten seconds. Displayed creatures earn an extra bonus on the collection pad. Habitat opens additional slots.
 4. **Bag** keeps non-creature items. Each rescue gives amber. Three amber craft one of three training bands. A combo of two rescues gives a bonus egg and every third rescue gives a power plum. Moon dust from lab 2 onward automatically discounts evolution. Access chips from lab 3 onward damage a nearby gate.
 5. The transit pad on the left takes you to the deepest open lab. Crystal Caverns and Forgotten Jungle require two and five discoveries for egg pickup. For the last nest in each of the first three labs, attune Moon then Sun during the same round.

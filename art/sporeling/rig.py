@@ -66,7 +66,7 @@ def motion(clip,u):
         launch=h*4*flight*(1-flight)
         load=.105*(pulse(u,.12,.12)+pulse(u,.84,.114))
         pitch=-8*sin(tau*(flight))*(h+.2)
-        spring+=14*sin(p)*h
+        spring+=14*sin(p)*h-7*h*pulse(u,.87,.10)
         tilt=3.12*sin(p) if swim else 0
     elif asleep:
         load=.133+.011*sin(2*p)
@@ -75,7 +75,8 @@ def motion(clip,u):
         tilt=4
     elif clip=='Idle':
         scan=6*sin(p)
-        tilt=3*pulse(u,.25,.215)
+        tilt=5*pulse(u,.25,.215)
+        spring+=3.8*sin(2*p-.47)
         blink=pulse(u,.65,.062)
         pitch=-3.3*sin(2*p)
     elif clip=='Excited':
@@ -109,13 +110,13 @@ def motion(clip,u):
     pose('Root',d=(0,0,launch-load))
     pose('Pelvis',d=(0,0,.4*breath))
     pose('Spine',d=(0,0,breath))
-    pose('Throat',d=(0,-.043*sin(2*p)-(.12*half(u) if clip=='Shell' else 0),0))
+    pose('Throat',d=(0,-.045*sin(2*p)-(.061*pulse(u,.33,.13) if clip=='Idle' else 0)-(.12*half(u) if clip=='Shell' else 0),0))
     pose('Head',(pitch,tilt,scan))
     pose('Crown',(spring,3*sin(p),0))
-    pose('Spire',(-spring,3*sin(p+.2),0))
+    pose('Spire',(-spring*.8+2.6*sin(2*p-.68),4*sin(p+.2),0))
     for s in (-1,1):
         lr=side(s)
-        pose('Cap'+lr,(spring,-s*spring*.6,0))
+        pose('Cap'+lr,(spring*.82+sin(p-s*.5)*3,-s*spring*.69,s*2*sin(2*p-.25)))
         pose('Eye'+lr,d=(-s*.24*blink,.43*blink,0))
         pose('Lid'+lr,d=(s*.105*blink,-.267*blink,0))
         for rear in (False,True):
