@@ -4,10 +4,10 @@ C.realms = {
 	{ name = "Emerald Forest", angle = 0, need = 0, guardian = "Briar Watch", speed = 15, color = "82F2AA" },
 	{ name = "Crystal Caverns", angle = 60, need = 2, guardian = "Prism Watch", speed = 18, color = "8DDBFF" },
 	{ name = "Forgotten Jungle", angle = -60, need = 5, guardian = "Sun Watch", speed = 20, color = "FFC66A" },
-	{ name="Frozen Kingdom",need=0,guardian="Snow Watch",speed=18,color="91EDFF" },
-	{ name="Inferno Valley",need=0,guardian="Ash Watch",speed=19,color="FF8159" },
-	{ name="Sky Islands",need=0,guardian="Cloud Watch",speed=20,color="FDE18F" },
-	{ name="The Void",need=0,guardian="Dark Watch",speed=21,color="D389FF" },
+	{ name = "Frozen Kingdom", need = 0, guardian = "Snow Watch", speed = 18, color = "91EDFF" },
+	{ name = "Inferno Valley", need = 0, guardian = "Ash Watch", speed = 19, color = "FF8159" },
+	{ name = "Sky Islands", need = 0, guardian = "Cloud Watch", speed = 20, color = "FDE18F" },
+	{ name = "The Void", need = 0, guardian = "Dark Watch", speed = 21, color = "D389FF" },
 }
 C.rarity = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythical", "Secret", "Divine" }
 C.stages = { "Baby", "Adult", "Ascended" }
@@ -61,16 +61,30 @@ function C.medal(score)
 	return if score <= 70 then "Gold" elseif score <= 95 then "Silver" else "Bronze"
 end
 C.departments = {
-	{1,2,3,4,5,6},{7,8,9,10,11,12},{13,14,15,16,17,18},
-	{20,21},{22,23},{24,25,29},{26,27,28},{19}
+	{ 1, 2, 3, 4, 5, 6 },
+	{ 7, 8, 9, 10, 11, 12 },
+	{ 13, 14, 15, 16, 17, 18 },
+	{ 20, 21 },
+	{ 22, 23 },
+	{ 24, 25, 29 },
+	{ 26, 27, 28 },
+	{ 19 },
 }
 C.durability = { 12, 45, 98, 180, 300, 480, 720 }
-C.floorColor = { "65B580","5D588C","6D9E66","93C9DC","6D4245","94BCD9","383157" }
-C.doorMaterials = { "WoodPlanks","Slate","DiamondPlate","Ice","CorrodedMetal","Metal","Basalt" }
-C.round = {open=300, warn=30, critical=10, fall=7, rise=7}
-C.events = {"Standard", "Golden Facility", "Crystal Outbreak", "Frozen Facility", "Toxic Mutation", "Cosmic Anomaly", "Giant Encounter"}
-C.tints = {"FFFFFF","FFE18C","BA9CFF","87EFFF","BAFF67","FE84EB","FF9966"}
-C.mutations = {"Natural","Gilded","Prism","Frost","Venom","Cosmic","Giant"}
+C.floorColor = { "65B580", "5D588C", "6D9E66", "93C9DC", "6D4245", "94BCD9", "383157" }
+C.doorMaterials = { "WoodPlanks", "Slate", "DiamondPlate", "Ice", "CorrodedMetal", "Metal", "Basalt" }
+C.round = { open = 300, warn = 30, critical = 10, fall = 7, rise = 7 }
+C.events = {
+	"Standard",
+	"Golden Facility",
+	"Crystal Outbreak",
+	"Frozen Facility",
+	"Toxic Mutation",
+	"Cosmic Anomaly",
+	"Giant Encounter",
+}
+C.tints = { "FFFFFF", "FFE18C", "BA9CFF", "87EFFF", "BAFF67", "FE84EB", "FF9966" }
+C.mutations = { "Natural", "Gilded", "Prism", "Frost", "Venom", "Cosmic", "Giant" }
 C.bag = {
 	{ "Ember egg", "Eggs", "Open for five nectar. A bonus from rescue combos.", 2 },
 	{ "Training band", "Equipment", "Permanent +1 training gain per band, up to three.", 3 },
@@ -81,24 +95,61 @@ C.bag = {
 }
 local homes = {}
 for i, ids in C.departments do
-	for _, id in ids do homes[id] = i end
+	for _, id in ids do
+		homes[id] = i
+	end
 end
-function C.realm(id) return homes[id] end
-function C.gate(i) return 89+(i-1)*112 end
-function C.center(i) return C.gate(i)+56 end
-function C.sealed(id) return id <= 18 and id%6==0 end
-function C.clock(t,start)
+function C.realm(id)
+	return homes[id]
+end
+-- Habitat crests depend on permanent species IDs, including the two
+-- occasional encounters. Recompute from the journal for older saves.
+function C.completion(p, zone)
+	local owned = 0
+	for _, id in C.departments[zone] do
+		if p.pets[tostring(id)] then
+			owned += 1
+		end
+	end
+	return owned, #C.departments[zone]
+end
+function C.crests(p)
+	local mask, n = 0, 0
+	for zone in C.realms do
+		local have, total = C.completion(p, zone)
+		if have == total then
+			mask += 2 ^ (zone - 1)
+			n += 1
+		end
+	end
+	return mask, n
+end
+function C.gate(i)
+	return 89 + (i - 1) * 112
+end
+function C.center(i)
+	return C.gate(i) + 56
+end
+function C.sealed(id)
+	return id <= 18 and id % 6 == 0
+end
+function C.clock(t, start)
 	local cfg = C.round
-	local cycle = cfg.open+cfg.fall+cfg.rise
-	local elapsed=math.max(0,t-start)
-	local index=math.floor(elapsed/cycle)
-	local phase=elapsed%cycle
-	local left=cfg.open-phase
-	local key=if left<=-cfg.fall then "Rebuilding" elseif left<=0 then "Collapse" elseif left<=cfg.critical then "Critical" elseif left<=cfg.warn then "Warning" else "Open"
+	local cycle = cfg.open + cfg.fall + cfg.rise
+	local elapsed = math.max(0, t - start)
+	local index = math.floor(elapsed / cycle)
+	local phase = elapsed % cycle
+	local left = cfg.open - phase
+	local key = if left <= -cfg.fall
+		then "Rebuilding"
+		elseif left <= 0 then "Collapse"
+		elseif left <= cfg.critical then "Critical"
+		elseif left <= cfg.warn then "Warning"
+		else "Open"
 	return index, key, left, phase
 end
 function C.speciesIncome(id, pet)
-	return pet.stage * (if id<=19 then 1 else C.realm(id)-2) + (if (pet.variant or 1)>1 then 1 else 0)
+	return pet.stage * (if id <= 19 then 1 else C.realm(id) - 2) + (if (pet.variant or 1) > 1 then 1 else 0)
 end
 function C.event(now)
 	local t = math.floor(now) % C.cycle
@@ -118,7 +169,7 @@ end
 function C.income(p)
 	local n = 0
 	for key, pet in p.pets do
-		n += C.speciesIncome(tonumber(key),pet)
+		n += C.speciesIncome(tonumber(key), pet)
 	end
 	return n * (1 + p.Habitat) + C.power(p, "Bloom")
 end

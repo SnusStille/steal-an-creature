@@ -10,7 +10,7 @@ local W = require(script.Parent:WaitForChild("Widgets"))
 local draw = require(script.Parent:WaitForChild("Portrait"))
 local action, update = RS:WaitForChild("Action"), RS:WaitForChild("Update")
 local nodes = workspace:WaitForChild("Bloomwake"):WaitForChild("Nodes")
-local companions=require(script.Parent:WaitForChild("Companions"))
+local companions = require(script.Parent:WaitForChild("Companions"))
 local Route = require(script.Parent:WaitForChild("Route"))
 local inventory = require(script.Parent:WaitForChild("Collections"))
 local audio = require(script.Parent:WaitForChild("AudioMix"))
@@ -26,28 +26,31 @@ local gui = new("ScreenGui", player:WaitForChild("PlayerGui"), {
 })
 local canvas = new("Frame", gui, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 local hud = frame(canvas, 12, 10, 354, 74)
+hud.Name = "Wallet"
 local hudScale = new("UIScale", hud, {})
-W.icon(hud,"Money",7,5,28)
-W.icon(hud,2,188,5,28)
-local wallet = text(hud,"ARK 07",37,5,151,27,17,"FFE182",true)
-local muscle = text(hud,"Power",219,5,130,27,17,"C3FF8B",true)
+W.icon(hud, "Money", 7, 5, 28)
+W.icon(hud, 2, 188, 5, 28)
+local wallet = text(hud, "ARK 07", 37, 5, 151, 27, 17, "FFE182", true)
+local muscle = text(hud, "Power", 219, 5, 130, 27, 17, "C3FF8B", true)
 local quest = text(hud, "Opening journal…", 14, 31, 327, 38, 15, "E4FEF3", true)
 local event = frame(canvas, 0, 10, 206, 64)
 event.AnchorPoint = Vector2.new(1, 0)
 event.Position = UDim2.new(1, -12, 0, 10)
+event.Name = "Countdown"
 local eventScale = new("UIScale", event, {})
 local timer = text(event, "", 0, 4, 206, 28, 20, "FFEDAC")
-local timeBar=frame(event,9,55,188,5,"9AFF72",3)
-local courseHUD=frame(canvas,0,0,254,51,"214C8F")
-courseHUD.AnchorPoint=Vector2.new(.5,1)
-courseHUD.Position=UDim2.new(.5,0,1,-82)
-local courseText=text(courseHUD,"",3,1,248,33,16)
-local healthBar=frame(courseHUD,8,36,238,8,"FFD262",4)
-courseHUD.Visible=false
+local timeBar = frame(event, 9, 55, 188, 5, "9AFF72", 3)
+local courseHUD = frame(canvas, 0, 0, 254, 51, "214C8F")
+courseHUD.AnchorPoint = Vector2.new(0.5, 1)
+courseHUD.Position = UDim2.new(0.5, 0, 1, -82)
+local courseText = text(courseHUD, "", 3, 1, 248, 33, 16)
+local healthBar = frame(courseHUD, 8, 36, 238, 8, "FFD262", 4)
+courseHUD.Visible = false
 
 local goal = text(event, "", 4, 27, 198, 30, 13)
 local compass = frame(canvas, 0, 0, 212, 42, "172E40")
 compass.AnchorPoint = Vector2.new(0.5, 0)
+compass.Name = "Compass"
 local compassScale = new("UIScale", compass, {})
 local arrow = text(compass, "▲", 3, 2, 38, 38, 22, "81F6B2")
 local marker = text(compass, "", 41, 3, 165, 36, 14)
@@ -63,38 +66,59 @@ local panel = frame(canvas, 0, 0, 592, 396, "102538", 22)
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.5)
 panel.Visible = false
+panel.Name = "FieldKit"
 local panelScale = new("UIScale", panel, {})
-new("UIStroke", panel, { Color = hex("417172"), Thickness = 2 })
+local keys = new("Frame", canvas, { Name = "Shortcuts", BackgroundTransparency = 1, Size = px(126, 260) })
+local keysScale = new("UIScale", keys, {})
 local p, carrying, charge, plot = nil, 0, 0, 0
 local seals = { 0, 0, 0 }
 local tracked, lap = nil, nil
 local page, selected = "Journal", 1
 local render, open
-local journalButton = button(hud, "Journal", 0, 81, 121, 45, function()
+local journalButton = button(keys, "Journal", 0, 0, 121, 45, function()
 	open("Journal")
 end)
-local cancel = button(hud, "End run", 0, 81, 121, 45, function()
+local cancel = button(keys, "End run", 0, 0, 121, 45, function()
 	send("EndLap")
 end, "FFAB98")
 cancel.Visible = false
-local title = text(panel, "", 20, 10, 465, 38, 22, nil, true)
+local title = text(panel, "", 20, 10, 349, 38, 19, nil, true)
+local menuClock = frame(panel, 375, 10, 140, 38, "193F88", 11)
+local menuTime = text(menuClock, "", 0, 0, 140, 38, 16, "FFF0AB")
+menuTime.Name = "MenuClock"
 local body = new("Frame", panel, { Size = px(560, 266), Position = px(16, 112), BackgroundTransparency = 1 })
-local openKeys={}
-for n,label in {"Pets","Bag","Market","Options"} do
-	local b=button(hud,label,0,81+52*n,112,43,function() open(label) end,({"86DCFF","FFD47A","B7FA63","C9B5FF"})[n])
-	openKeys[n]=b
+local openKeys = {}
+for n, label in { "Pets", "Bag", "Market", "Options" } do
+	local b = button(keys, label, 0, 52 * n, 121, 43, function()
+		open(label)
+	end, ({ "86DCFF", "FFD47A", "B7FA63", "C9B5FF" })[n])
+	openKeys[n] = b
+end
+local function clearPage()
+	for _, actor in companions do
+		actor.clearPreview()
+	end
+	body:ClearAllChildren()
+end
+for _, b in { journalButton, table.unpack(openKeys) } do
+	new("UIPadding", b, { PaddingLeft = UDim.new(0, 23) })
+	W.icon(b, b.Text, -19, 8, 26)
 end
 local function close()
-	if panel.Visible then audio.play("Close",nil,.82) end
+	if panel.Visible then
+		audio.play("Close", nil, 0.82)
+	end
 	panel.Visible = false
+	clearPage()
+	keys.Visible = true
 	Gui.SelectedObject = nil
 	hud.Visible = true
 	event.Visible = true
 	dash.Visible = true
 end
-local cross=button(panel,"×",526,10,48,38,close,"FF5059")
-cross.TextSize=29
-cross.TextColor3=hex("FFFFFF")
+local cross = button(panel, "×", 526, 10, 48, 38, close, "FF5059")
+cross.TextSize = 29
+cross.TextColor3 = hex("FFFFFF")
 local offer = {}
 local tabs = {}
 for i, name in { "Journal", "Pets", "Bag", "Market", "DNA Lab", "Map", "Trade", "Options" } do
@@ -118,7 +142,7 @@ local function announce(msg, id)
 	if id then
 		draw(icon, id, 1, false)
 		if p.sound then
-			audio.play(if C.species[id][2]>=5 then "Rare" else "Discover")
+			audio.play(if C.species[id][2] >= 5 then "Rare" else "Discover")
 		end
 	end
 	notice.Position = px(if id then 76 else 12, 0)
@@ -139,18 +163,38 @@ local function portrait(parent, id, x, y, w, pet, small)
 	local box = new("Frame", parent, { Size = px(w, w * 13 / 15), Position = px(x, y), BackgroundTransparency = 1 })
 	local tag = draw(box, id, if pet then pet.stage else 1, pet and pet.aura)
 	if companions[id] and not small then
-		companions[id].preview(box,tag)
+		companions[id].preview(box, tag)
 	end
 end
 local function study()
 	local pane = frame(body, 0, 0, 306, 266, "294650")
 	local mat = new("Frame", pane, { Size = px(280, 244), Position = px(13, 11), BackgroundTransparency = 1 })
 	local art = draw(mat, selected, 1, false)
-	local model = companions[selected].preview(mat,art,true)
-	text(body,C.species[selected][1], 317, 4, 236, 36, 23, "FFECBF")
-	text(body,if selected==2 then "UNCOMMON    /    FLEET" else "COMMON    /    SHELL", 317, 40, 236, 26, 14, "89E9C0")
+	local model = companions[selected].preview(mat, art, true)
+	text(body, C.species[selected][1], 317, 4, 236, 36, 23, "FFECBF")
+	text(
+		body,
+		if selected == 2 then "UNCOMMON    /    FLEET" else "COMMON    /    SHELL",
+		317,
+		40,
+		236,
+		26,
+		14,
+		"89E9C0"
+	)
 	if model then
-		local tracks = { "Idle", "Walk", "Run", "Sleep", "Excited", "Follow", if selected==2 then "Fleet" else "Shell", "Capture", "Hatch", "Evolve" }
+		local tracks = {
+			"Idle",
+			"Walk",
+			"Run",
+			"Sleep",
+			"Excited",
+			"Follow",
+			if selected == 2 then "Fleet" else "Shell",
+			"Capture",
+			"Hatch",
+			"Evolve",
+		}
 		local i = 1
 		local label = text(body, "Idle", 355, 86, 159, 38, 19)
 		for _, side in { -1, 1 } do
@@ -196,18 +240,32 @@ local function journal()
 	local species = C.species[selected]
 	local pet = p.pets[tostring(selected)]
 	local realm = C.realm(selected)
-	local group=C.departments[realm]
+	local group = C.departments[realm]
 	local name = if realm == 8 then "DNA Lab" else C.realms[realm].name
 	button(body, "‹", 0, 0, 46, 40, function()
-		selected = C.departments[(realm+6)%8+1][1]
+		selected = C.departments[(realm + 6) % 8 + 1][1]
 		render()
 	end, "AFDCEF")
-	text(body, name, 46, 0, 202, 40, 17)
+	local have, total = C.completion(p, realm)
+	text(body, name, 46, 0, 202, 23, 16)
+	text(
+		body,
+		if realm == 8
+			then "Hybrid research"
+			elseif have == total then "★  Plot crest earned"
+			else have .. "/" .. total .. "  •  Earn a plot crest",
+		46,
+		21,
+		202,
+		19,
+		12,
+		"FFED99"
+	)
 	button(body, "›", 248, 0, 46, 40, function()
-		selected = C.departments[realm%8+1][1]
+		selected = C.departments[realm % 8 + 1][1]
 		render()
 	end, "AFDCEF")
-	for n,id in group do
+	for n, id in group do
 		local x, y = (n - 1) % 3 * 99, 49 + math.floor((n - 1) / 3) * 110
 		local owned = p.pets[tostring(id)]
 		local cell = button(body, "", x, y, 94, 105, function()
@@ -257,8 +315,16 @@ local function journal()
 			info,
 			if selected == 19
 				then "Combine two adult DNA samples in the lab."
-				elseif selected>=28 then name.." • "..(if selected==28 then "20%" else "8%").." per round. "..(if nodes["Egg"..selected]:GetAttribute("Active") then "Available now!" else "Currently absent.")
-				else name..". 100% on rescue. Mutations: 6% standard rounds, 30% event rounds.",
+				elseif selected >= 28 then name
+					.. " • "
+					.. (if selected == 28 then "20%" else "8%")
+					.. " per round. "
+					.. (
+						if nodes["Egg" .. selected]:GetAttribute("Active")
+							then "Available now!"
+							else "Currently absent."
+					)
+				else name .. ". 100% on rescue. Mutations: 6% standard rounds, 30% event rounds.",
 			18,
 			118,
 			220,
@@ -276,7 +342,9 @@ local function journal()
 		send("Equip", selected)
 	end)
 	local cost = C.evolution[pet.stage]
-	if cost and (p.bag["5"] or 0)>=2 then cost-=10 end
+	if cost and (p.bag["5"] or 0) >= 2 then
+		cost -= 10
+	end
 	if cost then
 		button(info, "Evolve   •   " .. cost .. " nectar", 12, 178, 232, 37, function()
 			send("Evolve", selected)
@@ -344,19 +412,22 @@ local function lab()
 	)
 end
 local function map()
-	for i,realm in C.realms do
-		local x=(i-1)%4*141
-		local y=math.floor((i-1)/4)*70
-		local box=frame(body,x,y,133,63,"1B374B",11)
-		local opened=i<=(nodes:GetAttribute("Depth") or 0)
-		text(box,realm.name,1,1,131,25,14,realm.color)
-		button(box,if opened then "Track lab" else "Track gate",5,26,123,32,function()
-			selected=C.departments[i][1]
-			tracked=selected
+	for i, realm in C.realms do
+		local x = (i - 1) % 4 * 141
+		local y = math.floor((i - 1) / 4) * 70
+		local box = frame(body, x, y, 133, 63, "1B374B", 11)
+		local opened = i <= (nodes:GetAttribute("Depth") or 0)
+		text(box, realm.name, 1, 1, 131, 25, 14, realm.color)
+		button(box, if opened then "Track lab" else "Track gate", 5, 26, 123, 32, function()
+			selected = C.departments[i][1]
+			tracked = selected
 			close()
-		end,if opened then "95F25C" else "ABCDFE")
+		end, if opened then "95F25C" else "ABCDFE")
 	end
-	button(body,"Transit",425,72,129,59,function() tracked="Transit" close() end,"FFD875")
+	button(body, "Transit", 425, 72, 129, 59, function()
+		tracked = "Transit"
+		close()
+	end, "FFD875")
 	local lights = p.trail or 0
 	local hint = if p.firefly
 		then string.format(
@@ -397,9 +468,13 @@ local function map()
 	end)
 end
 local function options()
-	button(body,"Music   "..(p.music or 50).."%",8,111,267,49,function() send("Music") end,"8ADFFF")
-	button(body,"Effects   "..(p.fx or 75).."%",285,111,267,49,function() send("Effects") end,"8ADFFF")
-	text(body,"Accessibility & audio",12,0,536,40,22)
+	button(body, "Music   " .. (p.music or 50) .. "%", 8, 111, 267, 49, function()
+		send("Music")
+	end, "8ADFFF")
+	button(body, "Effects   " .. (p.fx or 75) .. "%", 285, 111, 267, 49, function()
+		send("Effects")
+	end, "8ADFFF")
+	text(body, "Accessibility & audio", 12, 0, 536, 40, 22)
 	button(body, "Reduced motion    /    " .. (if p.reduced then "On" else "Off"), 8, 52, 267, 48, function()
 		send("Reduced")
 	end)
@@ -469,12 +544,27 @@ local function trade()
 	end
 end
 local pages = {
-	Pets=function()
-		inventory.pets(body,p,selected,function(id) selected=id render() end,portrait,send,render,function(id)
-			selected=id open(if companions[id] then "Study" else "Journal")
-		end)
+	Pets = function()
+		inventory.pets(
+			body,
+			p,
+			selected,
+			function(id)
+				selected = id
+				render()
+			end,
+			portrait,
+			send,
+			render,
+			function(id)
+				selected = id
+				open(if companions[id] then "Study" else "Journal")
+			end
+		)
 	end,
-	Bag=function() inventory.bag(body,p,send,render) end,
+	Bag = function()
+		inventory.bag(body, p, send, render)
+	end,
 	Study = study,
 	Trade = trade,
 	Journal = journal,
@@ -491,7 +581,7 @@ render = function()
 	if focus and focus:IsDescendantOf(body) then
 		Gui.SelectedObject = tabs[page] or tabs.Journal
 	end
-	body:ClearAllChildren()
+	clearPage()
 	title.Text = page .. "    /    " .. p.nectar .. " nectar    •    " .. C.count(p) .. "/" .. #C.species
 	for name, b in tabs do
 		b.BackgroundColor3 = hex(if name == page then "8CF344" else "9FDDFF")
@@ -505,14 +595,15 @@ open = function(name)
 	if selected == 0 then
 		selected = 1
 	end
-	audio.play("Open",nil,1.3)
+	audio.play("Open", nil, 1.3)
 	if not p.reduced and not panel.Visible then
-		panel.Position=UDim2.fromScale(.5,.53)
-		Tween:Create(panel,TweenInfo.new(.16),{Position=UDim2.fromScale(.5,.5)}):Play()
+		panel.Position = UDim2.fromScale(0.5, 0.53)
+		Tween:Create(panel, TweenInfo.new(0.16), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 	end
 	page = name
 	panel.Visible = true
 	hud.Visible = false
+	keys.Visible = false
 	event.Visible = false
 	dash.Visible = false
 	compass.Visible = false
@@ -523,17 +614,105 @@ open = function(name)
 end
 local function resize()
 	local w, h = canvas.AbsoluteSize.X, canvas.AbsoluteSize.Y
-	local scale = math.clamp(math.min((w-32)/565,(h-70)/355),.46,1)
+	local scale = math.clamp(math.min((w - 34) / 565, (h - 16) / 296), 0.45, 1)
+	local compact = h < 510 and w >= 545
+	keys.Position = px(12, 21 + 74 * scale)
+	local keyWidth = if compact then 101 else 121
+	keysScale.Scale = if compact then math.clamp((w - 207) / 535, 0.60, 0.94) else math.clamp((h - 148) / 384, 0.68, 1)
+	journalButton.Size = px(keyWidth, 43)
+	for i, key in openKeys do
+		key.Size = px(keyWidth, 43)
+		key.Position = if compact then px(i * (keyWidth + 6), 0) else px(0, 52 * i)
+	end
 	hudScale.Scale = scale
 	eventScale.Scale = scale
-	compassScale.Scale = math.max(scale, 0.8)
+	compassScale.Scale = if compact
+		then 0.8
+		else math.min(math.max(scale, 0.8), math.max(0.55, (w - 41 - 121 * keysScale.Scale) / 212))
 	panelScale.Scale = math.clamp(math.min((w - 18) / 592, (h - 12) / 396), 0.36, 1.25)
 	toastScale.Scale = math.min(1, (w - 12) / 374)
-	compass.Position = UDim2.new(0.5, if w < 530 then 36 else 0, 0, 14 + 78 * scale)
+	compass.Position = if compact
+		then UDim2.new(1, -99, 0, 22 + 74 * scale)
+		else UDim2.new(
+			0,
+			math.max(w / 2, 24 + 121 * keysScale.Scale + 106 * compassScale.Scale),
+			0,
+			19 + 78 * scale
+		)
 	dash.Size = px(if w < 460 then 110 else 142, if w < 460 then 44 else 52)
 end
 canvas:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
+-- Wind up during the native hold prompt. Apply only a local animation layer
+-- between Animator updates. Damage and rewards come from the server.
+local gesture
+local offsets = {}
+local function restorePose()
+	for joint, base in offsets do
+		if joint.Parent then
+			joint.Transform = base
+		end
+	end
+	table.clear(offsets)
+end
+RunService.PreAnimation:Connect(restorePose)
+RunService.PreSimulation:Connect(function()
+	if not gesture then
+		return
+	end
+	local age = workspace:GetServerTimeNow() - gesture.at
+	local u = age / gesture.impact
+	if u > 2.25 or not p or p.reduced or player.Character ~= gesture.character then
+		gesture = nil
+		return
+	end
+	local pose = if u <= 1 then 0.5 - 0.5 * math.cos(math.pi * u) else 0.5 + 0.5 * math.cos(math.pi * (u - 1) / 1.25)
+	for _, joint in gesture.joints do
+		local original = joint.Transform
+		offsets[joint] = original
+		-- C0 puts R6 and R15 shoulders in different local spaces.
+		local axes = joint.C0.Rotation
+		local a = if gesture.training then 1.94 * pose else 1.38 * pose - 0.34 * math.sin(math.min(1, u) * math.pi)
+		local aim = axes:Inverse() * CFrame.Angles(a, 0, -0.08 * pose) * axes
+		joint.Transform = original:Lerp(aim, math.min(1, pose * 2.7))
+	end
+end)
+local function windup(part, training)
+	local prompt = part:WaitForChild("Interact")
+	prompt.PromptButtonHoldBegan:Connect(function(who)
+		if who ~= player or not p or lap or carrying > 0 or panel.Visible or not player.Character then
+			return
+		end
+		if not training then
+			audio.play("Punch", nil, 0.75)
+		end
+		if p.reduced then
+			return
+		end
+		local character = player.Character
+		local joints = {}
+		for _, name in { "RightShoulder", "Right Shoulder", "LeftShoulder", "Left Shoulder" } do
+			if not training and name:sub(1, 4) == "Left" then
+				break
+			end
+			local joint = character:FindFirstChild(name, true)
+			if joint and joint:IsA("Motor6D") then
+				table.insert(joints, joint)
+			end
+		end
+		gesture = {
+			at = workspace:GetServerTimeNow(),
+			impact = math.max(0.08, prompt.HoldDuration),
+			training = training,
+			joints = joints,
+			character = character,
+		}
+	end)
+end
+windup(nodes.Train, true)
+for i = 1, 7 do
+	windup(nodes["Door" .. i], false)
+end
 local function toggle()
 	if panel.Visible then
 		close()
@@ -579,22 +758,42 @@ update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progre
 	local finished = lap and not race
 	lap = race
 	cancel.Visible = lap ~= nil
-	journalButton.Visible = not lap and id==0
-	W.reduced=data.reduced
-	for _,b in openKeys do b.Visible=journalButton.Visible end
+	journalButton.Visible = not lap and id == 0
+	W.reduced = data.reduced
+	for _, b in openKeys do
+		b.Visible = journalButton.Visible
+	end
 	if old then
-		if id~=0 and carrying==0 then audio.play("Rescue") end
-		if data.strength~=old.strength then audio.play("Train") end
-		if data.nectar<old.nectar then audio.play("Upgrade") end
-		if old.bank and data.bank<old.bank then audio.play("Collect") end
-		if msg and msg:find("On display") then audio.play("Place") end
-		if msg and msg:find("Evolved") then audio.play("Evolve") end
+		if id ~= 0 and carrying == 0 then
+			audio.play("Rescue")
+		end
+		if data.strength ~= old.strength then
+			audio.play("Train")
+		end
+		if data.nectar < old.nectar then
+			local cue = "Upgrade"
+			for k, item in data.pets do
+				if old.pets[k] and item.stage > old.pets[k].stage then
+					cue = "Evolve"
+					break
+				end
+			end
+			audio.play(cue)
+		end
+		if old.bank and data.bank < old.bank then
+			audio.play("Collect")
+		end
+		if msg and msg:find("On display") then
+			audio.play("Place")
+		end
 	end
 	nodes.Burrow.Interact.Enabled = not lap and data.trail == 3 and data.equip == 2 and id == 0
 	for i = 1, 3 do
 		nodes["Ember" .. i].Interact.Enabled = not lap and id == 0 and i > (data.trail or 0)
 	end
-	for _,companion in companions do companion.changed(old,data,id,discovery,msg) end
+	for _, companion in companions do
+		companion.changed(old, data, id, discovery, msg)
+	end
 	if old and old.equip ~= 2 and data.equip == 2 and tracked ~= "Den" then
 		tracked = nil
 	end
@@ -606,8 +805,8 @@ update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progre
 	end
 	seals = progress or seals
 	p, carrying, charge, plot = data, id, cd, slot
-	wallet.Text = p.nectar .. "   +"..C.income(p).."/10s"
-	muscle.Text=(p.strength or 1).." STR"..(if (combo or 0)>1 then "  x"..combo else "")
+	wallet.Text = p.nectar .. "   +" .. C.income(p) .. "/10s"
+	muscle.Text = (p.strength or 1) .. " STR" .. (if (combo or 0) > 1 then "  x" .. combo else "")
 	quest.Text = if id > 0 then "RUN!  " .. C.species[id][1] .. "  →  Sanctuary" else C.quest(p)
 	quest.TextColor3 = hex(if id > 0 then "FFBCAA" else "E4FEF3")
 	if (id > 0 or lap) and panel.Visible then
@@ -642,17 +841,40 @@ RunService.Heartbeat:Connect(function(dt)
 	elapsed = 0
 	local t = workspace:GetServerTimeNow()
 	local active, seconds = C.event(t)
-	local epoch=nodes:GetAttribute("Epoch") or t
-	local round,phase,left=C.clock(t,epoch)
-	local countdown=math.ceil(if left<=0 then C.round.rise+C.round.fall+left else left)
-	timer.Text=(if left<=0 then phase else "Collapse").."  "..string.format("%d:%02d",math.floor(countdown/60),countdown%60)
-	event.BackgroundColor3=hex(if left<=0 then "784CCC" elseif left<=10 then "FD3449" elseif left<=30 then "E87827" else "1266C5")
-	timeBar.Size=px(188*math.clamp(left/C.round.open,0,1),5)
-	local variant=C.events[nodes:GetAttribute("Weather") or 1]
-	goal.Text=if left<=0 then "Shelter active" elseif left<=30 then "EVACUATE NOW" else variant.."  •  "..(round+1)
-	local board=nodes.Board.Sign.Title
-	board.Text="ROUND "..(round+1).."  /  "..variant.."\n"..timer.Text
-	board.TextSize=13
+	local epoch = nodes:GetAttribute("Epoch") or t
+	local round, phase, left = C.clock(t, epoch)
+	local countdown = math.ceil(if left <= 0 then C.round.rise + C.round.fall + left else left)
+	timer.Text = (if left <= 0 then phase else "Collapse")
+		.. "  "
+		.. string.format("%d:%02d", math.floor(countdown / 60), countdown % 60)
+	event.BackgroundColor3 = hex(
+		if left <= 0
+			then "784CCC"
+			elseif left <= C.round.critical then "FD3449"
+			elseif left <= C.round.warn then "E87827"
+			else "1266C5"
+	)
+	menuTime.Text = timer.Text
+	menuClock.BackgroundColor3 = event.BackgroundColor3
+	timeBar.Size =
+		px(188 * math.clamp(if left <= 0 then -left / (C.round.fall + C.round.rise) else left / C.round.open, 0, 1), 5)
+	timeBar.BackgroundColor3 = hex(if left <= 0 then "76F5FF" elseif left <= C.round.warn then "FFE878" else "9AFF72")
+	local variant = C.events[nodes:GetAttribute("Weather") or 1]
+	local total = nodes:GetAttribute("Contributions") or 0
+	local pollen = if total >= C.goal then "Titan calmed" else "Titan " .. total .. "/" .. C.goal
+	goal.Text = if left <= 0
+		then "Shelter active"
+		elseif left <= C.round.warn then "EVACUATE NOW"
+		elseif active and math.floor(t / 5) % 2 == 0 then pollen .. " • " .. seconds .. "s"
+		else variant .. "  •  " .. (round + 1)
+	local board = nodes.Board.Sign.Title
+	local rare = if nodes.Egg29:GetAttribute("Active")
+		then "Seraph • Sky"
+		elseif nodes.Egg28:GetAttribute("Active") then "Lynx • Void"
+		elseif active then pollen
+		else "ARK 07"
+	board.Text = "ROUND " .. (round + 1) .. "  /  " .. variant .. "\n" .. timer.Text .. "  •  " .. rare
+	board.TextSize = 13
 	dash.Text = if t < charge
 		then string.format("Ready in %.1f", charge - t)
 		elseif Input.TouchEnabled then "Dash"
@@ -663,16 +885,21 @@ RunService.Heartbeat:Connect(function(dt)
 	if not root or not workspace.CurrentCamera then
 		return
 	end
-	audio.tick(p,t,root.Position,left,phase)
-	collapse(t,root.Position,p,left,phase)
-	local depth=nodes:GetAttribute("Depth") or 0
-	local gate=nodes:FindFirstChild("Door"..(depth+1))
-	local closeGate=gate and (gate.Position-root.Position).Magnitude<26
-	courseHUD.Visible=not panel.Visible and not lap and carrying==0 and left>0 and closeGate==true
+	audio.tick(p, t, root.Position, left, phase)
+	collapse(t, root.Position, p, left, phase)
+	local depth = nodes:GetAttribute("Depth") or 0
+	local gate = nodes:FindFirstChild("Door" .. (depth + 1))
+	local closeGate = gate and (gate.Position - root.Position).Magnitude < 26
+	courseHUD.Visible = not panel.Visible
+		and not toast.Visible
+		and not lap
+		and carrying == 0
+		and left > 0
+		and closeGate == true
 	if courseHUD.Visible then
-		local hp=gate:GetAttribute("Health") or C.durability[depth+1]
-		courseText.Text=C.realms[depth+1].name.."  •  "..hp.." HP"
-		healthBar.Size=px(238*hp/C.durability[depth+1],8)
+		local hp = gate:GetAttribute("Health") or C.durability[depth + 1]
+		courseText.Text = C.realms[depth + 1].name .. "  •  " .. hp .. " HP"
+		healthBar.Size = px(238 * hp / C.durability[depth + 1], 8)
 	end
 	local activeLight = if lap
 		then lap.nextPoint
@@ -693,10 +920,10 @@ RunService.Heartbeat:Connect(function(dt)
 			elseif type(tracked) == "number" then "Tracking  •  " .. C.species[tracked][1]
 			else C.quest(p)
 	end
-	if left<=0 then
-		target=nodes.Heart.Position
-		name="Sanctuary"
-		quest.Text=if phase=="Collapse" then "Safety recall • collection secure" else "Rebuilding the seven labs"
+	if left <= 0 then
+		target = nodes.Heart.Position
+		name = "Sanctuary"
+		quest.Text = if phase == "Collapse" then "Safety recall • collection secure" else "Rebuilding the seven labs"
 	elseif lap or (carrying == 0 and tracked == "Den") then
 		destination = 1
 		local step = if lap then lap.nextPoint else 4
@@ -704,8 +931,10 @@ RunService.Heartbeat:Connect(function(dt)
 		name = C.course[step]
 		if lap then
 			local elapsedRace = t - lap.start
-			wallet.Text=if elapsedRace<0 then "Start in "..math.ceil(-elapsedRace) else string.format("%.1fs  /  %ds",elapsedRace,C.lapLimit)
-			muscle.Text=(step-1).." / 3 lights"
+			wallet.Text = if elapsedRace < 0
+				then "Start in " .. math.ceil(-elapsedRace)
+				else string.format("%.1fs  /  %ds", elapsedRace, C.lapLimit)
+			muscle.Text = (step - 1) .. " / 3 lights"
 			quest.Text = if elapsedRace < 0
 				then "Wait by the fox until GO"
 				elseif step == 4 then "All lights!  Return to the den"
@@ -719,25 +948,25 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	elseif carrying > 0 then
 		local realm = C.realm(carrying)
-		if realm==1 and pos.Z> -125 then
-			target=nodes.Heart.Position
-			name="Sanctuary"
+		if realm == 1 and pos.Z > -125 then
+			target = nodes.Heart.Position
+			name = "Sanctuary"
 		else
-			target=nodes["Exit"..realm].Position
-			name="EVAC"
-			destination=realm
+			target = nodes["Exit" .. realm].Position
+			name = "EVAC"
+			destination = realm
 		end
 		for _, g in nodes:GetChildren() do
 			if g.Name == "Warden" and g:GetAttribute("Target") == player.UserId then
 				local distance = math.floor((g.Position - pos).Magnitude)
-				quest.Text = C.realms[realm].guardian .. " • " .. distance .. " st • "..name
+				quest.Text = C.realms[realm].guardian .. " • " .. distance .. " st • " .. name
 				quest.TextColor3 = hex(if distance < 12 then "FF9985" else "FFF2C1")
 				break
 			end
 		end
-	elseif tracked=="Transit" then
-		target=nodes.Transit.Position
-		name="Transit"
+	elseif tracked == "Transit" then
+		target = nodes.Transit.Position
+		name = "Transit"
 	elseif tracked == 0 then
 		target = nodes["Plot" .. plot].Position
 		name = "My plot"
@@ -749,7 +978,9 @@ RunService.Heartbeat:Connect(function(dt)
 		local id = if onTrail then 2 else tracked or (if selected == 19 then 1 else selected)
 		if not tracked and not onTrail and p.pets[tostring(id)] then
 			for i = 1, #C.species do
-				if i==19 or nodes["Egg"..i]:GetAttribute("Active")==false then continue end
+				if i == 19 or nodes["Egg" .. i]:GetAttribute("Active") == false then
+					continue
+				end
 				if not p.pets[tostring(i)] and C.count(p) >= C.realms[C.realm(i)].need then
 					id = i
 					break
@@ -772,19 +1003,20 @@ RunService.Heartbeat:Connect(function(dt)
 			if seconds > 0 then
 				waiting = seconds
 			end
-			name = "Nest " .. (table.find(C.departments[realm],id) or 1)
-			if egg:GetAttribute("Active")==false then
-				quest.Text="This species is absent this round"
-				name="Rare chamber"
+			name = "Nest " .. (table.find(C.departments[realm], id) or 1)
+			if egg:GetAttribute("Active") == false then
+				quest.Text = "This species is absent this round"
+				name = "Rare chamber"
 			end
 		end
 	end
 	local final = target
-	target, name = Route.waypoint(pos, destination, target, name, carrying > 0,depth)
-	if left>0 and depth<destination and carrying==0 then
-		quest.Text=if closeGate then "Strike together • "..(2+p.strength).." damage per hit"
-			elseif depth==0 then "Train at the weights • break gate 01"
-			else "Break gate "..(depth+1).." • "..C.realms[depth+1].name
+	target, name = Route.waypoint(pos, destination, target, name, carrying > 0, depth)
+	if left > 0 and depth < destination and carrying == 0 then
+		quest.Text = if closeGate
+			then "Strike together • " .. (2 + p.strength) .. " damage per hit"
+			elseif depth == 0 then "Train at the weights • break gate 01"
+			else "Break gate " .. (depth + 1) .. " • " .. C.realms[depth + 1].name
 	end
 	if target ~= final then
 		waiting = nil
@@ -796,9 +1028,5 @@ RunService.Heartbeat:Connect(function(dt)
 		then name .. "  •  Ready in " .. waiting .. "s"
 		else name .. "   •   " .. (remaining or math.ceil(delta.Magnitude)) .. " st"
 	compass.Visible = not panel.Visible
-		and (
-			carrying > 0
-			or waiting ~= nil
-			or delta.Magnitude > (if lap or tracked=="Den" then 4 else 7)
-		)
+		and (carrying > 0 or waiting ~= nil or delta.Magnitude > (if lap or tracked == "Den" then 4 else 7))
 end)

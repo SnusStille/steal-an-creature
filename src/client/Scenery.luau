@@ -34,10 +34,10 @@ local function decorate(part, style, y, range)
 	draw(tag, id, stage, style >= 1000)
 	return tag
 end
-for _, home in { "Guide", "Burrow","FrogPool" } do
+for _, home in { "Guide", "Burrow", "FrogPool" } do
 	local pad = nodes:WaitForChild(home)
 	if not pad:FindFirstChild("Spirit") then
-		decorate(pad, if home=="FrogPool" then 12 else 22, 2.54, 64)
+		decorate(pad, if home == "FrogPool" then 12 else 22, 2.54, 64)
 	end
 end
 local function guardian(p)
@@ -56,7 +56,7 @@ local function guardian(p)
 		end
 		local tag = billboard(p, 9, 0, 120)
 		tag.AlwaysOnTop = p:GetAttribute("Target") == player.UserId
-		draw(tag, 30 + (p:GetAttribute("Realm")-1)%3, 1, false)
+		draw(tag, 30 + (p:GetAttribute("Realm") - 1) % 3, 1, false)
 	end)
 end
 nodes.ChildAdded:Connect(guardian)
@@ -99,14 +99,42 @@ for _, plr in Players:GetPlayers() do
 end
 for i = 1, C.plots do
 	local p = nodes:WaitForChild("Plot" .. i)
+	local crests = {}
+	local function medals()
+		local mask = p:GetAttribute("Crests") or 0
+		for j, realm in C.realms do
+			if bit32.extract(mask, j - 1) == 1 and not crests[j] then
+				local gem = Instance.new("Part")
+				gem.Name = realm.name .. " crest"
+				gem.Material = Enum.Material.Neon
+				gem.Anchored = true
+				gem.CanCollide, gem.CanQuery, gem.CanTouch = false, false, false
+				gem.Size = Vector3.new(0.89, 0.89, 0.41)
+				gem.Color = Color3.fromHex(realm.color)
+				local aim = Vector3.new(0, p.Position.Y, 0)
+				gem.CFrame = CFrame.lookAt(p.Position, aim)
+					* CFrame.new((j - 4) * 1.61, 1.15 + 0.19 * math.abs(j - 4), -6.2)
+					* CFrame.Angles(0, 0, math.pi * 0.25)
+				gem.Parent = p
+				crests[j] = gem
+			elseif bit32.extract(mask, j - 1) == 0 and crests[j] then
+				crests[j]:Destroy()
+				crests[j] = nil
+			end
+		end
+	end
+	p:GetAttributeChangedSignal("Crests"):Connect(medals)
+	medals()
 	local function display()
 		decorate(p, p:GetAttribute("Familiar") or 0, 3.8, 53)
 		p.Sign.StudsOffsetWorldSpace = Vector3.new(0, 7.8, 0)
 	end
 	p:GetAttributeChangedSignal("Familiar"):Connect(display)
-	for k=2,3 do
-		local slot=nodes:WaitForChild("Display"..i.."_"..k)
-		local function place() decorate(slot,slot:GetAttribute("Familiar") or 0,3.8,53) end
+	for k = 2, 3 do
+		local slot = nodes:WaitForChild("Display" .. i .. "_" .. k)
+		local function place()
+			decorate(slot, slot:GetAttribute("Familiar") or 0, 3.8, 53)
+		end
 		slot:GetAttributeChangedSignal("Familiar"):Connect(place)
 		place()
 	end
@@ -237,9 +265,81 @@ local function illuminate(t, pos, reduced, active, found, race)
 		dot.Transparency = if reduced then 0.1 else 0.32 - 0.31 * math.sin(phase)
 	end
 end
+-- Two mobile containment pods travel with the Secret and Divine nests.
+-- Nothing here controls loot. An absent encounter has no local pod.
+local vaults = {}
+for _, id in { 28, 29 } do
+	local egg = nodes:WaitForChild("Egg" .. id)
+	local pieces = {}
+	local function add(size, paint, transparency, mat)
+		local part = Instance.new("Part")
+		part.Name = "Stasis"
+		part.Anchored = true
+		part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+		part.Size = size
+		part.Material = mat or Enum.Material.Neon
+		part.Color = Color3.fromHex(paint)
+		part.Transparency = 1
+		part.CastShadow = false
+		part.Parent = egg
+		table.insert(pieces, { part = part, alpha = transparency or 0 })
+	end
+	local c = C.species[id][5]
+	add(Vector3.new(8.7, 7.6, 7.6), c, 0.72, Enum.Material.Glass)
+	pieces[1].part.Shape = Enum.PartType.Cylinder
+	for i = 1, 4 do
+		add(Vector3.new(0.45, 8.5, 0.83), "233D64", 0, Enum.Material.Metal)
+		add(Vector3.new(0.18, 5, 0.36), c)
+		add(Vector3.new(1.05, 1.05, 1.05), if i % 2 == 0 then c else "FFF09F")
+	end
+	for _ = 1, 2 do
+		add(Vector3.new(0.32, 8.2, 8.2), c, 0.18)
+		pieces[#pieces].part.Shape = Enum.PartType.Cylinder
+	end
+	table.insert(vaults, { egg = egg, pieces = pieces })
+end
+local function stasis(t, pos, reduced)
+	for _, v in vaults do
+		local egg = v.egg
+		local distance = (egg.Position - pos).Magnitude
+		local active = egg:GetAttribute("Active") and egg.Transparency < 0.5 and distance < 96
+		if not active then
+			if v.visible then
+				for _, item in v.pieces do
+					item.part.Transparency = 1
+				end
+				v.visible = false
+			end
+			continue
+		end
+		local phase = if reduced then 0 else t * 0.67
+		local u = if reduced then 0 else math.clamp((22 - distance) / 13, 0, 1)
+		local center = CFrame.new(egg.Position + Vector3.yAxis * 1.1)
+		local function place(i, frame, fade)
+			local item = v.pieces[i]
+			item.part.CFrame = frame
+			item.part.Transparency = item.alpha + (1 - item.alpha) * (fade or 0)
+		end
+		local sideways = CFrame.Angles(0, 0, math.pi * 0.5)
+		place(1, center * sideways, u)
+		for j = 0, 3 do
+			local m = center
+				* CFrame.Angles(0, j * math.pi * 0.5 + phase, 0)
+				* CFrame.new(0, 0, 3.8 + u * 1.3)
+				* CFrame.Angles(u * 0.23, 0, 0)
+			place(2 + j * 3, m)
+			place(3 + j * 3, m * CFrame.new(0, 0.3, 0.49))
+			place(4 + j * 3, m * CFrame.new(0, 5 + 0.26 * math.sin(phase * 3 + j), 0) * CFrame.Angles(0.7, phase, 0.7))
+		end
+		place(14, center * CFrame.new(0, -3.74, 0) * sideways)
+		place(15, center * CFrame.new(0, 4.2 + 1.9 * u, 0) * sideways)
+		v.visible = true
+	end
+end
 local last = 0
 return function(t, pos, reduced, activeLight, done, race)
 	illuminate(t, pos, reduced, activeLight, done, race)
+	stasis(t, pos, reduced)
 	for plr, tag in followers do
 		if tag.Parent then
 			local offset = if reduced then 0 else math.sin(t * 3) * 0.32
@@ -259,9 +359,10 @@ return function(t, pos, reduced, activeLight, done, race)
 	Lighting.ClockTime = if reduced then 14 else 14 + 6 * math.cos(t * math.pi / 150)
 	local tint = Color3.new(1, 1, 1)
 	for i, realm in C.realms do
-		local mid=Vector3.new(0,0,-C.center(i))
-		tint=tint:Lerp(theme[i] or Color3.fromHex(realm.color),math.clamp(1-(pos-mid).Magnitude/85,0,1)*.33)
+		local mid = Vector3.new(0, 0, -C.center(i))
+		tint =
+			tint:Lerp(theme[i] or Color3.fromHex(realm.color), math.clamp(1 - (pos - mid).Magnitude / 85, 0, 1) * 0.33)
 	end
-	local hue=C.tints[nodes:GetAttribute("Weather") or 1]
-	skies.TintColor=tint:Lerp(Color3.fromHex(hue),.14)
+	local hue = C.tints[nodes:GetAttribute("Weather") or 1]
+	skies.TintColor = tint:Lerp(Color3.fromHex(hue), 0.14)
 end

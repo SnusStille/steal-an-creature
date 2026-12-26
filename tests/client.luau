@@ -21,8 +21,14 @@ local function object(kind)
 		kind = kind,
 		attrs = {},
 		children = {},
-		Activated = signal(), MouseEnter=signal(),MouseLeave=signal(),MouseButton1Up=signal(),MouseButton1Down=signal(), CanvasPosition=r.Vector2.zero,
+		Activated = signal(),
+		MouseEnter = signal(),
+		MouseLeave = signal(),
+		MouseButton1Up = signal(),
+		MouseButton1Down = signal(),
+		CanvasPosition = r.Vector2.zero,
 		Triggered = signal(),
+		PromptButtonHoldBegan = signal(),
 		AbsoluteSize = r.Vector2.new(850, 420),
 	}, {
 		__index = class,
@@ -46,8 +52,10 @@ end
 function class:GetAttribute(k)
 	return self.attrs[k]
 end
-function class:GetPropertyChangedSignal()
-	return signal()
+function class:GetPropertyChangedSignal(key)
+	self.signals = self.signals or {}
+	self.signals[key] = self.signals[key] or signal()
+	return self.signals[key]
 end
 function class:GetAttributeChangedSignal()
 	return signal()
@@ -83,12 +91,13 @@ for _, o in d.Workspace.Bloomwake.Nodes:GetChildren() do
 	child.Name = o.Name
 	child.Position = o.CFrame.Position
 	child.Interact = object("ProximityPrompt")
-	child.Sign = {Title={}}
+	child.Interact.HoldDuration = 0.16
+	child.Sign = { Title = {} }
 	child.Parent = nodes
 end
 nodes.ChildAdded = signal()
-nodes.attrs.Depth=7
-nodes.attrs.Epoch=999
+nodes.attrs.Depth = 7
+nodes.attrs.Epoch = 999
 local player = object("Player")
 player.PlayerGui = object("PlayerGui")
 player.Character = object("Model")
@@ -102,7 +111,7 @@ local RS = object("ReplicatedStorage")
 RS.Action = action
 RS.Update = { OnClientEvent = update }
 RS.Bloom = object("Folder")
-RS.Bloom.Audio=d.ReplicatedStorage.Bloom.Audio
+RS.Bloom.Audio = d.ReplicatedStorage.Bloom.Audio
 RS.Bloom.Catalog = d.ReplicatedStorage.Bloom.Catalog
 RS.Bloom.Glyphs = d.ReplicatedStorage.Bloom.Glyphs
 local heart = signal()
@@ -116,7 +125,7 @@ local services = {
 		end,
 	},
 	ReplicatedStorage = RS,
-	RunService = { Heartbeat = heart },
+	RunService = { Heartbeat = heart, PreSimulation = signal(), PreAnimation = signal() },
 	TweenService = {
 		Create = function()
 			return object("Tween")
@@ -124,8 +133,15 @@ local services = {
 	},
 	UserInputService = { InputBegan = signal() },
 	GuiService = {},
-	Lighting = object("Lighting"),SoundService=object("SoundService"),
-	CollectionService={GetInstanceAddedSignal=signal,GetInstanceRemovedSignal=signal,GetTagged=function()return {}end},
+	Lighting = object("Lighting"),
+	SoundService = object("SoundService"),
+	CollectionService = {
+		GetInstanceAddedSignal = signal,
+		GetInstanceRemovedSignal = signal,
+		GetTagged = function()
+			return {}
+		end,
+	},
 }
 local workspace = object("Workspace")
 workspace.GetServerTimeNow = function()
@@ -188,6 +204,116 @@ local function click(name)
 	button.Activated:fire()
 end
 send()
+do
+	local function find(o, k)
+		if o.kind == k or o.Name == k then
+			return o
+		end
+		for _, v in o.children do
+			local found = find(v, k)
+			if found then
+				return found
+			end
+		end
+	end
+	local canvas = player.PlayerGui.children[1].children[1]
+	local hud, compass, event, panel, keys =
+		find(canvas, "Wallet"),
+		find(canvas, "Compass"),
+		find(canvas, "Countdown"),
+		find(canvas, "FieldKit"),
+		find(canvas, "Shortcuts")
+	local function scale(o)
+		return find(o, "UIScale").Scale
+	end
+	for _, dims in
+		{ { 320, 568 }, { 360, 740 }, { 393, 810 }, { 545, 287 }, { 568, 320 }, { 768, 1024 }, { 1024, 768 }, {
+			1920,
+			1080,
+		}, {
+			850,
+			420,
+		} }
+	do
+		local w, h = dims[1], dims[2]
+		canvas.AbsoluteSize = r.Vector2.new(w, h)
+		canvas:GetPropertyChangedSignal("AbsoluteSize"):fire()
+		assert(hud.Size.X.Offset * scale(hud) + event.Size.X.Offset * scale(event) < w - 24)
+		assert(panel.Size.X.Offset * scale(panel) <= w - 12 and panel.Size.Y.Offset * scale(panel) <= h - 10)
+		local centre = compass.Position.X.Scale * w + compass.Position.X.Offset
+		local radius = compass.Size.X.Offset * scale(compass) * 0.5
+		assert(centre + radius <= w - 5)
+		for _, v in keys.children do
+			if v.kind == "TextButton" and v.Visible ~= false then
+				local right = keys.Position.X.Offset + (v.Position.X.Offset + v.Size.X.Offset) * scale(keys)
+				local bottom = keys.Position.Y.Offset + (v.Position.Y.Offset + v.Size.Y.Offset) * scale(keys)
+				assert(right < centre - radius and bottom < h - 95, "HUD bounds at " .. w .. "x" .. h)
+			end
+		end
+	end
+	local now = workspace.GetServerTimeNow
+	click("Journal")
+	workspace.GetServerTimeNow = function()
+		return 1293
+	end
+	heart:fire(0.1)
+	assert(panel.Visible and not keys.Visible and find(panel, "MenuClock").Text == "Collapse  0:06")
+	workspace.GetServerTimeNow = now
+	click("×")
+	print("HUD: 9 simulated canvas sizes, menu countdown and shortcut bounds passed")
+end
+do
+	local egg = nodes.Egg28
+	local position = player.Character.HumanoidRootPart.Position
+	local function visible()
+		local n = 0
+		for _, v in egg.children do
+			if v.Name == "Stasis" and v.Transparency < 1 then
+				n += 1
+			end
+		end
+		return n
+	end
+	egg.attrs.Active = true
+	egg.Transparency = 0
+	player.Character.HumanoidRootPart.Position = egg.Position + r.Vector3.zAxis * 42
+	heart:fire(0.1)
+	assert(visible() == 15)
+	player.Character.HumanoidRootPart.Position = egg.Position
+	heart:fire(0.1)
+	assert(visible() == 14)
+	egg.attrs.Active = false
+	heart:fire(0.1)
+	assert(visible() == 0)
+	player.Character.HumanoidRootPart.Position = position
+	print("Rare encounter pod: active, approach, release and absence passed")
+end
+do
+	local clock = workspace.GetServerTimeNow
+	local shoulder = {
+		C0 = r.CFrame.identity,
+		Transform = r.CFrame.identity,
+		Parent = player.Character,
+		IsA = function(_, k)
+			return k == "Motor6D"
+		end,
+	}
+	player.Character.RightShoulder = shoulder
+	nodes.Door1.Interact.PromptButtonHoldBegan:fire(player)
+	workspace.GetServerTimeNow = function()
+		return 1001.16
+	end
+	services.RunService.PreSimulation:fire()
+	assert(shoulder.Transform ~= r.CFrame.identity)
+	services.RunService.PreAnimation:fire()
+	assert(shoulder.Transform == r.CFrame.identity)
+	p.reduced = true
+	services.RunService.PreSimulation:fire()
+	assert(shoulder.Transform == r.CFrame.identity)
+	p.reduced = false
+	workspace.GetServerTimeNow = clock
+	print("Embedded strike: shoulder wind-up, release, restoration and reduced motion passed")
+end
 click("Journal")
 click("Track this species")
 send(1)
@@ -299,21 +425,21 @@ click("Journal")
 click("Map")
 click("Pets")
 click("Favorite")
-assert(action.sent[1]=="Favorite")
+assert(action.sent[1] == "Favorite")
 click("Lock")
-assert(action.sent[1]=="Lock")
+assert(action.sent[1] == "Lock")
 click("Place")
-assert(action.sent[1]=="Place")
+assert(action.sent[1] == "Place")
 click("Name")
 click("All")
-p.bag["1"]=3
+p.bag["1"] = 3
 click("Bag")
 click("All")
 click("Use item")
-assert(action.sent[1]=="Use" and action.sent[2]==1)
+assert(action.sent[1] == "Use" and action.sent[2] == 1)
 click("Options")
 click("Music   50%")
-assert(action.sent[1]=="Music")
+assert(action.sent[1] == "Music")
 click("Map")
 click("Track Firefly Dash")
 print("Embedded Firefly HUD: map, start, cancel, lights, return gate, finish and retry passed")
@@ -342,8 +468,8 @@ workspace.Raycast = function()
 	return { Position = r.Vector3.zero }
 end
 RS.Bushfox = object("Folder")
-RS.Sporeling=object("Folder")
-nodes.Egg1.Transparency=0
+RS.Sporeling = object("Folder")
+nodes.Egg1.Transparency = 0
 env.RaycastParams = {
 	new = function()
 		return {}
@@ -377,11 +503,13 @@ local mock = {
 	end,
 }
 env.require = function(mod)
-	if mod==RS.Bloom.Catalog then return C end
+	if mod == RS.Bloom.Catalog then
+		return C
+	end
 	return mock
 end
-local actors=luau.load(f.Companions.Source,{debugName="Companions",environment=env})()
-local fox=actors[2]
+local actors = luau.load(f.Companions.Source, { debugName = "Companions", environment = env })()
+local fox = actors[2]
 local root = object("Root")
 root.Position = r.Vector3.new(0, 4, 18)
 root.CFrame = r.CFrame.new(root.Position)
@@ -411,39 +539,47 @@ end
 player.attrs.Familiar = 0
 present(0, 5)
 assert(root.Spirit.Enabled and count == 2)
-player.attrs.Familiar=11
-actors[1].changed(nil,p,0,nil,"Shell blocked the guardian")
+player.attrs.Familiar = 11
+actors[1].changed(nil, p, 0, nil, "Shell blocked the guardian")
 present(0)
-assert(shown.Shell and count==3)
+assert(shown.Shell and count == 3)
 print("Embedded frog controller: pond, follower and shell reaction passed")
 print("Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors")
 
 -- Traverse every path through the seven shared bulkheads.
-local route=run(f.Route)
-local V=r.Vector3.new
-local function walk(pos,goal,dest)
-	pos*=V(1,0,1)
-	goal*=V(1,0,1)
-	for k=1,880 do
-		if (pos-goal).Magnitude<2 then return end
-		local aim=route.waypoint(pos,dest,goal,"End",false,7)
-		local delta=aim-pos
-		assert(delta.Magnitude>0)
-		pos+=delta.Unit*math.min(1.7,delta.Magnitude)
-		for j=1,7 do
-			if math.abs(-pos.Z-C.gate(j))<3 then assert(math.abs(pos.X)<11,"Gate obstruction "..j.." "..tostring(pos)) end
+local route = run(f.Route)
+local V = r.Vector3.new
+local function walk(pos, goal, dest)
+	pos *= V(1, 0, 1)
+	goal *= V(1, 0, 1)
+	for k = 1, 880 do
+		if (pos - goal).Magnitude < 2 then
+			return
+		end
+		local aim = route.waypoint(pos, dest, goal, "End", false, 7)
+		local delta = aim - pos
+		assert(delta.Magnitude > 0)
+		pos += delta.Unit * math.min(1.7, delta.Magnitude)
+		for j = 1, 7 do
+			if math.abs(-pos.Z - C.gate(j)) < 3 then
+				assert(math.abs(pos.X) < 11, "Gate obstruction " .. j .. " " .. tostring(pos))
+			end
 		end
 	end
-	error("Route did not converge "..tostring(goal))
+	error("Route did not converge " .. tostring(goal))
 end
-for n=1,29 do
-	if n==19 then continue end
-	local pos=nodes["Egg"..n].Position
-	for m=1,29 do
-		if m==19 then continue end
-		walk(pos,nodes["Egg"..m].Position,C.realm(m))
+for n = 1, 29 do
+	if n == 19 then
+		continue
 	end
-	walk(nodes.Plot1.Position,pos,C.realm(n))
-	walk(pos,nodes.Plot6.Position,0)
+	local pos = nodes["Egg" .. n].Position
+	for m = 1, 29 do
+		if m == 19 then
+			continue
+		end
+		walk(pos, nodes["Egg" .. m].Position, C.realm(m))
+	end
+	walk(nodes.Plot1.Position, pos, C.realm(n))
+	walk(pos, nodes.Plot6.Position, 0)
 end
 print("Compass: 784 nest pairs and 56 plot routes passed through the bulkheads")

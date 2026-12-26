@@ -60,9 +60,9 @@ for name,kind,cf,sz,col,material,alpha,motion in json.load(open('build/parts.jso
     obj.matrix_world=transform@m@Matrix.Diagonal(Vector(sz+[1]))
 # Render the same quantized vertex colors as the runtime path. Output is a
 # geometry reconstruction, not a capture of Roblox lighting or skinning.
-def read_fox():
+def read_skin(species):
     import struct, io
-    file=io.BytesIO(open('assets/bushfox/Bushfox.bfx','rb').read())
+    file=io.BytesIO(open(f'assets/{species.lower()}/{species}.bfx','rb').read())
     def read(fmt):
         fmt='<'+fmt
         return struct.unpack(fmt,file.read(struct.calcsize(fmt)))
@@ -83,22 +83,23 @@ def read_fox():
         if (vertices[b-1]-vertices[a-1]).cross(vertices[c-1]-vertices[a-1]).length>1e-8:
             faces.append((a-1,b-1,c-1))
             smooth.append(s)
-    mesh=bpy.data.meshes.new("BFX2 • Bushfox")
+    mesh=bpy.data.meshes.new(f"BFX2 • {species}")
     mesh.from_pydata(vertices,[],faces)
     mesh.update()
     col=mesh.color_attributes.new(name="Coat",type='FLOAT_COLOR',domain='POINT')
     for i,c in enumerate(colors):col.data[i].color=c
     for i,poly in enumerate(mesh.polygons):poly.use_smooth=smooth[i]
-    mat=bpy.data.materials.new('Bushfox • native colors')
+    mat=bpy.data.materials.new(f'{species} • native colors')
     mat.use_nodes=True
     attr=mat.node_tree.nodes.new('ShaderNodeAttribute')
     attr.attribute_name='Coat'
     mat.node_tree.links.new(attr.outputs[0],mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
     mesh.materials.append(mat)
     return mesh
-fox=read_fox()
-for name,loc,heading,size in [('Guide',(8,-12,1.2),-.84,1.04),('Burrow',(-24,131,1.2),.42,1.18)]:
-    o=bpy.data.objects.new(name,fox)
+fox=read_skin('Bushfox')
+frog=read_skin('Sporeling')
+for name,loc,heading,size in [('FrogPool',(11,111,1.2),-.46,1.18),('Guide',(8,-12,1.2),-.84,1.04),('Burrow',(-24,131,1.2),.42,1.18)]:
+    o=bpy.data.objects.new(name,frog if name=='FrogPool' else fox)
     sc.collection.objects.link(o)
     o.location=loc
     o.rotation_euler[2]=math.pi+heading
@@ -111,10 +112,10 @@ cam.data.clip_end=1600
 def render(title,target,offset,scale):
     if title not in os.getenv("MAPS","Entrance Deck Facility").split():return
     # Match the warm pool of light at the mouth of the den.
-    if title=="Grove":
-        bpy.ops.object.light_add(type="POINT",location=(-20,128,7))
+    if title=="Pond":
+        bpy.ops.object.light_add(type="POINT",location=(14,105,8))
         key=bpy.context.object
-        key.data.energy=1320
+        key.data.energy=2700
         key.data.shadow_soft_size=2.2
         key.data.color=(1,.87,.67)
     for o in sc.objects:
@@ -124,7 +125,7 @@ def render(title,target,offset,scale):
     cam.data.ortho_scale=scale
     sc.render.filepath=os.path.abspath(os.getenv('MAP_OUT','docs')+'/'+title+'.png')
     bpy.ops.render.render(write_still=True)
-    if title=='Grove':bpy.data.objects.remove(key,do_unlink=True)
+    if title=='Pond':bpy.data.objects.remove(key,do_unlink=True)
 render("Facility",(0,389,14),(740,-325,650),965)
 render("Deck",(0,36,6),(44,-182,139),235)
 render("Forest",(0,145,3),(4,-28,130),167)
@@ -132,5 +133,13 @@ cam.data.type="PERSP"
 cam.data.lens=25
 render("Entrance",(0,89,22),(0,-89,-7),170)
 render("Court",(0,89,20),(6,-123,15),160)
+cam.data.lens=40
+render("Pond",(11,111,3.3),(-1,-12,2.65),10)
 if os.getenv("SAVE_WORLD"):
+    for obj in sc.objects:obj.hide_render=False
+    cam.data.lens=25
+    cam.location=Vector((0,0,15))
+    cam.rotation_euler=Vector((0,89,7)).to_track_quat('-Z','Y').to_euler()
+    bpy.context.preferences.filepaths.save_version=0
+    sc.render.filepath="//ARK07.png"
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.getenv("SAVE_WORLD")),compress=True)
