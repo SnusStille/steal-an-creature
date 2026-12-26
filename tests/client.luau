@@ -342,6 +342,8 @@ workspace.Raycast = function()
 	return { Position = r.Vector3.zero }
 end
 RS.Bushfox = object("Folder")
+RS.Sporeling=object("Folder")
+nodes.Egg1.Transparency=0
 env.RaycastParams = {
 	new = function()
 		return {}
@@ -374,10 +376,12 @@ local mock = {
 		shown[clip] = true
 	end,
 }
-env.require = function(_)
+env.require = function(mod)
+	if mod==RS.Bloom.Catalog then return C end
 	return mock
 end
-local fox = luau.load(f.Bushfox.Source, { debugName = "Bushfox", environment = env })()
+local actors=luau.load(f.Companions.Source,{debugName="Companions",environment=env})()
+local fox=actors[2]
 local root = object("Root")
 root.Position = r.Vector3.new(0, 4, 18)
 root.CFrame = r.CFrame.new(root.Position)
@@ -406,7 +410,12 @@ for _, clip in { "Idle", "Excited", "Capture", "Hatch", "Evolve", "Walk", "Follo
 end
 player.attrs.Familiar = 0
 present(0, 5)
-assert(root.Spirit.Enabled and count == 1)
+assert(root.Spirit.Enabled and count == 2)
+player.attrs.Familiar=11
+actors[1].changed(nil,p,0,nil,"Shell blocked the guardian")
+present(0)
+assert(shown.Shell and count==3)
+print("Embedded frog controller: pond, follower and shell reaction passed")
 print("Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors")
 
 -- Traverse every path through the seven shared bulkheads.

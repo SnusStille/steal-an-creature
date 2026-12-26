@@ -3,10 +3,14 @@
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Mesh = require(script.Parent:WaitForChild("BushfoxMesh"))
+local Mesh = require(script.Parent:WaitForChild("Skin"))
 local player = Players.LocalPlayer
 local nodes = workspace:WaitForChild("Bloomwake"):WaitForChild("Nodes")
-local Fox = {}
+local C=require(RS.Bloom.Catalog)
+local function controller(species,assetName,homes)
+local Fox={}
+local keyName=tostring(species)
+local shieldAt=0
 local asset, portrait
 local actors = {}
 local reduced = false
@@ -15,8 +19,8 @@ local lastCarry = 0
 local function clock()
 	return workspace:GetServerTimeNow()
 end
-local function isFox(style)
-	return math.floor((style or 0) % 1000 / 10) == 2
+local function matches(style)
+	return math.floor((style or 0) % 1000 / 10) == species
 end
 local function stop(key)
 	local a = actors[key]
@@ -29,7 +33,7 @@ local function stop(key)
 	a.part:Destroy()
 	actors[key] = nil
 end
-local function pose(key, scale, root, clip, seconds, tag, aura)
+local function pose(key, scale, root, clip, seconds, tag, aura, variant)
 	local actor = actors[key]
 	if actor and actor.scale ~= scale then
 		stop(key)
@@ -44,6 +48,10 @@ local function pose(key, scale, root, clip, seconds, tag, aura)
 	actor.tag = tag
 	if tag then
 		tag.Enabled = false
+	end
+	if actor.variant~=variant then
+		actor.variant=variant
+		actor.part.Color=if variant and variant>1 then Color3.new(1,1,1):Lerp(Color3.fromHex(C.tints[variant]),.52) else Color3.new(1,1,1)
 	end
 	if aura ~= actor.aura then
 		actor.aura = aura
@@ -107,21 +115,22 @@ function Fox.preview(box, fallback, study)
 		portrait = { model = actor, view = view, angle = 0, study = study, clip = "Idle", start = clock() }
 	end)
 	if not ok then
-		warn("Bushfox preview unavailable", err)
+		warn(assetName.." preview unavailable", err)
 		return nil
 	end
 	return portrait
 end
 
-function Fox.changed(old, p, id, found)
+function Fox.changed(old, p, id, found, msg)
+	if species==1 and msg and string.find(msg,"Shell blocked",1,true) then shieldAt=clock() end
 	reduced = p.reduced
-	if found == 2 then
+	if found == species then
 		pop = clock()
 	end
-	if old and old.pets["2"] and p.pets["2"] and old.pets["2"].stage < p.pets["2"].stage then
+	if old and old.pets[keyName] and p.pets[keyName] and old.pets[keyName].stage < p.pets[keyName].stage then
 		flash = clock()
 	end
-	if id == 2 and lastCarry ~= 2 then
+	if id == species and lastCarry ~= species then
 		sceneAt = clock()
 	end
 	lastCarry = id
@@ -159,18 +168,18 @@ local function update(t, localRoot)
 	for _, a in actors do
 		a.seen = false
 	end
-	for _, home in { "Guide", "Burrow" } do
+	for _, home in homes do
 		local den = nodes:FindFirstChild(home)
 		if den then
 			local dist = (den.Position - here).Magnitude
-			if dist < 78 and (home == "Guide" or nodes.Egg2.Transparency < 0.5 or t - sceneAt < 1.15) then
+			if dist < 78 and (home == "Guide" or nodes["Egg"..species].Transparency < 0.5 or t - sceneAt < 1.15) then
 				local point = den.Position + Vector3.yAxis * 0.25
 				local target = Vector3.new(here.X, point.Y, here.Z)
 				local look = if dist < 18 and (point - target).Magnitude > 1 then target else point + Vector3.zAxis
-				local clip = if home == "Burrow" and t - sceneAt < 1.15
+				local clip = if home ~= "Guide" and t - sceneAt < 1.15
 					then "Capture"
 					elseif dist < 8 then "Excited"
-					elseif home == "Burrow" and dist > 25 then "Sleep"
+					elseif home ~= "Guide" and dist > 25 then "Sleep"
 					else "Idle"
 				pose(
 					den,
@@ -188,7 +197,7 @@ local function update(t, localRoot)
 		local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 		local reveal = plr == player and t - pop < 1.58
 		local evolve = plr == player and t - flash < 2.39
-		if root and (isFox(style) or reveal or evolve) and (here - root.Position).Magnitude < 76 then
+		if root and (matches(style) or reveal or evolve) and (here - root.Position).Magnitude < 76 then
 			local speed = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
 			local current = actors[plr]
 			local still = if current then current.still or t else t
@@ -198,25 +207,31 @@ local function update(t, localRoot)
 			local clip = if reveal
 				then "Hatch"
 				elseif evolve then "Evolve"
-				elseif speed > 24 then "Fleet"
+				elseif plr==player and t-shieldAt<1.38 then "Shell"
+				elseif speed > 24 and species==2 then "Fleet"
 				elseif speed > 15 then "Run"
 				elseif speed > 9 then "Follow"
 				elseif speed > 1 then "Walk"
 				elseif t - still > 18 then "Sleep"
 				else "Idle"
-			local tag = if isFox(style) then root:FindFirstChild("Spirit") else nil
-			local scale = if isFox(style) then 0.52 + 0.098 * (style % 10) else 0.71
-			pose(plr, scale, position(root), clip, nil, tag, style >= 1000)
+			local tag = if matches(style) then root:FindFirstChild("Spirit") else nil
+			local scale = if matches(style) then 0.52 + 0.098 * (style % 10) else 0.71
+			if matches(style) then scale *= (plr:GetAttribute("SizePct") or 100)/100 end
+			local goal=position(root)
+			if not matches(style) then goal*=CFrame.new(5,0,0) end
+			pose(plr,scale,goal,clip,nil,tag,style>=1000,if matches(style) then plr:GetAttribute("Variant") else nil)
 			actors[plr].still = still
 		end
 	end
 	for i = 1, 6 do
-		local plot = nodes["Plot" .. i]
+		for k=1,3 do
+		local plot = if k==1 then nodes["Plot"..i] else nodes["Display"..i.."_"..k]
 		local style = plot:GetAttribute("Familiar") or 0
-		if isFox(style) and (plot.Position - here).Magnitude < 49 then
+		if matches(style) and (plot.Position - here).Magnitude < 49 then
 			local v = plot.Position + Vector3.yAxis * 0.12
 			local goal = CFrame.lookAt(v, Vector3.new(0, v.Y, 0))
-			pose(plot, 0.74, goal, "Idle", nil, plot:FindFirstChild("Spirit"), style >= 1000)
+			pose(plot, (if k==1 then 1.13 else .86)*(plot:GetAttribute("SizePct") or 100)/100, goal, "Idle", nil, plot:FindFirstChild("Spirit"), style >= 1000,plot:GetAttribute("Variant"))
+		end
 		end
 	end
 	for key, a in actors do
@@ -231,13 +246,14 @@ task.spawn(function()
 	ground.FilterDescendantsInstances = { workspace.Bloomwake }
 	ground.RespectCanCollide = true
 	local ok, result = pcall(function()
-		return Mesh.load(RS:WaitForChild("Bushfox", 12))
+		return Mesh.load(RS:WaitForChild(assetName, 12))
 	end)
 	if not ok then
-		warn("Mossy Bushfox: 2D portraits active. Check Allow Mesh / Image APIs and client memory.", result)
+		warn(assetName.." • 2D portraits active. Check Allow Mesh / Image APIs and client memory.", result)
 		return
 	end
 	asset = result
+	asset.label=C.species[species][1]
 	local elapsed = 0
 	local conn
 	conn = RunService.Heartbeat:Connect(function(dt)
@@ -253,8 +269,13 @@ task.spawn(function()
 			for k in actors do
 				stop(k)
 			end
-			warn("Bushfox display paused", err)
+			warn(assetName.." display paused", err)
 		end
 	end)
 end)
 return Fox
+end
+return {
+	[2]=controller(2,"Bushfox",{"Guide","Burrow"}),
+	[1]=controller(1,"Sporeling",{"FrogPool"}),
+}

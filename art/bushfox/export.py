@@ -34,12 +34,12 @@ sc.render.resolution_x=sc.render.resolution_y=1400
 sc.cycles.samples=48
 sc.render.filepath='//previews/hero.png'
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'MossyBushfox.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(OUT/(NAME+'.blend')),compress=True)
 pick(fox)
-glb(OUT/'MossyBushfox.glb')
+glb(OUT/(NAME+'.glb'))
 choose('Idle')
 arm.pose_position='REST'
-fbx(OUT/'MossyBushfox.fbx')
+fbx(OUT/(NAME+'.fbx'))
 arm.pose_position='POSE'
 for key in actions:
     choose(key)
@@ -51,7 +51,7 @@ arm.pose_position='REST'
 lod=fox.copy()
 lod.data=mesh.copy()
 sc.collection.objects.link(lod)
-lod.name="Bushfox_Travel"
+lod.name=CODE+"_Travel"
 select(lod)
 lod.modifiers.clear()
 hold=lod.vertex_groups.new(name="Preserve")
@@ -59,16 +59,16 @@ for tag,start,end in components:
     if tag in ('Leaflight','Glint','Truffle','Smile','Closed lid','Hood','Mask','Lash'):
         hold.add(list(range(start,end)),1,'REPLACE')
 dec=lod.modifiers.new('Travel','DECIMATE')
-dec.ratio=.52
+dec.ratio=.52 if CODE=="Bushfox" else min(.82,8200/sum(len(f)-2 for f in faces))
 dec.vertex_group=hold.name
 dec.vertex_group_factor=18
 dec.invert_vertex_group=True
 dec.use_collapse_triangulate=True
 bpy.ops.object.modifier_apply(modifier=dec.name)
 lod.vertex_groups.remove(lod.vertex_groups['Preserve'])
-lod.modifiers.new('Briar','ARMATURE').object=rig
+lod.modifiers.new(RIG_NAME,'ARMATURE').object=rig
 pick(lod)
-fbx(OUT/'MossyBushfox_Roblox.fbx')
+fbx(OUT/(NAME+'_Roblox.fbx'))
 arm.pose_position='POSE'
 # Packed little endian records. Convert Blender right-handed Z-up to Roblox -Z forward.
 basis=Matrix(((-1,0,0),(0,0,1),(0,1,0)))
@@ -115,7 +115,7 @@ def runtime(obj,path):
                 put('hhhh',*(round(x*32767) for x in (q.x,q.y,q.z,q.w)))
     path.write_bytes(buf)
     print("EXPORT",obj.name,len(mesh.vertices),len(mesh.loop_triangles),len(buf))
-runtime(lod,OUT/'Bushfox.bfx')
+runtime(lod,OUT/(CODE+'.bfx'))
 bpy.data.objects.remove(lod,do_unlink=True)
 choose('Idle')
 sc.render.resolution_x=sc.render.resolution_y=res

@@ -72,7 +72,7 @@ function I.pets(body,p,selected,selectPet,portrait,send,refresh,study)
 		button(details,if a.locked then "Unlock" else "Lock",124,151,110,31,function() toggle("Lock") end,"9ADEFF")
 		button(details,if placed(selected) then "Remove" else "Place",8,189,108,31,function() toggle("Place") end)
 		button(details,if p.equip==selected then "Unequip" else "Equip",124,189,110,31,function() toggle("Equip") end)
-		button(details,if selected==2 then "3D study" else "Details & evolution",8,227,226,32,function() study(selected) end,"A9F6FF")
+		button(details,if selected<=2 then "3D study" else "Details & evolution",8,227,226,32,function() study(selected) end,"A9F6FF")
 	end
 	search:GetPropertyChangedSignal("Text"):Connect(function() query=search.Text offset=0 show() end)
 	show()

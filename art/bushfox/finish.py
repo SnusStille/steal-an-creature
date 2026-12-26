@@ -1,13 +1,13 @@
 def linear(v):return (max(0,min(1,v/255))**2.2)
-mesh=bpy.data.meshes.new("MossyBushfox")
+mesh=bpy.data.meshes.new(NAME)
 mesh.from_pydata(verts,[],faces)
 mesh.update()
-fox=bpy.data.objects.new("MossyBushfox",mesh)
+fox=bpy.data.objects.new(NAME,mesh)
 sc.collection.objects.link(fox)
 for i,f in enumerate(mesh.polygons):f.use_smooth=uv[i][2]
 vcol=mesh.color_attributes.new(name="Coat",type='FLOAT_COLOR',domain='POINT')
 for co,col in zip(vcol.data,cols):co.color=(*map(linear,col),1)
-mat=bpy.data.materials.new('Briar | summer coat')
+mat=bpy.data.materials.new(RIG_NAME+' | surface')
 mat.use_nodes=True
 mesh.materials.append(mat)
 nodes=mat.node_tree.nodes; link=mat.node_tree.links.new
@@ -22,8 +22,18 @@ def select(ob):
     bpy.context.view_layer.objects.active=ob
     ob.select_set(True)
 select(fox)
-print('Bushfox',len(verts),'vertices',len(components),'sweeps',sum(len(f)-2 for f in faces),'triangles')
-if os.getenv('BAKE'):exec((Path(__file__).parent/'bake.py').read_text())
+print(NAME,len(verts),'vertices',len(components),'sweeps',sum(len(f)-2 for f in faces),'triangles')
+if os.getenv('BAKE'):exec((LIB/'bake.py').read_text())
+if CODE=="Sporeling":
+    emission=nodes.new("ShaderNodeAttribute")
+    glow=mesh.color_attributes.new(name="Lumen",type="FLOAT_COLOR",domain="POINT")
+    for v in glow.data:v.color=(0,0,0,1)
+    for tag,start,end in components:
+        if tag in ('Lamella','Phosphor'):
+            for j in range(start,end):glow.data[j].color=(.01,.92,.79,1)
+    emission.attribute_name='Lumen'
+    link(emission.outputs[0],shader.inputs['Emission Color'])
+    shader.inputs['Emission Strength'].default_value=1.55
 if os.getenv('RIG'):exec((Path(__file__).parent/'rig.py').read_text())
 def aim(o,p):o.rotation_euler=(V(p)-o.location).to_track_quat('-Z','Y').to_euler()
 sc.render.engine='CYCLES'
@@ -62,6 +72,10 @@ sc.render.resolution_percentage=100
 views={'hero':((-6.9,-10,1.67),(0,.409,2.08),5.77),'front':((0,-10,.6),(0,0,2.12),4.86),
        'side':((-10,0,1.26),(0,.883,2.06),6.84),'back':((0,10,1.39),(0,.64,2),5.14),
        'face':((-2.5,-10,.53),(0,-1.03,2.96),2.93)}
+if CODE=='Sporeling':
+    views={'hero':((-6.3,-10,.6),(0,0,1.77),5.47),'front':((0,-10,1.37),(0,0,1.79),5.39),
+      'side':((-10,0,1.5),(0,-.10,1.74),5.92),'back':((0,10,1.6),(0,0,1.66),5.16),
+      'face':((-2.5,-10,.4),(0,-.94,1.94),3.94)}
 def view(key):
     delta,p,width=views[key]
     cam.location=V(delta)+V(p)
@@ -71,14 +85,14 @@ view('hero')
 res=int(os.getenv('RES',612))
 sc.render.resolution_x=sc.render.resolution_y=res
 select(fox)
-if os.getenv("EXPORT"):exec((Path(__file__).parent/'export.py').read_text())
+if os.getenv("EXPORT"):exec((LIB/'export.py').read_text())
 for key in os.getenv('VIEWS','hero front side back').split():
     view(key)
-    if os.getenv("RIG"):choose("Idle",91 if key=="hero" else 0)
+    if os.getenv("RIG"):choose("Idle",91 if CODE=='Bushfox' and key=="hero" else 0)
     sc.render.filepath=str((OUT/'previews' if os.getenv("DELIVER") else TEMP)/(key+'.png'))
     bpy.ops.render.render(write_still=True)
 if os.getenv("POSES"):
-    for pose,frame in [('Walk',8),('Sleep',26),('Run',4),('Run',10),('Excited',8),('Idle',78),('Fleet',24),('Hatch',10),('Evolve',34)]:
+    for pose,frame in [('Walk',8),('Sleep',26),('Run',4),('Run',10),('Excited',8),('Idle',78),(('Fleet' if CODE=='Bushfox' else 'Shell'),24),('Hatch',10),('Evolve',34)]:
         choose(pose,frame)
         view('hero' if pose!='Run' else 'side')
         cam.data.ortho_scale=7.6

@@ -230,6 +230,14 @@ local function grove(hub, g, nodes)
 	local guide = dais(hub, "Guide", 8, 12)
 	label(guide, "Mossy Bushfox", 5.45, "E1FFA6", 33)
 	prompt(guide, "Track nest", "Mossy Bushfox  •  Uncommon")
+	local pond=dais(g,"FrogPool",11,-111)
+	label(pond,"Sporeling Frog",5.5,"B3FFF4",30)
+	round(g,"Bioluminescent spring",12,.14,at(11,.11,-111),"31DCC4","Glass")
+	for j=1,7 do
+		local f=at(11,0,-111)*turn(j*52)*at(0,.27,-5)
+		oval(g,"Lily",V(2.5,.25,2.1),f,"8ACB56","Grass")
+		oval(g,"Glowspore",V(.48,.8,.48),f*at(0,.34,0),"8BFFDE","Neon")
+	end
 	local den = dais(g, "Burrow", -24, -131)
 	prompt(den, "Start Firefly Dash", "Bushfox den  •  3 lights required")
 	den.Interact.MaxActivationDistance = 6

@@ -52,7 +52,7 @@ for i,(tag,grid,kind) in enumerate(patches):
     roughness={'coat':.81,'moss':.92,'leaf':.64,'ink':.41,'eye':.206,'shine':.19}[kind]
     atlas[b-5:b+h+5,a-5:a+w+5]=np.pad(tiles,((5,5),(5,5),(0,0)),mode='edge')
     rough[b-5:b+h+5,a-5:a+w+5]=np.pad(((roughness+.29*grain).clip(.05,.99)*255).astype('uint8'),5,mode='edge')
-layer=mesh.uv_layers.new(name='Bushfox_Atlas')
+layer=mesh.uv_layers.new(name=CODE+'_Atlas')
 for f,(idx,coords,_) in zip(mesh.polygons,uv):
     a,b,w,h=boxes[idx]
     for li,(u,v) in zip(f.loop_indices,coords):
@@ -62,7 +62,7 @@ for f,(idx,coords,_) in zip(mesh.polygons,uv):
         layer.data[li].uv=((a+.5+(w-1)*u)/2048,1-(b+.5+(h-1)*v)/2048)
 nodes.remove(attr)
 for i,(name,bitmap) in enumerate([('Base Color',atlas),('Roughness',rough)]):
-    path=OUT/('MossyBushfox_'+name.replace(' ','')+'.png')
+    path=OUT/(NAME+'_'+name.replace(' ','')+'.png')
     Image.fromarray(bitmap).save(path)
     node=nodes.new('ShaderNodeTexImage')
     node.image=bpy.data.images.load(str(path))

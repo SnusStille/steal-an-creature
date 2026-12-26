@@ -151,7 +151,7 @@ end
 
 function Mesh.create(asset, scale)
 	local part = asset.template:Clone()
-	part.Name = "Mossy Bushfox"
+	part.Name = asset.label or "Companion"
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = false

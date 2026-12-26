@@ -10,7 +10,7 @@ local W = require(script.Parent:WaitForChild("Widgets"))
 local draw = require(script.Parent:WaitForChild("Portrait"))
 local action, update = RS:WaitForChild("Action"), RS:WaitForChild("Update")
 local nodes = workspace:WaitForChild("Bloomwake"):WaitForChild("Nodes")
-local Fox = require(script.Parent:WaitForChild("Bushfox"))
+local companions=require(script.Parent:WaitForChild("Companions"))
 local Route = require(script.Parent:WaitForChild("Route"))
 local inventory = require(script.Parent:WaitForChild("Collections"))
 local audio = require(script.Parent:WaitForChild("AudioMix"))
@@ -138,19 +138,19 @@ end
 local function portrait(parent, id, x, y, w, pet, small)
 	local box = new("Frame", parent, { Size = px(w, w * 13 / 15), Position = px(x, y), BackgroundTransparency = 1 })
 	local tag = draw(box, id, if pet then pet.stage else 1, pet and pet.aura)
-	if id == 2 and not small then
-		Fox.preview(box, tag)
+	if companions[id] and not small then
+		companions[id].preview(box,tag)
 	end
 end
 local function study()
 	local pane = frame(body, 0, 0, 306, 266, "294650")
 	local mat = new("Frame", pane, { Size = px(280, 244), Position = px(13, 11), BackgroundTransparency = 1 })
-	local art = draw(mat, 2, 1, false)
-	local model = Fox.preview(mat, art, true)
-	text(body, "Mossy Bushfox", 317, 4, 236, 36, 23, "FFECBF")
-	text(body, "UNCOMMON    /    FLEET", 317, 40, 236, 26, 14, "89E9C0")
+	local art = draw(mat, selected, 1, false)
+	local model = companions[selected].preview(mat,art,true)
+	text(body,C.species[selected][1], 317, 4, 236, 36, 23, "FFECBF")
+	text(body,if selected==2 then "UNCOMMON    /    FLEET" else "COMMON    /    SHELL", 317, 40, 236, 26, 14, "89E9C0")
 	if model then
-		local tracks = { "Idle", "Walk", "Run", "Sleep", "Excited", "Follow", "Fleet", "Capture", "Hatch", "Evolve" }
+		local tracks = { "Idle", "Walk", "Run", "Sleep", "Excited", "Follow", if selected==2 then "Fleet" else "Shell", "Capture", "Hatch", "Evolve" }
 		local i = 1
 		local label = text(body, "Idle", 355, 86, 159, 38, 19)
 		for _, side in { -1, 1 } do
@@ -245,7 +245,7 @@ local function journal()
 		15,
 		"89E9C0"
 	)
-	if selected == 2 then
+	if companions[selected] then
 		button(info, "Open 3D study", 12, 65, 232, 34, function()
 			open("Study")
 		end, "ADDAED")
@@ -471,7 +471,7 @@ end
 local pages = {
 	Pets=function()
 		inventory.pets(body,p,selected,function(id) selected=id render() end,portrait,send,render,function(id)
-			selected=id open(if id==2 then "Study" else "Journal")
+			selected=id open(if companions[id] then "Study" else "Journal")
 		end)
 	end,
 	Bag=function() inventory.bag(body,p,send,render) end,
@@ -594,7 +594,7 @@ update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progre
 	for i = 1, 3 do
 		nodes["Ember" .. i].Interact.Enabled = not lap and id == 0 and i > (data.trail or 0)
 	end
-	Fox.changed(old, data, id, discovery)
+	for _,companion in companions do companion.changed(old,data,id,discovery,msg) end
 	if old and old.equip ~= 2 and data.equip == 2 and tracked ~= "Den" then
 		tracked = nil
 	end

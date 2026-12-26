@@ -1,10 +1,11 @@
 local r = require("@lune/roblox")
 local fs = require("@lune/fs")
 local place = r.deserializePlace(fs.readFile("StealACreature.rbxl"))
-local Mesh = require("@lune/luau").load(place.StarterPlayer.StarterPlayerScripts.Bloom.BushfoxMesh.Source, {
+local Mesh = require("@lune/luau").load(place.StarterPlayer.StarterPlayerScripts.Bloom.Skin.Source, {
 	environment = { Vector3 = r.Vector3, Color3 = r.Color3, CFrame = r.CFrame, Instance = r.Instance, Enum = r.Enum },
 })()
-local folder = place.ReplicatedStorage.Bushfox
+for _,name in {"Bushfox","Sporeling"} do
+local folder=place.ReplicatedStorage[name]
 local proxy = {
 	GetAttribute = function(_, k)
 		return folder:GetAttribute(k)
@@ -14,7 +15,7 @@ local proxy = {
 	end,
 }
 local data = Mesh.unpack(proxy)
-assert(data == fs.readFile("assets/bushfox/Bushfox.bfx"))
+assert(data == fs.readFile("assets/"..name:lower().."/"..name..".bfx"))
 local asset = Mesh.decode(data)
 local m = { vertices = 0, faces = 0, bones = 0, normals = 0 }
 function m:AddBone(opts)
@@ -68,7 +69,7 @@ for key, clip in asset.clips do
 end
 assert(count == 10)
 print(
-	"Embedded Bushfox:",
+	"Embedded "..name..":",
 	#data,
 	"bytes,",
 	m.vertices,
@@ -80,3 +81,4 @@ print(
 	count,
 	"tracks sampled"
 )
+end

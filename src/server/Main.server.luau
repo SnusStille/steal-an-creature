@@ -61,7 +61,9 @@ local function refresh(plr, s)
 	local p = s.p
 	local pet = p.pets[tostring(p.equip)]
 	local style = if pet then p.equip * 10 + pet.stage + (if pet.aura then 1000 else 0) else 0
-	plr:SetAttribute("Familiar", style)
+	plr:SetAttribute("SizePct",pet and pet.size or 100)
+	plr:SetAttribute("Variant",pet and pet.variant or 1)
+	plr:SetAttribute("Familiar",style)
 	local plot = nodes["Plot" .. s.plot]
 	plot.Sign.Title.Text = plr.DisplayName .. "  •  " .. C.count(p) .. "/" .. #C.species
 	plot.Color = if p.Lantern > 0 then Color3.fromHex("8FFFE1") else Color3.fromHex("F0CA8D")
@@ -70,6 +72,9 @@ local function refresh(plr, s)
 		local id=p.slots[tostring(k)]
 		local item=id and p.pets[tostring(id)]
 		local part=if k==1 then plot else nodes["Display"..s.plot.."_"..k]
+		local display=item or pet
+		part:SetAttribute("SizePct",display and display.size or 100)
+		part:SetAttribute("Variant",display and display.variant or 1)
 		part:SetAttribute("Familiar",if item then id*10+item.stage+(if item.aura then 1000 else 0) elseif k==1 and not table.find({p.slots["2"] or 0,p.slots["3"] or 0},p.equip) then style else 0)
 		if k>1 then part.Color=Color3.fromHex(if p.Habitat+1>=k then "6FE9CC" else "547082") end
 	end
