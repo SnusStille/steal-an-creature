@@ -8,6 +8,8 @@ local Profiles = {}
 
 local function snapshot(data)
 	local copy = table.clone(data)
+	copy.slots=table.clone(data.slots or {})
+	copy.bag=table.clone(data.bag or {})
 	copy.pets = {}
 	for key, pet in data.pets do
 		copy.pets[key] = table.clone(pet)

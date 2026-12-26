@@ -68,23 +68,6 @@ local function prompt(p, action, title)
 	q.MaxActivationDistance = 9
 	q.GamepadKeyCode = E.KeyCode.ButtonX
 end
-local function island(g, m, radius, top, rock, trim)
-	round(g, "Shelf", radius * 2, 3, m * at(0, -1.5, 0), top, "Grass", true)
-	round(g, "Seam", radius * 2 - 0.5, 0.65, m * at(0, -3.15, 0), trim, "Neon")
-	round(g, "Basalt", radius * 2 - 2, 11, m * at(0, -9, 0), rock, "Slate")
-	round(g, "Keel", radius * 1.65, 10, m * at(0, -19, 0), rock, "Slate")
-	for j = 1, 13 do
-		local h = 11 + (j * 13 % 18)
-		part(
-			g,
-			"Crag",
-			V(14, h, 11),
-			m * turn(j * 360 / 13) * at(0, -h / 2 - 4, -radius + 7) * F.Angles(0.29, 0.3, 0.1),
-			rock,
-			"Rock"
-		)
-	end
-end
 local function tree(g, m, s, jungle)
 	local bark = jungle and "673D3C" or "593D37"
 	local a, b, c =
@@ -117,34 +100,6 @@ local function lantern(g, m, c)
 	round(g, "Bronze", 1, 3, m * at(0, 1.5, 0), "725044", "Wood")
 	round(g, "Light", 1.24, 1.35, m * at(0, 3.4, 0), c, "Neon")
 	round(g, "Hat", 1.65, 0.32, m * at(0, 4.2, 0), "E9AB53", "Metal")
-end
-local function bridge(g, m, i, c)
-	part(g, "Crossing", V(19, 1, 46), m * at(0, -0.55, -76), "784E43", "WoodPlanks", true)
-	for j = 0, 10 do
-		part(g, "Plank", V(19, 0.14, 3.8), m * at(0, 0, -56 - j * 4), if j % 2 == 0 then "BC8555" else "C99261", "Wood")
-	end
-	for _, side in { -1, 1 } do
-		part(g, "Inlay", V(0.32, 0.1, 44), m * at(8.7 * side, 0.1, -76), c, "Neon")
-		part(g, "Rail", V(0.4, 2, 43), m * at(9.4 * side, 1, -76), "784E43", "Wood", true)
-		for j = 0, 3 do
-			lantern(g, m * at(side * 9.3, 0, -56 - j * 13), c)
-		end
-		local column = m * at(10.5 * side, 0, -52)
-		part(g, "Gate", V(3, 14, 4), column * at(0, 7, 0), "284452", "Slate")
-		for _, h in { 1, 12 } do
-			part(g, "Band", V(3.6, 0.7, 4.6), column * at(0, h, 0), "EEB856", "Metal")
-		end
-		part(g, "Rune", V(0.5, 7, 0.2), column * at(0, 6, 2), c, "Neon")
-	end
-	local arch = part(g, "Lintel", V(26, 2, 4.5), m * at(0, 14, -52), "254853", "Slate")
-	part(g, "Cornice", V(28, 0.55, 5), m * at(0, 15, -52), c, "Neon")
-	label(arch, C.realms[i].name, 3, c, 106)
-	for j = 1, 6 do
-		local d = 12 + j * 5.8
-		for _, s in { -1, 1 } do
-			part(g, "Waymark", V(0.45, 0.09, 2.4), m * at(s * 0.78, 0.09, -d) * turn(s * 40), c, "Neon")
-		end
-	end
 end
 local function nest(g, nodes, m, id, c)
 	round(g, "Dais", 8, 0.45, m * at(0, 0.22, 0), "5A453B", "Wood")
@@ -259,25 +214,6 @@ local function landmark(g, center, i)
 		end
 	end
 end
-local function stepping(g, nodes, m, i, c)
-	-- Bypass: a staggered series of small platforms. The middle ring refreshes dash.
-	local side = if i == 2 then -1 else 1
-	for j = 1, 5 do
-		local f = m * at((21 + (j % 2) * 2) * side, 0, -50 - j * 9)
-		round(g, "Step", 7.5, 3, f * at(0, -1.5, 0), "406C65", "Rock", true)
-		round(g, "Glaze", 7.7, 0.14, f, c, "Neon")
-		round(g, "Tread", 6.4, 0.15, f * at(0, 0.04, 0), "5F9A79", "Grass")
-		if j == 3 then
-			local spark =
-				part(nodes, "Gust" .. i, V(2, 2, 2), f * at(0, 3.8, 0) * F.Angles(0.7, 0, 0.7), "FFF07E", "Neon")
-			label(spark, "Dash refill", 3, "FFE596", 38)
-		end
-	end
-	for _, z in { 51, 100 } do
-		round(g, "Approach", 11, 3, m * at(side * 20, -1.41, -z), "519479", "Grass", true)
-	end
-end
-
 local function grove(hub, g, nodes)
 	-- Den, moon gate and a hidden ledge behind the existing cascade.
 	local function dais(parent, key, x, z)
@@ -395,147 +331,353 @@ return function(game)
 	local nodes = obj(world, "Model", "Nodes")
 	nodes.ModelStreamingMode = E.ModelStreamingMode.Persistent
 	local hub = obj(world, "Folder", "Sanctuary")
-	island(hub, F.identity, 56, "68B877", "335460", "FFE274")
-	round(hub, "Plaza", 52, 0.12, at(0, 0, 0), "E2C493", "Sandstone")
-	round(hub, "Inlay", 25, 0.2, at(0, 0.05, 0), "E09E42", "Metal")
-	round(hub, "Pool", 23, 0.21, at(0, 0.06, 0), "46CFCC", "Glass")
-	flower(part, hub)
-	local core = oval(nodes, "Heart", V(5, 8, 5), at(0, 8, 0), "FFF593", "Neon")
-	label(core, "Sanctuary", 6, "FFF1A4", 90)
-	for _, angle in { 18, 42, -18, -42, 76, -76, 94, -94 } do
-		local m = turn(angle) * at(0, 0, -43)
-		round(hub, "Garden", 11, 0.15, m, "4D9D72", "Grass")
-		for j = 1, 5 do
-			local f = m * turn(j * 72) * at(0, 1, 3)
-			oval(hub, "Hedge", V(4, 3, 4), f, "299566", "Grass")
-			oval(hub, "Bloom", V(1.6, 1.6, 1.6), f * at(0, 1.4, 0), if j % 2 == 0 then "FF7896" else "FFCF5C")
+	-- Lantern Station / Biosphere 07. The concourse is at +Z, all labs face -Z.
+	local steel, blue, bone, mint, gold = "172F4D", "35638B", "D2E5EF", "5EFFE3", "FFBE43"
+	local function block(g, n, x, y, z, w, h, d, c, mat, solid)
+		return part(g,n,V(w,h,d),at(x,y,z),c,mat,solid)
+	end
+	local function structure(p, zone, kind)
+		p:SetAttribute("Sector", zone)
+		p:SetAttribute("Motion", kind)
+		p:AddTag("Breakaway")
+		return p
+	end
+	local function alarm(g, cf, zone)
+		local red=part(g,"Beacon",V(2,1.3,1.2),cf,"FF5131","Neon")
+		red:AddTag("Beacon")
+		local l=obj(red,"PointLight","Pulse")
+		l.Color=r.Color3.fromHex("FF6839")
+		l.Range=15
+		l.Brightness=1.35
+		structure(red,zone,"Wall")
+	end
+	local function burn(base,scale)
+		local fire=obj(base,"Fire","Fuel")
+		fire.Size=scale
+		fire.Heat=scale*1.5
+		fire.Color=r.Color3.fromHex("FF9232")
+		fire.SecondaryColor=r.Color3.fromHex("FF5029")
+		local smoke=obj(base,"Smoke","Soot")
+		smoke.Size=scale*1.25
+		smoke.RiseVelocity=5
+		smoke.Opacity=.28
+		smoke.Color=r.Color3.fromHex("524660")
+		base:AddTag("Furnace")
+	end
+	local function glass(p, alpha)
+		p.Transparency=alpha or .46
+		p.CastShadow=false
+		return p
+	end
+	local function tube(g,cf,c,h,broken,zone)
+		for j=0,1 do
+			local f=cf*at(0,1+j*h,0)*F.Angles(0,0,if j==1 and broken then .52 else 0)
+			local top=round(g,"Insulated collar",10,1.8,f,steel,"Metal")
+			if j==1 then structure(top,zone,"Wall") end
+			round(g,"Seal strip",10.12,.34,f,c,"Neon")
+			round(g,"White ceramic",8.7,1.92,f,bone,"Metal")
+		end
+		glass(round(g,"Boroglass",8.6,if broken then h*.48 else h,cf*at(0,1+(if broken then .24 else .5)*h,0),c,"Glass"),.58)
+		for j=1,3 do
+			local f=cf*turn(j*120)
+			beam(g,"Piston",f*V(0,1,-4.32),f*V(0,h,-4.32),.58,blue,"Metal")
+		end
+		if broken then
+			for i=1,5 do
+				local f=cf*turn(i*68)*at(0,1,6)*F.Angles(.4,i,.52)
+				glass(part(g,"Glass shard",V(2,3,.4),f,c,"Glass",false,"WedgePart"))
+			end
+			burn(part(g,"Reactor",V(5,.72,4),cf*at(0,2,0),gold,"Neon"),6)
+		else
+			part(g,"Specimen",V(3,3,3),cf*at(0,h*.54,0)*F.Angles(.7,0,.7),c,"Neon")
 		end
 	end
-	for j = 1, 16 do
-		local m = turn(j * 22.5) * at(0, 0, -25)
-		part(hub, "Mosaic", V(2.6, 0.09, 2.6), m * at(0, 0.09, 0) * turn(45), "FFF0A8")
-	end
-	local spawn = part(hub, "Landing", V(9, 0.2, 7), at(0, 0.15, 18), "FFF199", nil, true, "SpawnLocation")
-	spawn.Transparency = 1
-	spawn.Neutral = true
-	spawn.Duration = 0
-	for i = 1, C.plots do
-		local m = turn(105 + (i - 1) * 30) * at(0, 0, -42)
-		round(hub, "Porch", 20, 0.4, m * at(0, 0.19, 0), "906345", "WoodPlanks", true)
-		local p = round(nodes, "Plot" .. i, 18, 0.2, m * at(0, 0.44, 0), "F0CA8D", "Sandstone")
-		label(p, "Vacant", 7, "FFF7DE", 42)
-		for _, side in { -1, 1 } do
-			lantern(hub, m * at(7 * side, 0.4, -4), "FFDC71")
+	-- Raised collector berths in pairs along the safe deck.
+	block(hub,"Research plaza",0,-2,-1,168,4,178,"7EAAB6","Concrete",true)
+	block(hub,"Main concourse",0,.04,-6,37,.1,164,"B8D7D6","Concrete")
+	for _,s in {-1,1} do
+		block(hub,"Service walk",s*26,.05,-2,14,.12,154,"486E8D","Metal")
+		for _,x in {18,34,81} do
+			block(hub,"Waylight",s*x,.13,-2,.55,.09,162,if x==18 then mint else bone,"Neon")
 		end
-		round(hub, "Perch", 5, 1.6, m * at(0, 1, -3), "477F6C", "Slate")
-		tree(hub, m * at(-5, 0, -6), 0.63, false)
-	end
-	for i, name in { "Market", "DNA Lab", "Journal" } do
-		local m = turn(({ 30, -30, 180 })[i]) * at(0, 0, -28)
-		local c = ({ "FFD570", "FF9EAD", "AAE5FF" })[i]
-		local kiosk = part(nodes, name, V(9, 3, 4), m * at(0, 1.5, 0), "603F3B", "Wood")
-		label(kiosk, name, 7, c, 42)
-		prompt(kiosk, "Open", name)
-		for _, side in { -1, 1 } do
-			part(hub, "Post", V(0.5, 6, 0.5), m * at(side * 4, 3, 0), "6D4742", "Wood")
+		block(hub,"Safety curb",s*83,1.9,-1,2,4,174,steel,"Metal",true)
+		for k=1,8 do
+			local z=78-k*19
+			lantern(hub,at(s*80,0,z),mint)
+			if k%2==0 then tree(hub,at(s*78,0,z),.7,false) end
 		end
-		for k = -2, 2 do
-			part(
-				hub,
-				"Awning",
-				V(2.2, 0.5, 6),
-				m * at(k * 2.2, 6, 0) * F.Angles(0.18, 0, 0),
-				if k % 2 == 0 then c else "FFF2C4"
-			)
+		for i=1,3 do
+			local id=i+(if s<0 then 0 else 3)
+			local z=54-48*(i-1)
+			local x=s*56
+			local m=at(x,0,z)
+			block(hub,"Berth",x,.24,z,39,.48,40,steel,"Metal",true)
+			block(hub,"Plot trim",x,.52,z,38,.14,39,mint,"Neon")
+			block(hub,"Garden",x,.63,z,37,.15,38,"65B48B","Grass")
+			for _,d in {-1,1} do
+				block(hub,"Rim",x,1,z+d*19,38,1.6,1.8,bone,"Metal")
+				round(hub,"Growth slot",9,.6,m*at(9*s,.97,d*10),blue,"Metal")
+				local slot=round(nodes,"Display"..id.."_"..(if d==-1 then 2 else 3),8.6,.3,m*at(9*s,1.35,d*10),"648997","Metal")
+				slot:SetAttribute("Familiar",0)
+				lantern(hub,m*at(-16*s,.62,d*16),gold)
+			end
+			local plate=round(nodes,"Plot"..id,15,.55,m*at(-3*s,1,0),"F0CA8D","Sandstone")
+			label(plate,"Vacant",7.5,"FFF3BB",57)
+			local pad=round(nodes,"Collect"..id,8,.35,m*at(-15.5*s,.9,0),"9EFF78","Neon")
+			prompt(pad,"Collect bonus","Plot "..id)
+			label(pad,"Income",3.4,"C7FF86",29)
 		end
 	end
-	for i, realm in C.realms do
-		local g = obj(world, "Folder", realm.name)
-		local m = turn(realm.angle)
-		local center = m * at(0, 0, -C.radius)
-		local color = realm.color
-		local rock = ({ "324F4A", "3B375E", "5B4454" })[i]
-		island(g, center, 53, ({ "60B369", "686BB3", "72A847" })[i], rock, color)
-		bridge(g, m, i, color)
-		landmark(g, center, i)
-		if i == 1 then
-			grove(hub, g, nodes)
+	block(hub,"Rail",0,2,86,168,4,2,steel,"Metal",true)
+	round(hub,"Salvage pool",25,.34,at(0,.1,0),"429FAD","Glass")
+	flower(part,hub)
+	local core=oval(nodes,"Heart",V(3,4,3),at(0,7,0),gold,"Neon")
+	label(core,"Sanctuary",4,"FFF1A4",55)
+	local spawn=part(hub,"Landing",V(9,.2,7),at(0,.2,18),bone,nil,true,"SpawnLocation")
+	spawn.Transparency=1
+	spawn.Neutral=true
+	spawn.Duration=0
+	for i,entry in {{"Market",-26,-17,gold},{"DNA Lab",26,-17,"FF9ED9"},{"Journal",26,13,"7AD8FF"},{"Train",-22,10,"B4FA64"}} do
+		local key,x,z,c=table.unpack(entry)
+		local f=at(x,0,z)
+		round(hub,"Service ring",12,.38,f*at(0,.19,0),steel,"Metal")
+		round(hub,"Access pad",11,.24,f*at(0,.46,0),c,"Neon")
+		local kiosk=block(nodes,key,x,2.4,z,6,3.8,4,blue,"Metal")
+		if key=="Train" then
+			kiosk.Transparency=1
+			for _,d in {-1,1} do
+				for j=0,1 do
+					round(hub,"Weight",4.6-.62*j,1.1,f*at(d*(3+j),2.88,0)*F.Angles(0,0,pi/2),if j==0 then steel else gold,"Metal")
+				end
+			end
+			beam(hub,"Bar",f*V(-5,2.88,0),f*V(5,2.88,0),.8,bone,"Metal")
+			prompt(kiosk,"Train +1","Strength")
+			kiosk.Interact.HoldDuration=.24
+		else
+			block(hub,"Awning",x,6.6,z,9,1,6,c,"Metal")
+			for _,d in {-1,1} do
+				block(hub,"Strut",x+d*3.3,3.5,z,1,6.2,3,bone,"Metal")
+				block(hub,"Eye",x+d,2.9,z+2.2,.7,1,.46,c,"Neon")
+			end
+			prompt(kiosk,"Open",key)
 		end
-		stepping(g, nodes, m, i, color)
-		for k, side in { -1, 1 } do
-			local f = center * at(side * 32, 0, 6)
-			round(g, "Seal", 6, 0.34, f, color, "Metal")
-			local rune = part(
-				nodes,
-				"Seal" .. i .. "_" .. k,
-				V(2.6, 2.6, 2.6),
-				f * at(0, 3.8, 0) * F.Angles(0.7, 0, 0.7),
-				if k == 1 then "8CEEFF" else "FFF188",
-				"Neon"
-			)
-			label(rune, if k == 1 then "I   •   Moon" else "II   •   Sun", 3.7, "FFFBC9", 55)
-			prompt(rune, "Attune", realm.name .. "  /  " .. (if k == 1 then "Moon" else "Sun"))
+		label(kiosk,if key=="Train" then "TRAIN" else key,6.1,c,58)
+	end
+	for i=1,8 do
+		for _,s in {-1,1} do
+			part(hub,"Evacuation stripe",V(1,.1,4.4),at(s*1.5,.16,-14-i*7.5)*turn(s*46),mint,"Neon")
 		end
-		for j = 1, 18 do
-			local ring = center * turn(j * 18 - 171) * at(0, 0, -48)
-			if j == 2 or j == 17 then
-				ring = center * turn(if j == 2 then -137 else 137) * at(0, 0, -48)
-			end
-			local s = 0.77 + (j * 7 % 5) * 0.24
-			if math.abs(j * 18 - 171) < 85 then
-				part(g, "Bluff", V(18, 19 * s, 15), ring * at(0, 6 * s, -4) * F.Angles(-0.18, 0, 0.08), rock, "Rock")
-			end
-			if i == 2 then
-				crystal(g, ring, s)
-			elseif i == 3 or j < 6 or j > 13 then
-				tree(g, ring, s, i == 3)
-			end
+	end
+	local board=block(nodes,"Board",31,8,-54,22,12,1,steel,"Metal")
+	label(board,"ARK 07  •  Research station",.1,"FFE087",100)
+	for _,s in {-1,1} do
+		block(hub,"Display rim",31,8+s*6,-54,23,.6,1.4,mint,"Neon")
+		block(hub,"Column",31+s*10.9,7,-54,1.1,14,1.5,blue,"Metal")
+	end
+	local transfer=round(nodes,"Transit",12,.6,at(-25,.4,-54),"80FDF6","Neon")
+	label(transfer,"Transit",4,mint,48)
+	prompt(transfer,"Travel","Deepest open lab")
+	for k=0,2 do
+		for _,s in {-1,1} do
+			local x=-25+s*(4.4+.3*k)
+			block(hub,"Projector",x,2+k,-54-k*2,.8,4+k*2,1.1,blue,"Metal")
+			block(hub,"Beam",x,4+k*2,-54-k*2,1,.9,1.1,mint,"Neon")
 		end
-		for k, xy in C.nests do
-			local loc = m * at(xy[1], 0, -xy[2])
-			nest(g, nodes, loc, (i - 1) * 6 + k, color)
-			local a, b = (m * at(0, 0, -140)).Position, loc.Position
-			for j = 1, 5 do
-				local point = a:Lerp(b, j * 0.16)
-				round(g, "Paver", 4.4, 0.08, F.new(point), if i == 2 then "9694C9" else "BEBC70", "Sandstone")
+	end
+	-- Frontage. Two cooling drums, an illuminated crest and the ARK lettering.
+	local plant=obj(world,"Folder","Facility")
+	local front=obj(plant,"Folder","Portico")
+	local face=C.gate(1)
+	for _,s in {-1,1} do
+		local x=s*47
+		for j=0,2 do
+			local offset=s*(j-1)*11
+			local height=46+14*(j%2)
+			local f=at(x+offset,0,-face+2*j)
+			structure(round(front,"Condenser",11,height,f*at(0,height/2,0),if j==1 then blue else steel,"Metal"),1,"Wall")
+			for k=1,3 do
+				structure(round(front,"Gasket",11.6,.87,f*at(0,height-3*k,0),if k==2 then gold else bone,"Metal"),1,"Wall")
 			end
-			local detail = loc * at(if k % 2 == 0 then -7 else 7, 0, -4)
-			if i == 2 then
-				crystal(g, detail, 0.55)
-			else
-				tree(g, detail, 0.63, i == 3)
-			end
-			for j = 1, 4 do
-				local f = detail * turn(90 * j) * at(0, 0, 3)
-				round(g, "Stem", 0.38, 1.6, f * at(0, 0.8, 0), "FFEFBD")
-				oval(
-					g,
-					"Cap",
-					V(2.2, 1.22, 2.2),
-					f * at(0, 1.65, 0),
-					if j == 1 then color else "FD8067",
-					if j == 1 then "Neon" else "SmoothPlastic"
-				)
-			end
+			if j==1 then burn(structure(round(front,"Stack fire",9,1,f*at(0,height,0),"FF6636","Neon"),1,"Roof"),15) end
 		end
-		if i == 2 then
-			for j = -2, 2 do
-				part(
-					g,
-					"Vault",
-					V(22, 6, if j == 0 then 11 else 28),
-					center * at(j * 19, 34 - j * j * 3, -34) * F.Angles(0, 0, -j * 0.27),
-					rock,
-					"Slate"
-				)
-				crystal(g, center * at(j * 18, 32 - j * j * 3, -24) * F.Angles(pi, 0, 0), 0.78)
-			end
-		elseif i == 3 then
-			for j = 1, 6 do
-				part(g, "Ziggurat", V(46 - 5 * j, 4, 19 - j), center * at(0, 2 + j * 4, -48), "AF8050", "Sandstone")
-				part(g, "Frieze", V(47 - 5 * j, 0.5, 20 - j), center * at(0, 4 + j * 4, -48), color, "Metal")
+		for j=0,2 do
+			local a,b=V(27*s,11+j*5,-face+4),V(39*s,18+j*5,-face+4)
+			structure(beam(front,"Heat pipe",a,b,2,if j==1 then gold else blue,"Metal"),1,"Wall")
+		end
+		tube(front,at(s*41,0,-71),mint,13,s<0,1)
+	end
+	structure(block(front,"Marquee",0,38,-face+4,62,15,3,steel,"Metal"),1,"Roof")
+	for _,s in {-1,1} do
+		structure(block(front,"Marquee trim",0,38+s*7.1,-face+4.4,64,.85,4,gold,"Metal"),1,"Roof")
+	end
+	local font={
+		A={"01110","10001","10001","11111","10001","10001","10001"},
+		R={"11110","10001","10001","11110","10100","10010","10001"},
+		K={"10001","10010","10100","11000","10100","10010","10001"},
+		["0"]={"01110","10001","10011","10101","11001","10001","01110"},
+		["7"]={"11111","00001","00010","00100","01000","01000","01000"},
+	}
+	for i,ch in {"A","R","K","0","7"} do
+		for row,line in font[ch] do
+			for col=1,5 do
+				if line:sub(col,col)=="1" then
+					structure(block(front,"Letter",(i-3)*9.4+(col-3)*1.5+(if i>3 then 1.4 else -1.4),38+(4-row)*1.5,-face+5.9,1.51,1.51,1.1,if i>3 then gold else mint,"Neon"),1,"Sign")
+				end
 			end
 		end
 	end
-	game.Workspace.FallenPartsDestroyHeight = -80
+	for i,realm in C.realms do
+		local g=obj(plant,"Folder",realm.name)
+		local c,y,z=realm.color,C.gate(i),C.center(i)
+		local m=at(0,0,-z)
+		local function shell(p,kind) return structure(p,i,kind or "Wall") end
+		local function panel(n,x,h,b,w,v,d,color,mat,solid)
+			return block(g,n,x,h,-z+b,w,v,d,color,mat,solid)
+		end
+		panel("Foundation",0,-2,0,120,4,112,C.floorColor[i],if i==4 then "Snow" elseif i==1 or i==3 then "Grass" else "Slate",true)
+		local slab=block(nodes,"Door"..i,0,12,-y,24,24,3,steel,"Metal",true)
+		label(slab,string.format("%02d   /   %s",i,realm.name),12.9,c,104)
+		prompt(slab,"Strike",realm.name.."  •  "..C.durability[i].." HP")
+		slab.Interact.MaxActivationDistance=17
+		slab.Interact.HoldDuration=.16
+		slab:SetAttribute("Health",C.durability[i])
+		local function leaf(p,side)
+			shell(p,"Gate")
+			p:SetAttribute("Slide",side)
+			return p
+		end
+		for _,s in {-1,1} do
+			local mat=C.doorMaterials[i]
+			leaf(block(g,"Steel leaf",s*6,12,-y+1.6,11.9,24,1.3,blue,mat),s)
+			for k=0,3 do
+				leaf(block(g,"Shield",s*6.3,3+k*5.7,-y+2.35,9.3,5.25,.45,if k%2==0 then steel else "2A4562",mat),s)
+				local f=at(s*5,3+k*5.7,-y+2.72)
+				leaf(part(g,"Warning chevron",V(6,1.33,.4),f*F.Angles(0,0,s*.49),if k==1 then gold else c,"Neon"),s)
+			end
+			leaf(block(g,"Keyline",s*.55,12,-y+2.3,.73,23,1,c,"Neon"),s)
+			for j=1,3 do
+				local crack=leaf(part(g,"Fracture",V(4,.3,.3),at(s*(j*2.7),15-j*1.6,-y+3)*F.Angles(0,0,s*(if j%2==0 then .6 else -.75)),"FFF5A0","Neon"),s)
+				crack.Transparency=1
+				crack:SetAttribute("Damage",j)
+			end
+			shell(panel("Bulkhead",s*36,19,56,48,38,4,steel,"Metal",true))
+			shell(panel("Recess",s*27,16,58,18,28,2,blue,"Metal"))
+			for j=0,3 do
+				shell(panel("Cooling fins",s*27,7+5.6*j,59.15,15,2.4,.85,"132338","Metal"))
+				shell(panel("Fin",s*27,8+5.6*j,59.6,15,.41,.8,c,"Neon"))
+			end
+			shell(panel("Vault",s*14.5,15,56,5.2,30,9,bone,"Metal"))
+			shell(panel("Brace",s*14.5,13,60.5,3.8,25,2,blue,"Metal"))
+			alarm(g,m*at(14*s,26,62),i)
+			shell(panel("Footing",s*59,6,0,3,12,112,steel,"Metal",true))
+			shell(panel("Wall rail",s*59,33,0,3,4,112,blue,"Metal"))
+			for k=-2,2 do
+				local b=k*22.4
+				glass(shell(panel("Observation pane",s*59,21,b,1.3,20,22,c,"Glass",true),"Window"),.58)
+				shell(panel("Rib",s*58,17,b-11,4,34,2,bone,"Metal"))
+				shell(panel("Exit strip",s*56.6,6,b,.44,.55,22,c,"Neon"))
+				local a=m*V(s*59,34,b-11)
+				local v=m*V(s*32,48,b-11)
+				shell(beam(g,"Truss",a,v,2.4,blue,"Metal"),"Roof")
+				local f=m*at(s*45.5,41,b)*F.Angles(0,0,-s*.478)
+				glass(shell(part(g,"Canopy",V(30,1,22.2),f,"85CEEA","Glass"),"Roof"),.68)
+				shell(panel("Spine",s*32,48,b,2,3,22.4,steel,"Metal"),"Roof")
+				shell(panel("Grow lamp",s*32,46,b,1,.6,19,c,"Neon"),"Roof")
+				if s==1 then
+					shell(panel("Tie",0,48,b-11,65,2.5,2,blue,"Metal"),"Roof")
+					glass(shell(panel("Skylight",0,48,b,63,.4,22,"E0FAFF","Glass"),"Roof"),.74)
+				end
+				local flank=at(s*46,0,-z+b)
+				if i==1 or i==3 then
+					tree(g,flank,1+((k+4)%3)*.28,i==3)
+				elseif i==2 then crystal(g,flank,1.36+(k%2)*.54)
+				elseif i==4 then
+					for j=1,4 do
+						local a=flank*turn(j*88)*at(0,0,4)
+						local h=9+((j*7+k)%4)*5
+						part(g,"Ice sail",V(6,h,8),a*at(0,h/2,0)*F.Angles(0,0,.1),"9EE4F8","Ice",false,"WedgePart")
+						oval(g,"Drift",V(12,5,12),a,bone,"Snow")
+					end
+				elseif i==5 then
+					local h=7+((k+3)%3)*6
+					for j=-1,1 do
+						round(g,"Basalt pipe",7,h+3*j,flank*at(3*j,(h+3*j)/2,j*5),"443545","Basalt")
+						local coal=round(g,"Magma",6,1,flank*at(3*j,h+3*j,j*5),"FF7127","Neon")
+						if j==1 then burn(coal,7) end
+					end
+				elseif i==6 then
+					local f=flank*at(-s*6,10+4*(k%3),0)
+					round(g,"Levitating rock",17,5,f,"926457","Rock")
+					round(g,"Cloud garden",18,2,f*at(0,3,0),"7ECB78","Grass")
+					tree(g,f*at(0,4,0),.64,false)
+					for j=1,6 do oval(g,"Nimbus",V(12,8,11),f*turn(j*60)*at(0,-3,6),"EDEAFF") end
+				else
+					for j=1,6 do
+						local f=flank*turn(j*63)*at(0,3+(j*19+k)%25,6)*F.Angles(j,.4,.7)
+						part(g,"Gravity shard",V(j,1.5*j,j),f,if j%2==0 then "6F46A1" else "332859","Slate")
+						part(g,"Flux",V(j+.2,.4,j+.2),f,c,"Neon")
+					end
+				end
+			end
+			panel("Service line",s*8,.07,0,.34,.12,112,c,"Neon")
+			for j=-3,3 do
+				local b=j*14
+				part(g,"Tread",V(.72,.1,3),m*at(s*1.1,.11,b)*turn(s*46),c,"Neon")
+			end
+			tube(g,m*at(s*31,0,41),c,14,s==(if i%2==0 then -1 else 1),i)
+		end
+		shell(panel("Lintel",0,31,56,31,14,7,blue,"Metal"),"Roof")
+		shell(panel("Status bar",0,27,60,24,.9,1.4,c,"Neon"),"Roof")
+		for n=1,7 do
+			shell(panel("Tier",n*2.7-10.8,30,60,2,2,1,if n<=i then gold else steel,if n<=i then "Neon" else "Metal"),"Roof")
+		end
+		if i<4 then
+			landmark(g,m,i)
+			for k,side in {-1,1} do
+				local f=m*at(side*32,0,6)
+				round(g,"Seal",6,.34,f,c,"Metal")
+				local rune=part(nodes,"Seal"..i.."_"..k,V(2.6,2.6,2.6),f*at(0,3.8,0)*F.Angles(.7,0,.7),if k==1 then "8CEEFF" else "FFF188","Neon")
+				label(rune,if k==1 then "I   •   Moon" else "II   •   Sun",3.7,"FFFBC9",55)
+				prompt(rune,"Attune",realm.name)
+			end
+		elseif i==4 then
+			for j=-3,3 do
+				local h=34-5*math.abs(j)
+				panel("Borealis organ",j*5,h/2,-37,4,h,4,"76C5E5","Ice")
+				panel("Frozen note",j*5,h*.6,-34.9,.8,h*.74,.5,"AFFEF8","Neon")
+			end
+			waterfall(g,m*at(0,0,-33),26,18)
+		else
+			local orb=if i==5 then "FF8024" elseif i==6 then "FFE8A9" else "160F2C"
+			oval(g,"Core",V(17,17,17),m*at(0,23,-25),orb,if i==7 then "Slate" else "Neon")
+			for j=1,30 do
+				local f=m*at(0,23,-25)*F.Angles(0,0,j*pi/15)*at(0,13,0)
+				part(g,"Orbital",V(2.78,1.3,2),f,c,"Neon")
+				if j%3==0 then part(g,"Fin",V(1.7,5,2.2),f*at(0,4,0),gold,"Metal") end
+			end
+		end
+		if i==1 then grove(hub,g,nodes) end
+		local exit=round(nodes,"Exit"..i,9,.5,m*at(17,.3,1),mint,"Neon")
+		label(exit,"EVAC",5,mint,55)
+		prompt(exit,"Evacuate","Emergency return")
+		for _,s in {-1,1} do
+			panel("Exit stanchion",17+s*4,3,1,1,6,1,blue,"Metal")
+			panel("Exit beacon",17+s*4,6,1,1.36,1.4,1.36,mint,"Neon")
+		end
+		local hazard=round(nodes,"Leak"..i,8,.27,m*at(-15,.16,-14),"FF703B","Neon")
+		burn(hazard,3)
+		local spark=part(nodes,"Gust"..i,V(2,2,2),m*at(-16,3,17)*F.Angles(.7,0,.7),gold,"Neon")
+		label(spark,"Dash refill",2.5,"FFEAA0",24)
+		for j,id in C.departments[i] do
+			local xy=if i<=3 then C.nests[j] else ({{-20,123},{26,156},{-26,176}})[j]
+			local x,b=xy[1],145-xy[2]
+			if j==6 then x=18 end
+			nest(g,nodes,m*at(x,0,b),id,c)
+			if id>27 then
+				panel("Mystery halo",x,8,b,3,.6,3,gold,"Neon")
+			end
+		end
+	end
+	block(plant,"End cap",0,17,-C.gate(8),120,34,3,steel,"Metal",true)
+	game.Workspace.FallenPartsDestroyHeight=-80
 end

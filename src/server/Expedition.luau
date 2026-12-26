@@ -88,8 +88,8 @@ return function(C, R)
 		if s.run or t < s.blocked or (s.pos - nest).Magnitude > 10 then
 			return false
 		end
-		if id % 6 == 0 and s.seals[C.realm(id)] ~= 2 then
-			return false, "Attune Moon then Sun on this island"
+		if C.sealed(id) and s.seals[C.realm(id)] ~= 2 then
+			return false, "Attune Moon then Sun in this lab"
 		end
 		local ok, msg = R.claim(s.p, id, t, ready)
 		if not ok then
@@ -105,14 +105,14 @@ return function(C, R)
 			speed = realm.speed,
 			earliest = t + (nest.Magnitude - C.hatchRadius - 10) / 35,
 		}
-		return true, realm.guardian .. " • run to the golden flower!"
+		return true, realm.guardian .. " • reach EVAC or the sanctuary!"
 	end
 	function X.step(s, t, dt)
 		local r = s.run
 		if not r then
 			return
 		end
-		if s.pos.Magnitude <= C.hatchRadius and t >= r.earliest then
+		if (s.pos.Magnitude <= C.hatchRadius and t >= r.earliest) or r.evacuated then
 			s.run = nil
 			return "hatch", R.hatch(s.p, r.id), r.id
 		end

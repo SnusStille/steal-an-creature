@@ -39,7 +39,7 @@ test("shared cooldown rejects simultaneous duplicate pickup", function()
 end)
 test("bad requests cannot grant currency, equip, or trade", function()
 	local p = R.new()
-	for _, v in { math.huge, 0 / 0, -1, 1.5, {}, 0, 20, "1", false } do
+	for _, v in { math.huge, 0 / 0, -1, 1.5, {}, 0, 19, 30, "1", false } do
 		assert(not R.command(p, "Evolve", v))
 		assert(not R.command(p, "Equip", v))
 		assert(not R.command(p, "Buy", v))
@@ -123,16 +123,17 @@ test("guardian capture, shield and recovery", function()
 		assert(lost == 1 and shields == id and p.catches == id and not s.run)
 	end
 end)
-test("all 18 routes can be won via their bridge without duplicate grants", function()
+test("all 28 lab rescues via first gate or EVAC without duplicate grants", function()
 	local d = rb.deserializePlace(require("@lune/fs").readFile("StealACreature.rbxl"))
 	local nodes = d.Workspace.Bloomwake.Nodes
 	local p = R.new()
-	for id = 1, 18 do
+	for id=1,29 do
+		if id==19 then continue end
 		local i = C.realm(id)
-		local m = rb.CFrame.Angles(0, math.rad(C.realms[i].angle), 0)
+		local m=rb.CFrame.identity
 		local s = X.join(p, 0)
 		local nest = nodes["Egg" .. id].CFrame.Position * V(1, 0, 1)
-		if id % 6 == 0 then
+		if C.sealed(id) then
 			X.reset(s, nest, 0)
 			assert(not X.take(s, id, nest, 1, {}))
 			for k = 1, 2 do
@@ -147,16 +148,17 @@ test("all 18 routes can be won via their bridge without duplicate grants", funct
 		end
 		X.reset(s, nest, 0)
 		assert(X.take(s, id, nest, 1, {}))
-		local dest = m * V(0, 0, -98)
+		local dest = if i==1 then m*V(0,0,-98) else nodes["Exit"..i].CFrame.Position*V(1,0,1)
 		for k = 1, 160 do
 			local t = 1 + k * 0.1
 			X.dash(s, t)
 			local distance = (s.pos - dest).Magnitude
-			if distance < 0.05 then
+			if distance<4 and i>1 and t>=1.75 then s.run.evacuated=true end
+			if distance < 0.05 and i==1 then
 				dest = origin
 				distance = s.pos.Magnitude
 			end
-			local nextPos = s.pos + (dest - s.pos).Unit * math.min(distance, 0.1 * X.speed(s, t))
+			local nextPos = if distance < 0.05 then s.pos else s.pos + (dest - s.pos).Unit * math.min(distance, 0.1 * X.speed(s, t))
 			assert(X.observe(s, nextPos, t))
 			local kind = X.step(s, t, 0.1)
 			if kind == "hatch" then
@@ -164,8 +166,9 @@ test("all 18 routes can be won via their bridge without duplicate grants", funct
 			end
 			assert(kind ~= "lost", "lost route " .. id)
 		end
-		assert(not s.run and p.catches == id and C.count(p) == id)
-		assert(X.step(s, 19, 0.1) == nil and p.catches == id)
+		assert(not s.run and p.catches == math.min(id,if id>19 then id-1 else id) and C.count(p)==p.catches)
+		local catches=p.catches
+		assert(X.step(s, 19, 0.1) == nil and p.catches == catches)
 	end
 end)
 test("cooperative event boundaries, one payout and no bystander payout", function()

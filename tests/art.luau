@@ -1,7 +1,7 @@
 local G = require("../src/shared/Glyphs")
 local C = require("../src/shared/Catalog")
 local output = {}
-for id = 1, 22 do
+for id = 1, 32 do
 	local rows = G.rows(id)
 	assert(#rows == 13)
 	local drawn = table.create(13)
@@ -21,4 +21,4 @@ for id = 1, 22 do
 	table.insert(output, { C.species[id] or { "Watch", "", "", "FD6573", "FFA946", "FFF7BA" }, rows })
 end
 require("@lune/fs").writeFile("build/art.json", require("@lune/serde").encode("json", output))
-print("22 portraits, reconstructed from in-game rectangles")
+print("32 portraits, reconstructed from in-game rectangles")

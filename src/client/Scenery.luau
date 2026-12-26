@@ -56,7 +56,7 @@ local function guardian(p)
 		end
 		local tag = billboard(p, 9, 0, 120)
 		tag.AlwaysOnTop = p:GetAttribute("Target") == player.UserId
-		draw(tag, 19 + p:GetAttribute("Realm"), 1, false)
+		draw(tag, 30 + (p:GetAttribute("Realm")-1)%3, 1, false)
 	end)
 end
 nodes.ChildAdded:Connect(guardian)
@@ -104,6 +104,12 @@ for i = 1, C.plots do
 		p.Sign.StudsOffsetWorldSpace = Vector3.new(0, 7.8, 0)
 	end
 	p:GetAttributeChangedSignal("Familiar"):Connect(display)
+	for k=2,3 do
+		local slot=nodes:WaitForChild("Display"..i.."_"..k)
+		local function place() decorate(slot,slot:GetAttribute("Familiar") or 0,3.8,53) end
+		slot:GetAttributeChangedSignal("Familiar"):Connect(place)
+		place()
+	end
 	local function garden()
 		local level = p:GetAttribute("Habitat") or 0
 		for n = 1, 3 do
@@ -253,8 +259,9 @@ return function(t, pos, reduced, activeLight, done, race)
 	Lighting.ClockTime = if reduced then 14 else 14 + 6 * math.cos(t * math.pi / 150)
 	local tint = Color3.new(1, 1, 1)
 	for i, realm in C.realms do
-		local mid = CFrame.Angles(0, math.rad(realm.angle), 0) * Vector3.new(0, 0, -C.radius)
-		tint = tint:Lerp(theme[i], math.clamp(1 - (pos - mid).Magnitude / 85, 0, 1))
+		local mid=Vector3.new(0,0,-C.center(i))
+		tint=tint:Lerp(theme[i] or Color3.fromHex(realm.color),math.clamp(1-(pos-mid).Magnitude/85,0,1)*.33)
 	end
-	skies.TintColor = tint
+	local hue=C.tints[nodes:GetAttribute("Weather") or 1]
+	skies.TintColor=tint:Lerp(Color3.fromHex(hue),.14)
 end

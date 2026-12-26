@@ -38,8 +38,8 @@ wedge.from_pydata([(.5*x,.5*y,.5*z) for x in (-1,1) for y,z in [(-1,-1),(-1,1),(
                   [(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)])
 transform=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 meshes={}
-for name,kind,cf,sz,col,material in json.load(open('build/parts.json')):
-    key=(kind,*col,material)
+for name,kind,cf,sz,col,material,alpha,motion in json.load(open('build/parts.json')):
+    key=(kind,*col,material,alpha)
     if key not in meshes:
         mesh=meshes[key]=shape[kind].copy()
         mat=bpy.data.materials.new(name)
@@ -47,6 +47,7 @@ for name,kind,cf,sz,col,material in json.load(open('build/parts.json')):
         bs=mat.node_tree.nodes.get('Principled BSDF')
         color=[pow(v,2.2) for v in col]+[1]
         bs.inputs['Base Color'].default_value=color
+        bs.inputs['Alpha'].default_value=1-alpha
         if material=='Neon':
             bs.inputs['Emission Color'].default_value=color
             bs.inputs['Emission Strength'].default_value=1.35
@@ -55,6 +56,7 @@ for name,kind,cf,sz,col,material in json.load(open('build/parts.json')):
     sc.collection.objects.link(obj)
     m=Matrix([cf[x:x+3] for x in [3,6,9]]).to_4x4()
     m.translation=Vector(cf[:3])
+    obj['motion']=motion
     obj.matrix_world=transform@m@Matrix.Diagonal(Vector(sz+[1]))
 # Render the same quantized vertex colors as the runtime path. Output is a
 # geometry reconstruction, not a capture of Roblox lighting or skinning.
@@ -107,7 +109,7 @@ cam=sc.camera=bpy.context.object
 cam.data.type="ORTHO"
 cam.data.clip_end=1600
 def render(title,target,offset,scale):
-    if title not in os.getenv("MAPS","Grove Archipelago Forest").split():return
+    if title not in os.getenv("MAPS","Entrance Deck Facility").split():return
     # Match the warm pool of light at the mouth of the den.
     if title=="Grove":
         bpy.ops.object.light_add(type="POINT",location=(-20,128,7))
@@ -115,12 +117,20 @@ def render(title,target,offset,scale):
         key.data.energy=1320
         key.data.shadow_soft_size=2.2
         key.data.color=(1,.87,.67)
+    for o in sc.objects:
+        o.hide_render = title in ('Facility','Forest') and o.get('motion')=='Roof'
     cam.location=Vector(target)+Vector(offset)
     cam.rotation_euler=(-Vector(offset)).to_track_quat('-Z','Y').to_euler()
     cam.data.ortho_scale=scale
     sc.render.filepath=os.path.abspath(os.getenv('MAP_OUT','docs')+'/'+title+'.png')
     bpy.ops.render.render(write_still=True)
     if title=='Grove':bpy.data.objects.remove(key,do_unlink=True)
-render("Grove",(-24,131,4),(7.7,-6.8,2.7),13.3)
-render("Archipelago",(0,77,2),(0,-390,480),396)
-render("Forest",(0,142,11),(34,-139,122),154)
+render("Facility",(0,389,14),(740,-325,650),965)
+render("Deck",(0,36,6),(44,-182,139),235)
+render("Forest",(0,145,3),(4,-28,130),167)
+cam.data.type="PERSP"
+cam.data.lens=25
+render("Entrance",(0,89,22),(0,-89,-7),170)
+render("Court",(0,89,20),(6,-123,15),160)
+if os.getenv("SAVE_WORLD"):
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.getenv("SAVE_WORLD")),compress=True)

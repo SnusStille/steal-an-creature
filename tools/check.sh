@@ -7,6 +7,6 @@ if command -v sha256sum >/dev/null; then sha256sum -c docs/assets.sha256; else s
 luau-compile --null src/*/*.luau tools/*.luau tests/*.luau
 rojo build default.project.json -o build/base.rbxl
 lune run tools/build
-for test in place mesh art rules exchange storage server client; do
+for test in place mesh art rules facility exchange storage server client; do
     lune run "tests/$test"
 done

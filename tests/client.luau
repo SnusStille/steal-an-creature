@@ -21,7 +21,7 @@ local function object(kind)
 		kind = kind,
 		attrs = {},
 		children = {},
-		Activated = signal(),
+		Activated = signal(), MouseEnter=signal(),MouseLeave=signal(),MouseButton1Up=signal(),MouseButton1Down=signal(), CanvasPosition=r.Vector2.zero,
 		Triggered = signal(),
 		AbsoluteSize = r.Vector2.new(850, 420),
 	}, {
@@ -59,6 +59,7 @@ function class:Clone()
 	return object(self.kind)
 end
 function class:Play() end
+function class:Stop() end
 function class:Emit() end
 function class:IsDescendantOf(ancestor)
 	return self.Parent == ancestor
@@ -82,10 +83,12 @@ for _, o in d.Workspace.Bloomwake.Nodes:GetChildren() do
 	child.Name = o.Name
 	child.Position = o.CFrame.Position
 	child.Interact = object("ProximityPrompt")
-	child.Sign = {}
+	child.Sign = {Title={}}
 	child.Parent = nodes
 end
 nodes.ChildAdded = signal()
+nodes.attrs.Depth=7
+nodes.attrs.Epoch=999
 local player = object("Player")
 player.PlayerGui = object("PlayerGui")
 player.Character = object("Model")
@@ -99,6 +102,7 @@ local RS = object("ReplicatedStorage")
 RS.Action = action
 RS.Update = { OnClientEvent = update }
 RS.Bloom = object("Folder")
+RS.Bloom.Audio=d.ReplicatedStorage.Bloom.Audio
 RS.Bloom.Catalog = d.ReplicatedStorage.Bloom.Catalog
 RS.Bloom.Glyphs = d.ReplicatedStorage.Bloom.Glyphs
 local heart = signal()
@@ -120,7 +124,8 @@ local services = {
 	},
 	UserInputService = { InputBegan = signal() },
 	GuiService = {},
-	Lighting = object("Lighting"),
+	Lighting = object("Lighting"),SoundService=object("SoundService"),
+	CollectionService={GetInstanceAddedSignal=signal,GetInstanceRemovedSignal=signal,GetTagged=function()return {}end},
 }
 local workspace = object("Workspace")
 workspace.GetServerTimeNow = function()
@@ -193,7 +198,7 @@ click("Unequip")
 assert(action.sent[1] == "Equip" and action.sent[2] == 1)
 click("Evolve   •   25 nectar")
 assert(action.sent[1] == "Evolve" and action.sent[2] == 1)
-for _ = 1, 4 do
+for _ = 1, 8 do
 	click("›")
 end
 click("Market")
@@ -203,7 +208,7 @@ click("DNA Lab")
 click("Fuse adult DNA   •   60 nectar")
 assert(action.sent[1] == "Fuse")
 click("Map")
-click("Track gate")
+click("Track lab")
 send()
 click("Journal")
 click("Trade")
@@ -214,7 +219,7 @@ click("Options")
 click("Reduced motion    /    Off")
 assert(action.sent[1] == "Reduced")
 click("×")
-for id = 2, 19 do
+for id = 2, 29 do
 	R.hatch(p, id)
 end
 send(0, 19)
@@ -252,7 +257,7 @@ player.Character.HumanoidRootPart.Position = nodes.Egg2.Position
 send()
 assert(hasLabel(player.PlayerGui, "Firefly Dash  •  Start"))
 send(2)
-assert(hasLabel(player.PlayerGui, "RUN!") and hasLabel(player.PlayerGui, "Bridge   •"))
+assert(hasLabel(player.PlayerGui, "RUN!") and hasLabel(player.PlayerGui, "Sanctuary   •"))
 send()
 assert(hasLabel(player.PlayerGui, "Firefly Dash  •  Start"))
 click("Journal")
@@ -292,10 +297,28 @@ send()
 assert(nodes.Burrow.Interact.Enabled and not getButton(player.PlayerGui, "End run").Visible)
 click("Journal")
 click("Map")
+click("Pets")
+click("Favorite")
+assert(action.sent[1]=="Favorite")
+click("Lock")
+assert(action.sent[1]=="Lock")
+click("Place")
+assert(action.sent[1]=="Place")
+click("Name")
+click("All")
+p.bag["1"]=3
+click("Bag")
+click("All")
+click("Use item")
+assert(action.sent[1]=="Use" and action.sent[2]==1)
+click("Options")
+click("Music   50%")
+assert(action.sent[1]=="Music")
+click("Map")
 click("Track Firefly Dash")
 print("Embedded Firefly HUD: map, start, cancel, lights, return gate, finish and retry passed")
 print(
-	"Built client script: startup, chase HUD, discovery, four journal pages, market, fusion, map, settings and full collection passed"
+	"Built client script: startup, chase HUD, discovery, eight journal pages, pet collection, bag, market, fusion, map, settings and full collection passed"
 )
 -- Exercise the actor lifecycle separately with substitute MeshParts and a flat
 -- raycast. mesh.luau covers the real decoder and per-bone transforms.
@@ -386,48 +409,32 @@ present(0, 5)
 assert(root.Spirit.Enabled and count == 1)
 print("Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors")
 
--- Walk the compass routes over the actual place geometry. Crossing rails are
--- 9.4 studs from the centre. Leave margin for the player's footprint.
-local route = run(f.Route)
-local V = r.Vector3.new
-local function flat(v)
-	return v * V(1, 0, 1)
-end
-local function onLand(pos)
-	if pos.Magnitude <= 55 then
-		return true
-	end
-	for _, realm in C.realms do
-		local relative = r.CFrame.Angles(0, math.rad(realm.angle), 0):PointToObjectSpace(pos)
-		if (relative + V(0, 0, C.radius)).Magnitude <= 52 then
-			return true
-		end
-		if math.abs(relative.X) <= 8 and relative.Z <= -53 and relative.Z >= -99 then
-			return true
+-- Traverse every path through the seven shared bulkheads.
+local route=run(f.Route)
+local V=r.Vector3.new
+local function walk(pos,goal,dest)
+	pos*=V(1,0,1)
+	goal*=V(1,0,1)
+	for k=1,880 do
+		if (pos-goal).Magnitude<2 then return end
+		local aim=route.waypoint(pos,dest,goal,"End",false,7)
+		local delta=aim-pos
+		assert(delta.Magnitude>0)
+		pos+=delta.Unit*math.min(1.7,delta.Magnitude)
+		for j=1,7 do
+			if math.abs(-pos.Z-C.gate(j))<3 then assert(math.abs(pos.X)<11,"Gate obstruction "..j.." "..tostring(pos)) end
 		end
 	end
-	return false
+	error("Route did not converge "..tostring(goal))
 end
-local function walk(pos, dest, goal, chase)
-	pos, goal = flat(pos), flat(goal)
-	for _ = 1, 400 do
-		assert(onLand(pos), "Compass left walkable land at " .. tostring(pos))
-		local point = route.waypoint(pos, dest, goal, "End", chase)
-		if (pos - goal).Magnitude < (if chase then C.hatchRadius else 2) then
-			return
-		end
-		local delta = point - pos
-		pos += delta.Unit * math.min(1.7, delta.Magnitude)
+for n=1,29 do
+	if n==19 then continue end
+	local pos=nodes["Egg"..n].Position
+	for m=1,29 do
+		if m==19 then continue end
+		walk(pos,nodes["Egg"..m].Position,C.realm(m))
 	end
-	error("Route did not converge: " .. tostring(pos) .. " to " .. tostring(goal))
+	walk(nodes.Plot1.Position,pos,C.realm(n))
+	walk(pos,nodes.Plot6.Position,0)
 end
-for n = 1, 18 do
-	local pos = nodes["Egg" .. n].Position
-	for m = 1, 18 do
-		walk(pos, C.realm(m), nodes["Egg" .. m].Position, false)
-	end
-	walk(pos, 0, nodes.Heart.Position, true)
-	walk(pos, 0, nodes["Plot" .. (n % 6 + 1)].Position, false)
-	walk(nodes["Plot" .. (n % 6 + 1)].Position, C.realm(n), pos, false)
-end
-print("Compass: 324 nest pairs, 18 home chases and 36 plot routes stayed on walkable paths")
+print("Compass: 784 nest pairs and 56 plot routes passed through the bulkheads")

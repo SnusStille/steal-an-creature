@@ -19,6 +19,7 @@ end
 local function flat(p)
 	return Vector3.new(p.X, 0, p.Z)
 end
+local facility=require(script.Parent.Facility)(C,clock(),math.random)
 local trial = require(script.Parent.Firefly)(C, {
 	flat(nodes.Ember1.Position),
 	flat(nodes.Ember2.Position),
@@ -40,7 +41,7 @@ local function tell(plr, s, msg, discovery)
 		discovery,
 		s.seals,
 		exchange.view(s),
-		s.trial
+		s.trial, s.combo or 0
 	)
 end
 local function marker(parent, name, position)
@@ -62,10 +63,17 @@ local function refresh(plr, s)
 	local style = if pet then p.equip * 10 + pet.stage + (if pet.aura then 1000 else 0) else 0
 	plr:SetAttribute("Familiar", style)
 	local plot = nodes["Plot" .. s.plot]
-	plot.Sign.Title.Text = plr.DisplayName .. "  •  " .. C.count(p) .. "/19"
+	plot.Sign.Title.Text = plr.DisplayName .. "  •  " .. C.count(p) .. "/" .. #C.species
 	plot.Color = if p.Lantern > 0 then Color3.fromHex("8FFFE1") else Color3.fromHex("F0CA8D")
 	plot.Material = if p.Lantern > 0 then Enum.Material.Neon else Enum.Material.Sandstone
-	plot:SetAttribute("Familiar", style)
+	for k=1,3 do
+		local id=p.slots[tostring(k)]
+		local item=id and p.pets[tostring(id)]
+		local part=if k==1 then plot else nodes["Display"..s.plot.."_"..k]
+		part:SetAttribute("Familiar",if item then id*10+item.stage+(if item.aura then 1000 else 0) elseif k==1 and not table.find({p.slots["2"] or 0,p.slots["3"] or 0},p.equip) then style else 0)
+		if k>1 then part.Color=Color3.fromHex(if p.Habitat+1>=k then "6FE9CC" else "547082") end
+	end
+	nodes["Collect"..s.plot].Sign.Title.Text="Collect • "..p.bank
 	plot:SetAttribute("Habitat", p.Habitat)
 end
 local function clear(s)
@@ -73,6 +81,7 @@ local function clear(s)
 		s.guard:Destroy()
 		s.guard = nil
 	end
+	s.entry=nil
 	s.run = nil
 	s.trial = nil
 	s.player:SetAttribute("Egg", 0)
@@ -137,11 +146,12 @@ end
 local function take(plr, id)
 	local t = clock()
 	local s, root = usable(plr, t)
-	if not s or s.trial or (root.Position - eggs[id].Position).Magnitude > 10 then
+	if not s or s.trial or not facility.access(C.realm(id),t) or not facility.entries[id].active or (root.Position - eggs[id].Position).Magnitude > 10 then
 		return
 	end
 	local ok, msg = X.take(s, id, flat(eggs[id].Position), t, ready)
 	if ok then
+		s.entry=facility.entries[id]
 		show(id, false)
 		plr:SetAttribute("Egg", id)
 		local g = marker(nodes, "Warden", s.run.guard + Vector3.yAxis * 4)
@@ -153,7 +163,8 @@ local function take(plr, id)
 		tell(plr, s, msg)
 	end
 end
-for i = 1, 18 do
+for i = 1, #C.species do
+	if i==19 then continue end
 	local egg = nodes["Egg" .. i]
 	eggs[i] = egg
 	spots[i] = {}
@@ -164,13 +175,137 @@ for i = 1, 18 do
 		take(plr, i)
 	end)
 end
+local function displayGate(i,t,damage)
+	local door=nodes["Door"..i]
+	local hp=facility.gates[i]
+	door.CanCollide=hp>0
+	door.Transparency=if hp>0 then 0 else 1
+	door.Interact.Enabled=hp>0 and facility.open
+	door.Interact.ObjectText=C.realms[i].name.." • "..hp.." HP"
+	door.Sign.Title.Text=string.format("%02d • %s   %s",i,C.realms[i].name,if hp==0 then "OPEN" else hp.." HP")
+	door:SetAttribute("Health",hp)
+	if damage then
+		door:SetAttribute("Damage",damage)
+		door:SetAttribute("Impact",t)
+	else
+		door:SetAttribute("Impact",0)
+	end
+	nodes:SetAttribute("Depth",facility.depth)
+end
+local locations={}
+for id,egg in eggs do locations[id]=egg.Position end
+local function resetFloor()
+	table.clear(ready)
+	nodes:SetAttribute("Epoch",facility.epoch)
+	nodes:SetAttribute("Weather",facility.weather)
+	nodes:SetAttribute("Round",facility.index+1)
+	for i=1,7 do displayGate(i) end
+	for id,entry in facility.entries do
+		local egg=eggs[id]
+		local diff=locations[entry.slot]-egg.Position
+		egg.Position+=diff
+		local scale=entry.size/100
+		egg.Size=Vector3.new(3.6,4.7,3.6)*scale
+		egg.Color=Color3.fromHex(if entry.variant>1 then C.tints[entry.variant] else C.species[id][4])
+		egg:SetAttribute("Active",entry.active)
+		egg:SetAttribute("Variant",entry.variant)
+		egg.Interact.ObjectText=C.species[id][1].." • "..C.rarity[C.species[id][2]].." • "..C.mutations[entry.variant].." "..entry.size.."%"
+		for j,spot in spots[id] do
+			local a=math.rad(j*120)
+			spot.Position=egg.Position+Vector3.new(-math.sin(a)*1.55,.38,-math.cos(a)*1.55)*scale
+		end
+		show(id,entry.active)
+		if not entry.active then egg.Transparency=1 end
+	end
+end
+resetFloor()
+local function hit(s,root,i,t,chip)
+	if not i or i>7 or (flat(root.Position)-flat(nodes["Door"..i].Position)).Magnitude>15 then return end
+	local n=facility.strike(s,i,t,chip)
+	if n then
+		displayGate(i,t,n)
+		tell(s.player,s,if facility.gates[i]==0 then C.realms[i].name.." opened!" else nil)
+	end
+end
+local function interact(key,fn)
+	local point=nodes[key]
+	point.Interact.Triggered:Connect(function(plr)
+		local t=clock()
+		local s,root=usable(plr,t)
+		if not s or s.trial or (root.Position-point.Position).Magnitude>10 or (s.pos-flat(point.Position)).Magnitude>10 then return end
+		fn(s,root,t)
+	end)
+end
+local function transfer(s,root,point,t)
+	X.reset(s,point,t)
+	root.CFrame=CFrame.new(point+Vector3.yAxis*4)
+	root.AssemblyLinearVelocity=Vector3.zero
+end
+interact("Train",function(s,root,t)
+	local gain=facility.train(s,t)
+	if gain then tell(s.player,s,"+"..gain.." strength") end
+end)
+interact("Transit",function(s,root,t)
+	if s.run then return end
+	local n=facility.depth
+	if n==0 or not facility.access(n,t) then tell(s.player,s,"Break gate 01 first") return end
+	transfer(s,root,Vector3.new(0,0,-C.gate(n)-10),t)
+	tell(s.player,s,"Arrived • "..C.realms[n].name)
+end)
+for i=1,7 do
+	nodes["Door"..i].Interact.Triggered:Connect(function(plr)
+		local t=clock()
+		local s,root=usable(plr,t)
+		if s then hit(s,root,i,t,false) end
+	end)
+	interact("Exit"..i,function(s,root,t)
+		if not facility.access(i,t) then return end
+		if s.run then
+			if C.realm(s.run.id)~=i or t-s.run.started<.75 then return end
+			s.run.evacuated=true
+		else
+			place(s.player,s,root,t,"Evacuated")
+		end
+	end)
+end
+for i=1,C.plots do
+	interact("Collect"..i,function(s)
+		if s.plot~=i or s.run then return end
+		local bonus=s.p.bank
+		if bonus<=0 then tell(s.player,s,"Display a creature to earn a bonus") return end
+		R.credit(s.p,bonus)
+		s.p.bank=0
+		refresh(s.player,s)
+		tell(s.player,s,"Collected +"..bonus.." nectar")
+	end)
+end
+local function cycle(t)
+	local reset,changed=facility.tick(t)
+	if not changed then return end
+	nodes:SetAttribute("Phase",facility.phase)
+	if not facility.open then
+		for i=1,7 do nodes["Door"..i].Interact.Enabled=false end
+		for id in eggs do show(id,false) end
+	end
+	if reset then resetFloor() end
+	for plr,s in online do
+		local root=character(plr)
+		if reset or not facility.open then
+			s.seals={0,0,0}
+			s.combo=0
+			if root and (s.run or s.trial or root.Position.Z < -78) then
+				place(plr,s,root,t,"Safety recall • collection protected")
+			else clear(s) tell(plr,s) end
+		end
+	end
+end
 for i = 1, 3 do
 	for k = 1, 2 do
 		local seal = nodes["Seal" .. i .. "_" .. k]
 		seal.Interact.Triggered:Connect(function(plr)
 			local t = clock()
 			local s, root = usable(plr, t)
-			if not s or s.trial or (root.Position - seal.Position).Magnitude > 10 then
+			if not s or not facility.access(i,t) or s.trial or (root.Position - seal.Position).Magnitude > 10 then
 				return
 			end
 			local _, msg = X.attune(s, i, k, flat(seal.Position), t)
@@ -189,6 +324,7 @@ for i = 1, 3 do
 			not s
 			or s.run
 			or s.trial
+			or not facility.access(1,t)
 			or (root.Position - ember.Position).Magnitude > 10
 			or (s.pos - flat(ember.Position)).Magnitude > 10
 		then
@@ -204,7 +340,7 @@ end
 nodes.Burrow.Interact.Triggered:Connect(function(plr)
 	local t = clock()
 	local s, root = usable(plr, t)
-	if not s or (root.Position - nodes.Burrow.Position).Magnitude > 7 then
+	if not s or not facility.access(1,t) or (root.Position - nodes.Burrow.Position).Magnitude > 7 then
 		return
 	end
 	local _, msg = trial.begin(s, t)
@@ -235,6 +371,7 @@ action.OnServerEvent:Connect(function(plr, cmd, id)
 			return
 		end
 	end
+	if cmd=="Use" and id==6 then hit(s,root,facility.depth+1,t,true) return end
 	if cmd == "List" or cmd == "Confirm" or cmd == "Cancel" then
 		exchange.request(s, cmd, id, t)
 		return
@@ -283,6 +420,8 @@ local function leave(plr)
 	local plot = nodes["Plot" .. s.plot]
 	plot.Sign.Title.Text = "Vacant"
 	plot:SetAttribute("Familiar", 0)
+	nodes["Collect"..s.plot].Sign.Title.Text="Income"
+	for k=2,3 do nodes["Display"..s.plot.."_"..k]:SetAttribute("Familiar",0) end
 	plot:SetAttribute("Habitat", 0)
 	plot.Color = Color3.fromHex("F0CA8D")
 	plot.Material = Enum.Material.Sandstone
@@ -323,7 +462,7 @@ local function join(plr)
 		return
 	end
 	local t = clock()
-	local s = X.join(profile.data, t)
+	local s = X.join(R.prepare(profile.data), t)
 	s.plot, s.profile, s.player = slot, profile, plr
 	s.nextSave, s.pulse = t + 40 + slot, t + 10
 	online[plr] = s
@@ -360,6 +499,10 @@ local function tickPlayer(plr, s, t, dt)
 	if t >= s.pulse then
 		s.pulse = t + 10
 		R.credit(s.p, C.income(s.p))
+		for _,id in s.p.slots do
+			s.p.bank=math.min(1000000,s.p.bank+C.speciesIncome(id,s.p.pets[tostring(id)]))
+		end
+		nodes["Collect"..s.plot].Sign.Title.Text="Collect • "..s.p.bank
 		tell(plr, s)
 	end
 	local root, h = character(plr)
@@ -378,11 +521,16 @@ local function tickPlayer(plr, s, t, dt)
 		return
 	end
 	local pos = root.Position
-	if not (pos.Y >= -2 and pos.Y < 19) or not X.observe(s, flat(pos), t) then
+	if (-pos.Z>C.gate(facility.depth+1)+1 or (not facility.open and pos.Z< -80) or (pos.Z< -90 and math.abs(pos.X)>60)) or not (pos.Y >= -2 and pos.Y < 19) or not X.observe(s, flat(pos), t) then
 		place(plr, s, root, t, "Back in the sanctuary")
 		return
 	end
-	h.WalkSpeed = X.speed(s, t)
+	local sector=1+math.floor((-pos.Z-C.gate(1))/112)
+	if sector>=1 and sector<=7 and pos.Y<5 and (s.pos-flat(nodes["Leak"..sector].Position)).Magnitude<4 then
+		if (s.slow or 0)<=t then tell(plr,s,"Hot spill • slowed") end
+		s.slow=t+.9
+	end
+	h.WalkSpeed = X.speed(s, t) * (if (s.slow or 0)>t then .64 else 1)
 	if s.trial then
 		local state, note = trial.step(s, t)
 		if state then
@@ -397,6 +545,7 @@ local function tickPlayer(plr, s, t, dt)
 	if X.refill(s, flat(gust.Position), t) then
 		tell(plr, s, "Dash restored!")
 	end
+	local evacuated=s.run.evacuated
 	local kind, msg, id = X.step(s, t, dt)
 	if s.run then
 		s.guard.Position = s.run.guard + Vector3.yAxis * 4
@@ -404,6 +553,11 @@ local function tickPlayer(plr, s, t, dt)
 			tell(plr, s, msg)
 		end
 		return
+	end
+	if kind=="hatch" then
+		local bonus=R.reward(s,id)
+		if bonus>0 then msg..=" • x"..s.combo.." +"..bonus end
+		if evacuated then transfer(s,root,origin,t) end
 	end
 	clear(s)
 	if kind == "hatch" then
@@ -427,9 +581,10 @@ RunService.Heartbeat:Connect(function(dt)
 		return
 	end
 	local t = clock()
+	cycle(t)
 	event:tick(t)
 	for id, untilTime in ready do
-		if t >= untilTime then
+		if facility.open and t >= untilTime then
 			ready[id] = nil
 			show(id, true)
 		end

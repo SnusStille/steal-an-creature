@@ -4,6 +4,10 @@ C.realms = {
 	{ name = "Emerald Forest", angle = 0, need = 0, guardian = "Briar Watch", speed = 15, color = "82F2AA" },
 	{ name = "Crystal Caverns", angle = 60, need = 2, guardian = "Prism Watch", speed = 18, color = "8DDBFF" },
 	{ name = "Forgotten Jungle", angle = -60, need = 5, guardian = "Sun Watch", speed = 20, color = "FFC66A" },
+	{ name="Frozen Kingdom",need=0,guardian="Snow Watch",speed=18,color="91EDFF" },
+	{ name="Inferno Valley",need=0,guardian="Ash Watch",speed=19,color="FF8159" },
+	{ name="Sky Islands",need=0,guardian="Cloud Watch",speed=20,color="FDE18F" },
+	{ name="The Void",need=0,guardian="Dark Watch",speed=21,color="D389FF" },
 }
 C.rarity = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythical", "Secret", "Divine" }
 C.stages = { "Baby", "Adult", "Ascended" }
@@ -34,6 +38,16 @@ C.species = {
 	{ "Sol Cobra", 5, "Bloom", "E78242", "FFE26F", "FFF7C6" },
 	{ "Eclipse Ape", 6, "Fleet", "824572", "FF9F50", "FFF1CA" },
 	{ "Aurora Jackalope", 7, "Gust", "65DCCF", "F59DDD", "FFF5BD" },
+	{ "Rime Hare", 1, "Gust", "96D7FF", "AC78E1", "F2FFFC" },
+	{ "Crown Walrus", 5, "Shell", "42619A", "FFE27A", "D6FAFF" },
+	{ "Kiln Moth", 3, "Bloom", "E75750", "FF9F2C", "FFFF96" },
+	{ "Cinder Drake", 6, "Fleet", "912836", "FF522A", "FFD891" },
+	{ "Cirrus Koi", 4, "Gust", "5CA7E0", "FFC95F", "F6FEFE" },
+	{ "Aurora Kite", 5, "Fleet", "8A70EE", "41EEEC", "FCF4E2" },
+	{ "Orbit Imp", 4, "Shell", "714DAB", "FF7DA6", "B7EBFF" },
+	{ "Null Hydra", 6, "Bloom", "51528A", "7BFFEF", "E291FF" },
+	{ "Eclipse Lynx", 7, "Fleet", "724990", "FF8B57", "FDF18E" },
+	{ "Zenith Seraph", 8, "Gust", "E1A44B", "9AFDFB", "FFFAED" },
 }
 C.price = { Boots = { 15, 45, 95 }, Habitat = { 20, 55, 110 }, Lantern = { 35 } }
 C.evolution = { 25, 80 }
@@ -46,8 +60,45 @@ C.course = { "Roots", "Moonwell", "Mist", "Den" }
 function C.medal(score)
 	return if score <= 70 then "Gold" elseif score <= 95 then "Silver" else "Bronze"
 end
-function C.realm(id)
-	return math.ceil(id / 6)
+C.departments = {
+	{1,2,3,4,5,6},{7,8,9,10,11,12},{13,14,15,16,17,18},
+	{20,21},{22,23},{24,25,29},{26,27,28},{19}
+}
+C.durability = { 12, 45, 98, 180, 300, 480, 720 }
+C.floorColor = { "65B580","5D588C","6D9E66","93C9DC","6D4245","94BCD9","383157" }
+C.doorMaterials = { "WoodPlanks","Slate","DiamondPlate","Ice","CorrodedMetal","Metal","Basalt" }
+C.round = {open=300, warn=30, critical=10, fall=7, rise=7}
+C.events = {"Standard", "Golden Facility", "Crystal Outbreak", "Frozen Facility", "Toxic Mutation", "Cosmic Anomaly", "Giant Encounter"}
+C.tints = {"FFFFFF","FFE18C","BA9CFF","87EFFF","BAFF67","FE84EB","FF9966"}
+C.mutations = {"Natural","Gilded","Prism","Frost","Venom","Cosmic","Giant"}
+C.bag = {
+	{ "Ember egg", "Eggs", "Open for five nectar. A bonus from rescue combos.", 2 },
+	{ "Training band", "Equipment", "Permanent +1 training gain per band, up to three.", 3 },
+	{ "Amber", "Resources", "Spend 3 amber to craft a training band.", 1 },
+	{ "Power plum", "Consumables", "Eat to gain two permanent strength.", 2 },
+	{ "Moon dust", "Evolution", "Spend two for a 10 nectar evolution discount.", 4 },
+	{ "Access chip", "Special", "Use near a door for 50 extra damage.", 5 },
+}
+local homes = {}
+for i, ids in C.departments do
+	for _, id in ids do homes[id] = i end
+end
+function C.realm(id) return homes[id] end
+function C.gate(i) return 89+(i-1)*112 end
+function C.center(i) return C.gate(i)+56 end
+function C.sealed(id) return id <= 18 and id%6==0 end
+function C.clock(t,start)
+	local cfg = C.round
+	local cycle = cfg.open+cfg.fall+cfg.rise
+	local elapsed=math.max(0,t-start)
+	local index=math.floor(elapsed/cycle)
+	local phase=elapsed%cycle
+	local left=cfg.open-phase
+	local key=if left<=-cfg.fall then "Rebuilding" elseif left<=0 then "Collapse" elseif left<=cfg.critical then "Critical" elseif left<=cfg.warn then "Warning" else "Open"
+	return index, key, left, phase
+end
+function C.speciesIncome(id, pet)
+	return pet.stage * (if id<=19 then 1 else C.realm(id)-2) + (if (pet.variant or 1)>1 then 1 else 0)
 end
 function C.event(now)
 	local t = math.floor(now) % C.cycle
@@ -66,8 +117,8 @@ function C.power(p, ability)
 end
 function C.income(p)
 	local n = 0
-	for _, pet in p.pets do
-		n += pet.stage
+	for key, pet in p.pets do
+		n += C.speciesIncome(tonumber(key),pet)
 	end
 	return n * (1 + p.Habitat) + C.power(p, "Bloom")
 end
@@ -84,7 +135,7 @@ function C.quest(p)
 	end
 	local n = C.count(p)
 	if n == 0 then
-		return "Follow mint lights • take a Forest egg"
+		return "Train • break gate 01 • save your first egg"
 	end
 	if n < 2 then
 		return "Find a second species • unlock Caverns"
@@ -95,8 +146,8 @@ function C.quest(p)
 	if not p.pets["19"] then
 		return "Raise Bushfox + Opal Bat to Adult • fuse DNA"
 	end
-	if n < 19 then
-		return "Complete your field journal • " .. n .. "/19"
+	if n < #C.species then
+		return "Complete your field journal • " .. n .. "/" .. #C.species
 	end
 	return "Journal complete • raise your companions"
 end

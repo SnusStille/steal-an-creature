@@ -1,54 +1,86 @@
-local W = {}
-local hex = Color3.fromHex
-local px = UDim2.fromOffset
+local W = { reduced=false }
+local Tween=game:GetService("TweenService")
+local audio=require(script.Parent.AudioMix)
+local hex=Color3.fromHex
+local px=UDim2.fromOffset
 function W.new(kind, parent, props)
-	local o = Instance.new(kind)
-	for k, v in props do
-		o[k] = v
+	local o=Instance.new(kind)
+	for k,v in props do o[k]=v end
+	o.Parent=parent
+	return o
+end
+function W.curve(o,r)
+	W.new("UICorner",o,{CornerRadius=UDim.new(0,r)})
+end
+local function skin(o,r,kind)
+	W.curve(o,r)
+	local stroke=W.new("UIStroke",o,{Color=hex("092047"),Thickness=if kind=="panel" then 4 else 2.4,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+	W.new("UIGradient",o,{Rotation=90,Color=ColorSequence.new(Color3.new(1,1,1),hex(if kind=="panel" then "8BADF1" else "BEDDFF"))})
+	if kind=="key" then
+		local shine=W.new("Frame",o,{BackgroundColor3=hex("FFFFFF"),BackgroundTransparency=.62,BorderSizePixel=0,Size=UDim2.new(1,-16,0,2),Position=px(8,3)})
+		W.curve(shine,2)
 	end
-	o.Parent = parent
+	return stroke
+end
+function W.frame(parent,x,y,w,h,color,r)
+	local fill=({["102538"]="1675D4",["1B374B"]="155599",["24435A"]="235492",["172E40"]="1E5090"})[color or ""] or color or "175EAC"
+	local o=W.new("Frame",parent,{Position=px(x,y),Size=px(w,h),BackgroundColor3=hex(fill),BorderSizePixel=0})
+	skin(o,r or 14,if r==22 then "panel" else "frame")
 	return o
 end
-function W.curve(o, r)
-	W.new("UICorner", o, { CornerRadius = UDim.new(0, r) })
-end
-function W.frame(parent, x, y, w, h, color, r)
-	local o = W.new(
-		"Frame",
-		parent,
-		{ Position = px(x, y), Size = px(w, h), BackgroundColor3 = hex(color or "122A3B"), BorderSizePixel = 0 }
-	)
-	W.curve(o, r or 14)
-	return o
-end
-function W.text(parent, msg, x, y, w, h, size, color, left)
-	return W.new("TextLabel", parent, {
-		BackgroundTransparency = 1,
-		Position = px(x, y),
-		Size = px(w, h),
-		Font = Enum.Font.GothamBold,
-		TextColor3 = hex(color or "FFF6DE"),
-		Text = msg,
-		TextSize = size,
-		TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
-		TextWrapped = true,
+function W.text(parent,msg,x,y,w,h,size,color,left)
+	return W.new("TextLabel",parent,{
+		BackgroundTransparency=1,Position=px(x,y),Size=px(w,h),
+		Font=if size>=15 then Enum.Font.FredokaOne else Enum.Font.GothamBold,
+		TextColor3=hex(color or "FFFFFF"),TextStrokeColor3=hex("092348"),
+		TextStrokeTransparency=if size>=17 then .16 else .49,
+		Text=msg,TextSize=size, TextXAlignment=if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,TextWrapped=true,
 	})
 end
-function W.button(parent, msg, x, y, w, h, callback, color)
-	local o = W.new("TextButton", parent, {
-		Position = px(x, y),
-		Size = px(w, h),
-		Font = Enum.Font.GothamBold,
-		BackgroundColor3 = hex(color or "80EDAF"),
-		TextColor3 = hex("102838"),
-		Text = msg,
-		TextSize = 15,
-		TextWrapped = true,
-		AutoButtonColor = true,
-		Selectable = true,
-	})
-	W.curve(o, 11)
-	o.Activated:Connect(callback)
+function W.button(parent,msg,x,y,w,h,callback,color)
+	local o=W.new("TextButton",parent,{Position=px(x,y),Size=px(w,h),
+		Font=Enum.Font.FredokaOne, BackgroundColor3=hex(color or "6AF354"),
+		TextColor3=hex("0B2250"),Text=msg, TextSize=if w<75 then 14 else 16,TextWrapped=true,AutoButtonColor=false, Selectable=true})
+	local outline=skin(o,math.min(11,h/3),"key")
+	local base=nil
+	o.MouseEnter:Connect(function() outline.Color=hex("FFE980") end)
+	o.MouseLeave:Connect(function() outline.Color=hex("092047") if base then o.Position=base base=nil end end)
+	o.MouseButton1Down:Connect(function() if not W.reduced then base=o.Position o.Position=base+px(0,2) end end)
+	o.MouseButton1Up:Connect(function() if base then o.Position=base base=nil end end)
+	o.Activated:Connect(function()
+		audio.play("Tap",nil,1.35)
+		callback()
+	end)
 	return o
+end
+-- Compact two-tone illustrations drawn entirely with native GUI objects.
+function W.icon(parent,key,x,y,size)
+	local box=W.new("Frame",parent,{Size=px(size,size),Position=px(x,y),BackgroundTransparency=1})
+	local function tile(cx,cy,w,h,c,angle,r)
+		local q=W.new("Frame",box,{Position=UDim2.fromScale(cx/32,cy/32),Size=UDim2.fromScale(w/32,h/32),AnchorPoint=Vector2.new(.5,.5),Rotation=angle or 0,BackgroundColor3=hex(c),BorderSizePixel=0})
+		W.curve(q,r or 3)
+		return q
+	end
+	local ink,gold,light="13245D","FFAF1C","FFF195"
+	if key==1 then
+		tile(16,16,23,29,ink,0,18) tile(16,16,19,25,"FF7045",0,16) tile(12,10,6,6,light) tile(19,20,8,7,gold)
+	elseif key==2 then
+		for _,s in {-1,1} do tile(16+9*s,16,9,21,ink) tile(16+9*s,16,6,16,"ADCFFF") end
+		tile(16,16,22,6,ink) tile(16,15,20,3,"C2FAFF")
+	elseif key==3 then
+		tile(16,16,22,22,ink,45) tile(16,16,18,18,gold,45) tile(12,12,8,8,light,45)
+	elseif key==4 then
+		tile(16,19,25,23,ink,0,14) tile(16,19,21,19,"D055E8",0,13) tile(20,6,14,7,"5EFF71",-30) tile(11,14,6,5,"FFA0EC")
+	elseif key==5 then
+		for i=0,3 do tile(16,16,6,30,"9AFFF6",i*45) end tile(16,16,11,11,"FFFFFF",45)
+	elseif key==6 then
+		tile(16,16,26,22,ink,-12) tile(16,16,22,18,"68EDEB",-12) tile(16,13,22,5,ink,-12) tile(12,20,8,5,gold,-12)
+	elseif key=="Bag" then
+		tile(16,7,13,12,ink) tile(16,18,26,23,ink) tile(16,18,21,19,"FF944D") tile(16,21,15,9,gold) tile(16,16,5,6,light)
+	elseif key=="Pets" then
+		for i=1,4 do tile(i*7-1,if i==2 or i==3 then 7 else 12,6,9,light,(i-2.5)*12,6) end tile(16,21,17,14,light,0,11)
+	else
+		tile(16,16,28,28,ink,0,20) tile(16,16,23,23,gold,0,18) tile(16,16,13,13,light,45)
+	end
 end
 return W

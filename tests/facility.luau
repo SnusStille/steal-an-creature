@@ -1,0 +1,63 @@
+local C=require("../src/shared/Catalog")
+local R=require("../src/server/Rules")(C)
+local X=require("../src/server/Expedition")(C,R)
+local build=require("../src/server/Facility")
+local V=require("@lune/roblox").Vector3.new
+local function low() return 1 end
+local function high(n) return n end
+local f=build(C,90,low)
+assert(f.entries[28].active and f.entries[29].active and f.weather==1)
+local rare=build(C,90,high)
+assert(not rare.entries[28].active and not rare.entries[29].active and rare.weather==7)
+local split=0
+for roll=1,100 do
+	local cfg=build(C,0,function(n) return (roll-1)%n+1 end)
+	if cfg.weather>1 then split+=1 end
+	for _,id in {28,29} do assert(cfg.entries[id].active==(roll<=(if id==29 then 8 else 20))) end
+end
+assert(split==48)
+local p=R.new()
+local s=X.join(p,90)
+X.reset(s,V(0,0,18),90)
+assert(not f.strike(s,1,92))
+for i=1,40 do assert(f.train(s,92+i)) end
+for i=1,7 do
+	s.pos=V(0,0,-C.gate(i)+5)
+	assert(not f.strike(s,i+1,140+i*22))
+	assert(not f.strike(s,i,140+i*22,true))
+	for k=1,20 do
+		if f.gates[i]==0 then break end
+		assert(f.strike(s,i,140+i*22+k))
+	end
+	assert(f.gates[i]==0 and f.access(i,320))
+end
+assert(not f.access(1,390))
+f.tick(390)
+assert(f.phase=="Collapse" and not f.open)
+f.tick(397)
+assert(f.phase=="Rebuilding")
+f.tick(404)
+assert(f.depth==0 and f.open and f.index==1 and p.strength==41)
+f.tick(404+314*4)
+assert(f.index==5 and f.gates[7]==720)
+p.bag=nil p.slots=nil p.strength=nil p.fx=nil p.music=nil p.bank=nil
+assert(R.valid(p))
+R.prepare(p)
+assert(R.valid(p))
+R.hatch(p,2)
+assert(R.command(p,"Favorite",2) and R.command(p,"Place",2))
+assert(R.command(p,"Lock",2))
+R.credit(p,150)
+assert(not R.command(p,"Evolve",2) and not R.command(p,"Use",3))
+assert(R.command(p,"Lock",2))
+for n=1,4 do
+	s.entry={size=145,variant=7}
+	R.reward(s,2)
+end
+assert(p.pets["2"].size==145 and p.pets["2"].variant==7)
+assert(p.bag["1"]==2 and R.command(p,"Use",3) and p.bag["3"]==1)
+assert(R.command(p,"Use",4) and not R.command(p,"Use",4))
+assert(not R.command(p,"Use",1/0) and R.valid(p))
+p.slots["2"]=2
+assert(not R.valid(p))
+print("Facility: seven gates, 100 probability draws, cycle skips, legacy saves, inventory, locks, slots, crafting and stack limits passed")

@@ -21,7 +21,7 @@ for _, o in d:GetDescendants() do
 		scripts += 1
 	elseif o:IsA("BasePart") then
 		parts += 1
-		assert(o.Anchored and o.CFrame.Position.Magnitude < 350)
+		assert(o.Anchored and o.CFrame.Position.Magnitude < 980)
 		if o:IsA("SpawnLocation") then
 			bases += 1
 			assert(o.Enabled and o.Neutral)
@@ -32,12 +32,14 @@ for _, o in d:GetDescendants() do
 		remotes += 1
 	end
 end
-assert(scripts == 17 and prompts == 32 and remotes == 2 and bases == 1)
+print("Counts",scripts,prompts)
+assert(scripts == 22 and prompts == 64 and remotes == 2 and bases == 1)
 assert(d.Workspace.StreamingEnabled and nodes.ModelStreamingMode == r.Enum.ModelStreamingMode.Persistent)
 assert(not d.ServerScriptService.Bloom.Main.Disabled)
 assert(not d.StarterPlayer.StarterPlayerScripts.Bloom.Main.Disabled)
 assert(d.StarterPlayer.StarterPlayerScripts.ClassName == "StarterPlayerScripts")
-for id = 1, 18 do
+for id=1,29 do
+	if id==19 then continue end
 	local egg = nodes["Egg" .. id]
 	assert(egg:GetAttribute("Nest") == id and egg.Interact.Enabled and egg.Interact.MaxActivationDistance == 9)
 	assert(egg.CFrame.Position.Magnitude > 100)

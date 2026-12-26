@@ -15,6 +15,8 @@ for _, p in game.Workspace:GetDescendants() do
 				{ p.Size.X, p.Size.Y, p.Size.Z },
 				{ c.R, c.G, c.B },
 				p.Material.Name,
+                p.Transparency,
+                p:GetAttribute("Motion") or "",
 			}
 		)
 	end

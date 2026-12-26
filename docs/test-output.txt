@@ -2,13 +2,14 @@ assets/quaternius/Flowers.png: OK
 assets/quaternius/License_Source.txt: OK
 assets/quaternius/Petal_1.bin: OK
 assets/quaternius/Petal_1.gltf: OK
-Compiled 5 KLOC into 179 KB bytecode (read 0.00s, parse 0.00s, compile 0.01s)
+Compiled 6 KLOC into 248 KB bytecode (read 0.00s, parse 0.00s, compile 0.01s)
 Building project 'StealACreature'
 Built project to base.rbxl
-Saved 2203 instances
-Place readback: 274090 bytes, 2070 parts, 17 verified scripts, 32 prompts, 2 remotes
+Saved 3765 instances
+Counts 22 64
+Place readback: 303312 bytes, 3473 parts, 22 verified scripts, 64 prompts, 2 remotes
 Embedded Bushfox: 205673 bytes, 4477 vertices, 7580 triangles, 25 bones, 10 tracks sampled
-22 portraits, reconstructed from in-game rectangles
+32 portraits, reconstructed from in-game rectangles
 ok 1 onboarding, gates and deterministic hatches
 ok 2 shared cooldown rejects simultaneous duplicate pickup
 ok 3 bad requests cannot grant currency, equip, or trade
@@ -17,20 +18,22 @@ ok 5 server movement envelope, rate limit and dash
 ok 6 one refill per chase, only near the shortcut
 ok 7 nearby teammate distraction is bounded and non-repeatable
 ok 8 guardian capture, shield and recovery
-ok 9 all 18 routes can be won via their bridge without duplicate grants
+ok 9 all 28 lab rescues via first gate or EVAC without duplicate grants
 ok 10 cooperative event boundaries, one payout and no bystander payout
 ok 11 restart, ownership fencing, stale or invalid saves
 ok 12 Bushfox trail, version 1 compatibility and one-time bonus
 ok 13 Firefly Dash only records valid finishes and preserves faster scores
 Rule groups passed: 13
-100000 isolated chase ticks: 0.139 seconds
+100000 isolated chase ticks: 0.164 seconds
+Facility: seven gates, 100 probability draws, cycle skips, legacy saves, inventory, locks, slots, crafting and stack limits passed
 Exchange: incompatibility, forgery, single consent, disconnect, expiry, cancel, stale token, dual confirm and replay passed
 Embedded Profiles: load failure, lost response, concurrent owner, failed save, retry, fencing and unknown schema passed
 Embedded Firefly Dash: denial, cancel, countdown, dash, four gates, reset and saved record passed
 Embedded server: nest 2, chase, equip, distance gate, all three lights, replay rejection and persistence passed
+Embedded facility: cooperative door, training, EVAC, plot collection, 314 seconds, mid-round arrivals, recall, reset and retention passed
 Built server script: two simulated players, race, chase, income, invalid movement, rejoin, autosave and close passed
 Navigation HUD: egg chase overrides den, plot selection and synchronized nest timer passed
 Embedded Firefly HUD: map, start, cancel, lights, return gate, finish and retry passed
-Built client script: startup, chase HUD, discovery, four journal pages, market, fusion, map, settings and full collection passed
+Built client script: startup, chase HUD, discovery, eight journal pages, pet collection, bag, market, fusion, map, settings and full collection passed
 Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors
-Compass: 324 nest pairs, 18 home chases and 36 plot routes stayed on walkable paths
+Compass: 784 nest pairs and 56 plot routes passed through the bulkheads
