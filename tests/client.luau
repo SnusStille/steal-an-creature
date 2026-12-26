@@ -1,0 +1,222 @@
+-- Smoke the embedded LocalScript and its modules with mock signals, not pixels.
+local r = require("@lune/roblox")
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local d = r.deserializePlace(fs.readFile("StealACreature.rbxl"))
+local function signal()
+	local s = {}
+	function s:Connect(fn)
+		table.insert(self, fn)
+	end
+	function s:fire(...)
+		for _, f in ipairs(self) do
+			f(...)
+		end
+	end
+	return s
+end
+local class = {}
+local function object(kind)
+	return setmetatable({
+		kind = kind,
+		attrs = {},
+		children = {},
+		Activated = signal(),
+		Triggered = signal(),
+		AbsoluteSize = r.Vector2.new(850, 420),
+	}, {
+		__index = class,
+		__newindex = function(self, k, v)
+			if k == "Parent" then
+				table.insert(v.children, self)
+			end
+			rawset(self, k, v)
+		end,
+	})
+end
+function class:WaitForChild(k)
+	return assert(self[k], k)
+end
+function class:FindFirstChild(k)
+	return self[k]
+end
+function class:GetChildren()
+	return self.children
+end
+function class:GetAttribute(k)
+	return self.attrs[k]
+end
+function class:GetPropertyChangedSignal()
+	return signal()
+end
+function class:GetAttributeChangedSignal()
+	return signal()
+end
+function class:ClearAllChildren()
+	self.children = {}
+end
+function class:Clone()
+	return object(self.kind)
+end
+function class:Play() end
+function class:IsDescendantOf(ancestor)
+	return self.Parent == ancestor
+end
+local function getButton(obj, name)
+	if obj.kind == "TextButton" and obj.Text == name then
+		return obj
+	end
+	for _, v in obj.children do
+		local found = getButton(v, name)
+		if found then
+			return found
+		end
+	end
+	return nil
+end
+local nodes = object("Model")
+for _, o in d.Workspace.Bloomwake.Nodes:GetChildren() do
+	local child = object("Part")
+	nodes[o.Name] = child
+	child.Name = o.Name
+	child.Position = o.CFrame.Position
+	child.Interact = object("ProximityPrompt")
+	child.Sign = {}
+	child.Parent = nodes
+end
+nodes.ChildAdded = signal()
+local player = object("Player")
+player.PlayerGui = object("PlayerGui")
+player.Character = object("Model")
+player.Character.HumanoidRootPart = { Position = r.Vector3.new(0, 4, 18) }
+local action = {}
+function action:FireServer(cmd, id)
+	self.sent = { cmd, id }
+end
+local update = signal()
+local RS = object("ReplicatedStorage")
+RS.Action = action
+RS.Update = { OnClientEvent = update }
+RS.Bloom = object("Folder")
+RS.Bloom.Catalog = d.ReplicatedStorage.Bloom.Catalog
+RS.Bloom.Glyphs = d.ReplicatedStorage.Bloom.Glyphs
+local heart = signal()
+local services = {
+	Players = {
+		LocalPlayer = player,
+		PlayerAdded = signal(),
+		PlayerRemoving = signal(),
+		GetPlayers = function()
+			return {}
+		end,
+	},
+	ReplicatedStorage = RS,
+	RunService = { Heartbeat = heart },
+	TweenService = {
+		Create = function()
+			return object("Tween")
+		end,
+	},
+	UserInputService = { InputBegan = signal() },
+	GuiService = {},
+	Lighting = object("Lighting"),
+}
+local workspace = object("Workspace")
+workspace.GetServerTimeNow = function()
+	return 1001
+end
+workspace.Bloomwake = object("Folder")
+workspace.Bloomwake.Nodes = nodes
+workspace.CurrentCamera = { CFrame = r.CFrame.identity }
+local env = {
+	game = {
+		GetService = function(_, k)
+			return services[k]
+		end,
+	},
+	workspace = workspace,
+	TweenInfo = {
+		new = function()
+			return {}
+		end,
+	},
+	Instance = { new = object },
+	task = { spawn = function() end, delay = function() end },
+}
+for _, k in
+	{
+		"Vector3",
+		"Vector2",
+		"CFrame",
+		"Color3",
+		"Enum",
+		"NumberRange",
+		"NumberSequence",
+		"ColorSequence",
+		"UDim",
+		"UDim2",
+	}
+do
+	env[k] = r[k]
+end
+local f = object("Folder")
+for _, m in d.StarterPlayer.StarterPlayerScripts.Bloom:GetChildren() do
+	f[m.Name] = m
+end
+local function run(m)
+	local e = table.clone(env)
+	e.script = { Parent = f }
+	e.require = run
+	return luau.load(m.Source, { debugName = m.Name, environment = e })()
+end
+run(f.Main)
+local C = run(RS.Bloom.Catalog)
+local R = require("../src/server/Rules")(C)
+local p = R.new()
+local function send(id, discovery)
+	update:fire(p, id or 0, 0, 1, if discovery then "Hatch" else nil, discovery, { 0, 0, 0 })
+	heart:fire(0.1)
+end
+local function click(name)
+	local button = assert(getButton(player.PlayerGui, name), "Missing button " .. name)
+	button.Activated:fire()
+end
+send()
+click("Journal")
+click("Track this species")
+send(1)
+R.hatch(p, 1)
+send(0, 1)
+click("Journal")
+click("Unequip")
+assert(action.sent[1] == "Equip" and action.sent[2] == 1)
+click("Evolve   •   25 nectar")
+assert(action.sent[1] == "Evolve" and action.sent[2] == 1)
+for _ = 1, 4 do
+	click("›")
+end
+click("Market")
+click("Buy  •  15 nectar")
+assert(action.sent[1] == "Buy" and action.sent[2] == "Boots")
+click("DNA Lab")
+click("Fuse adult DNA   •   60 nectar")
+assert(action.sent[1] == "Fuse")
+click("Map")
+click("Track gate")
+send()
+click("Journal")
+click("Trade")
+update:fire(p, 0, 0, 1, nil, nil, { 0, 0, 0 }, { sample = 1, token = 23, name = "Test", receive = 2 })
+click("Confirm exchange")
+assert(action.sent[1] == "Confirm" and action.sent[2] == 23)
+click("Options")
+click("Reduced motion    /    Off")
+assert(action.sent[1] == "Reduced")
+click("×")
+for id = 2, 19 do
+	R.hatch(p, id)
+end
+send(0, 19)
+print(
+	"Built client script: startup, chase HUD, discovery, four journal pages, market, fusion, map, settings and full collection passed"
+)

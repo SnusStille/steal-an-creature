@@ -1,0 +1,188 @@
+-- Run the built server Script against deterministic stand-ins for engine events,
+-- characters, time and in-memory Studio persistence. No physics or network.
+local r = require("@lune/roblox")
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local d = r.deserializePlace(fs.readFile("StealACreature.rbxl"))
+local V = r.Vector3.new
+local function signal()
+	local s = {}
+	function s:Connect(fn)
+		self.handler = fn
+	end
+	function s:fire(...)
+		return self.handler(...)
+	end
+	return s
+end
+local world = d.Workspace.Bloomwake.Nodes
+local nodes = { attrs = {} }
+function nodes:SetAttribute(k, v)
+	self.attrs[k] = v
+end
+function nodes:GetAttribute(k)
+	return self.attrs[k]
+end
+for _, o in world:GetChildren() do
+	local p = { Position = o.CFrame.Position, SetAttribute = nodes.SetAttribute, attrs = {} }
+	if o:FindFirstChild("Interact") then
+		p.Interact = { Enabled = true, Triggered = signal() }
+	end
+	if o:FindFirstChild("Sign") then
+		p.Sign = { Title = {} }
+	end
+	nodes[o.Name] = p
+end
+local players = {
+	PlayerAdded = signal(),
+	PlayerRemoving = signal(),
+	GetPlayers = function()
+		return {}
+	end,
+}
+local heartbeat = signal()
+local action = signal()
+local now = 1000
+local guid = 0
+local data = {}
+local services = {
+	Players = players,
+	RunService = {
+		IsStudio = function()
+			return true
+		end,
+		Heartbeat = heartbeat,
+	},
+	HttpService = {
+		GenerateGUID = function()
+			guid += 1
+			return tostring(guid)
+		end,
+	},
+	ReplicatedStorage = {
+		Bloom = d.ReplicatedStorage.Bloom,
+		Action = { OnServerEvent = action },
+		Update = {
+			FireClient = function(_, plr, p, egg, cd, plot)
+				data[plr] = { nectar = p.nectar, count = p.catches, egg = egg, cd = cd, plot = plot, boots = p.Boots }
+			end,
+		},
+	},
+}
+local env = {
+	game = {
+		GetService = function(_, k)
+			return services[k]
+		end,
+		BindToClose = function(_, f)
+			services.shutdown = f
+		end,
+	},
+	workspace = {
+		Bloomwake = { Nodes = nodes },
+		GetServerTimeNow = function()
+			return now
+		end,
+	},
+	Vector3 = r.Vector3,
+	CFrame = r.CFrame,
+	Enum = r.Enum,
+	Color3 = r.Color3,
+	Instance = {
+		new = function()
+			return { SetAttribute = nodes.SetAttribute, attrs = {}, Destroy = function() end }
+		end,
+	},
+	task = {
+		spawn = function(fn, ...)
+			fn(...)
+		end,
+		wait = function()
+			error("Unexpected yield")
+		end,
+	},
+}
+local function run(m)
+	local e = table.clone(env)
+	e.script = m
+	e.require = run
+	return luau.load(m.Source, { debugName = m.Name, environment = e })()
+end
+run(d.ServerScriptService.Bloom.Main)
+local function player(id)
+	local root = { Position = V(0, 4, 18) }
+	local ch = {
+		FindFirstChild = function()
+			return root
+		end,
+		FindFirstChildOfClass = function()
+			return { Health = 100 }
+		end,
+	}
+	local p = {
+		UserId = id,
+		DisplayName = "Player" .. id,
+		Parent = players,
+		Character = ch,
+		root = root,
+		SetAttribute = nodes.SetAttribute,
+		attrs = {},
+		Kick = function(_, msg)
+			error(msg)
+		end,
+	}
+	players.PlayerAdded:fire(p)
+	return p
+end
+local function tick()
+	now += 0.1
+	heartbeat:fire(0.1)
+end
+local a, b = player(10), player(20)
+assert(data[a].plot ~= data[b].plot)
+for _ = 1, 12 do
+	tick()
+end
+local pickup = nodes.Egg1.Interact.Triggered
+pickup:fire(a)
+assert(data[a].egg == 0)
+for i = 1, 75 do
+	for _, p in { a, b } do
+		p.root.Position = V(0, 3, 18 - 127 * i / 75)
+	end
+	tick()
+end
+pickup:fire(a)
+pickup:fire(b)
+assert(data[a].egg == 1 and data[b].egg == 0 and not nodes.Egg1.Interact.Enabled)
+action:fire(a, "Dash")
+assert(data[a].cd > now)
+for i = 1, 38 do
+	a.root.Position = V(0, 3, -109 + i * 1.7)
+	tick()
+end
+assert(data[a].count == 1 and data[a].nectar == 15 and data[a].egg == 0)
+action:fire(a, "Buy", "Boots")
+assert(data[a].boots == 1 and data[a].nectar == 0)
+action:fire(b, "Buy", "Boots")
+assert(data[b].boots == 0)
+for _ = 1, 100 do
+	tick()
+end
+assert(nodes.Egg1.Interact.Enabled and data[a].nectar == 1)
+pickup:fire(b)
+assert(data[b].egg == 1)
+b.root.Position = V(0, 4, 0)
+tick()
+assert(data[b].egg == 0 and data[b].count == 0)
+players.PlayerRemoving:fire(a)
+local c = player(10)
+assert(data[c].plot == data[a].plot and data[c].boots == 1 and data[c].count == 1)
+for _ = 1, 500 do
+	tick()
+end
+assert(data[c].nectar >= 5)
+services.shutdown()
+print(
+	"Built server script: two simulated players, race, chase, income, invalid movement, rejoin, autosave and close passed"
+)

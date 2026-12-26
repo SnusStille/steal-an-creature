@@ -1,0 +1,27 @@
+assets/quaternius/Flowers.png: OK
+assets/quaternius/License_Source.txt: OK
+assets/quaternius/Petal_1.bin: OK
+assets/quaternius/Petal_1.gltf: OK
+Compiled 3 KLOC into 126 KB bytecode (read 0.00s, parse 0.00s, compile 0.00s)
+Building project 'StealACreature'
+Built project to base.rbxl
+Saved 1999 instances
+Place readback: 74448 bytes, 1896 parts, 13 verified scripts, 27 prompts, 2 remotes
+22 portraits, reconstructed from in-game rectangles
+ok 1 onboarding, gates and deterministic hatches
+ok 2 shared cooldown rejects simultaneous duplicate pickup
+ok 3 bad requests cannot grant currency, equip, or trade
+ok 4 income, upgrades, aura, stages and non-destructive fusion
+ok 5 server movement envelope, rate limit and dash
+ok 6 one refill per chase, only near the shortcut
+ok 7 nearby teammate distraction is bounded and non-repeatable
+ok 8 guardian capture, shield and recovery
+ok 9 all 18 routes can be won via their bridge without duplicate grants
+ok 10 cooperative event boundaries, one payout and no bystander payout
+ok 11 restart, ownership fencing, stale or invalid saves
+Rule groups passed: 11
+100000 isolated chase ticks: 0.149 seconds
+Exchange: incompatibility, forgery, single consent, disconnect, expiry, cancel, stale token, dual confirm and replay passed
+Embedded Profiles: load failure, lost response, concurrent owner, failed save, retry, fencing and unknown schema passed
+Built server script: two simulated players, race, chase, income, invalid movement, rejoin, autosave and close passed
+Built client script: startup, chase HUD, discovery, four journal pages, market, fusion, map, settings and full collection passed

@@ -1,0 +1,30 @@
+# Källor, avgränsningar och licensregister
+
+## Förstudie
+
+Nätverket nekade åtkomst till Roblox sök-API, spelsidor, videosökning på YouTube och publika sökmotorer. Jag kunde inte identifiera rätt version av Steal an Egg eller granska dess spelvideo. Sökning via GitHub gav främst inofficiella automatiseringsskript. De användes inte. Spelets faktiska karta, förstasession, djur, väktarbeteende, sannolikheter, uppgraderingar, fusion, multiplayer och evenemang är därför obekräftade. Inga påståenden om det spelets prestation eller spelarbeteende ligger till grund för balansvärdena.
+
+Tillgängliga källor före implementationen var bland annat följande delar av Roblox offentliga dokumentation.
+
+| Källa | Användning i projektet |
+| --- | --- |
+| [Core loops](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/game-design/core-loops.md) | Skilj den löpande förflyttningen från den återkommande äggjakten och mer långsiktig artutveckling. |
+| [Design for Roblox](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/game-design/design-for-roblox.md) | Roblox använder Bee Swarm Simulator som genrestudie. Vi valde vägval och spurt som aktiv spelmekanik för att minska mängden upprepad klickning. |
+| [Quest design](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/game-design/introduction-to-quest-design.md) | Dokumentationens beskrivning av uppdragsrutor i Pet Simulator X inspirerade tanken på en synlig nästa uppgift. Vi visar ett aktuellt mål utan krav på daglig inloggning. |
+| [Onboarding](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/game-design/onboarding.md) | Ett lättillgängligt första bo, mål för upplåsning och senare DNA-recept. |
+| [Balance virtual economies](https://github.com/Roblox/creator-docs/blob/main/content/en-us/production/game-design/balance-virtual-economies.md) | Ställ inkomst mot kostnader för utveckling, utrustning och tomt. Balansen behöver fortfarande speltestas. |
+| [Client/server boundary](https://github.com/Roblox/creator-docs/blob/main/content/en-us/scripting/security/client-server-boundary.md) | Kontrollera också ProximityPrompt på servern och begränsa anropsfrekvensen. |
+| [Player data and purchasing](https://github.com/Roblox/creator-docs/blob/main/content/en-us/cloud-services/data-stores/player-data-purchasing.md) | Exklusiv session, återförsök och skydd mot gamla skrivningar. |
+
+Vid senare tillgång till legitimt spelmaterial bör en jämförelse mäta tid till första belöning, vad spelare ser när en jakt börjar, vägar efter en förlust, samarbetsnytta och variation efter tio rundor. Bedöm om spelarna förstår riktningen utan muntliga instruktioner.
+
+## Resurser
+
+| Material | Ursprung och rättigheter | Användning |
+| --- | --- | --- |
+| Petal_1.gltf, Petal_1.bin och Flowers.png | Quaternius, Stylized Nature Megakit. [Källkatalog vid hämtad revision](https://github.com/tilakpatell/tilakverse-assets/tree/85064399bbdacc0e8cc50807179490314bc4ff1c/quaternius/stylized-nature-megakit/glTF), [medföljande licens](../assets/quaternius/License_Source.txt), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Bearbetning och kommersiell användning tillåts. | tools/Flower.luau läser enbart positioner och index ur den kontrollerade binärfilen. Tretton trianglar per kronblad översätts till färgade kilar. Fem kopior bildar fristadens blomma. Originalets texturatlas följer med källan och används inte i spelet. |
+| Porträtt, övrig kartgeometri, gränssnitt, kod och översikter | Framtaget för detta projekt. Inga externa figurer, kartor eller varumärkeselement användes i spelet. | Luau, Roblox-delar och Blender-visualisering av platsgeometri. |
+| Inbyggda Roblox-resurser | Roblox klientresurser inom Roblox plattformsvillkor. Ingen separat distributionslicens för externa projekt antas. | Gotham, rbxasset://textures/particles/sparkles_main.dds och rbxasset://sounds/electronicpingshort.wav. Referensernas funktion på målenheter återstår att bekräfta. |
+| DejaVu Sans Bold | [DejaVu Fonts](https://dejavu-fonts.github.io/License.html). Typsnittsfilen distribueras inte här. | Enbart rasteriserad text i FieldGuide.png. |
+
+En undersökt Kenney-spegel hade en licensfil som uttryckligen gällde Castle Kit. Den användes inte som underlag för Nature Kit. Inga externa Roblox-modeller, pluginprogram eller skript importerades. Inga inköp gjordes. De enda inbäddade skripten kontrolleras mot projektets källfiler vid varje testbygge. Kontrollsummor för det nedladdade materialet finns i [assets.sha256](assets.sha256).

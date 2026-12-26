@@ -1,0 +1,19 @@
+{
+  "name": "StealACreature",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {"$className":"Workspace","$properties":{"StreamingEnabled":true,"StreamingMinRadius":128,"StreamingTargetRadius":384}},
+    "Lighting": {"$className":"Lighting"},
+    "ReplicatedStorage": {
+      "Bloom": {"$path":"src/shared"},
+      "Action": {"$className":"RemoteEvent"},
+      "Update": {"$className":"RemoteEvent"}
+    },
+    "ServerScriptService": {"Bloom":{"$path":"src/server"}},
+    "StarterPlayer": {
+      "$className":"StarterPlayer",
+      "$properties":{"CameraMaxZoomDistance":48},
+      "StarterPlayerScripts":{"Bloom":{"$path":"src/client"}}
+    }
+  }
+}
