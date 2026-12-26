@@ -85,6 +85,8 @@ C.events = {
 }
 C.tints = { "FFFFFF", "FFE18C", "BA9CFF", "87EFFF", "BAFF67", "FE84EB", "FF9966" }
 C.mutations = { "Natural", "Gilded", "Prism", "Frost", "Venom", "Cosmic", "Giant" }
+C.sellable = { 3, 4, 5, 6 }
+C.sellPrice = { [3] = 3, [4] = 6, [5] = 5, [6] = 12 }
 C.bag = {
 	{ "Ember egg", "Eggs", "Open for five nectar. A bonus from rescue combos.", 2 },
 	{ "Training band", "Equipment", "Permanent +1 training gain per band, up to three.", 3 },

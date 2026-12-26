@@ -99,11 +99,13 @@ for _, o in d.Workspace.Bloomwake.Nodes:GetChildren() do
 		end
 	end
 	for _, item in o:GetChildren() do
-		if item:GetAttribute("Equipment") then
+		if item:GetAttribute("Equipment") or item:GetAttribute("Motion") then
 			local v = object("Part")
 			v.CFrame = item.CFrame
 			v.start = v.CFrame
 			v.attrs.Equipment = item:GetAttribute("Equipment")
+			v.attrs.Motion = item:GetAttribute("Motion")
+			v.attrs.Phase = item:GetAttribute("Phase")
 			v.Parent = child
 		end
 	end
@@ -286,12 +288,22 @@ do
 		local centre = compass.Position.X.Scale * w + compass.Position.X.Offset
 		local radius = compass.Size.X.Offset * scale(compass) * 0.5
 		assert(centre + radius <= w - 5)
+		local gear = find(canvas, "Inventory")
+		local edge = w + gear.Position.X.Offset - gear.Size.X.Offset * scale(gear)
+		assert(edge > w - 72 and gear.Position.Y.Offset + gear.Size.Y.Offset * scale(gear) < h - 95)
 		for _, v in keys.children do
 			if v.kind == "TextButton" and v.Visible ~= false then
 				local right = keys.Position.X.Offset + (v.Position.X.Offset + v.Size.X.Offset) * scale(keys)
 				local bottom = keys.Position.Y.Offset + (v.Position.Y.Offset + v.Size.Y.Offset) * scale(keys)
 				assert(
-					(right < centre - radius or bottom < compass.Position.Y.Offset) and bottom < h - 95,
+					(
+						right < centre - radius
+						or bottom < compass.Position.Y.Offset
+						or keys.Position.Y.Offset
+							> compass.Position.Y.Offset + compass.Size.Y.Offset * scale(compass)
+					)
+						and bottom < h - 95
+						and right + 92 < edge,
 					"HUD bounds at " .. w .. "x" .. h
 				)
 			end
@@ -309,6 +321,43 @@ do
 	click("×")
 	assert(services.ProximityPromptService.Enabled)
 	print("HUD: 9 simulated canvas sizes, menu countdown and shortcut bounds passed")
+end
+do
+	click("Shop")
+	assert(getButton(player.PlayerGui, "Buy  •  15 nectar"))
+	click("×")
+	click("Index")
+	assert(getButton(player.PlayerGui, "Track this species"))
+	click("×")
+	local rig = nodes["DNA Lab"]
+	local l = 0
+	local priorTime = workspace.GetServerTimeNow
+	workspace.GetServerTimeNow = function()
+		return 1001.1
+	end
+	heart:fire(0.1)
+	for _, v in rig.children do
+		if v.attrs.Motion then
+			assert(v.CFrame ~= v.start)
+			l += 1
+		end
+	end
+	assert(l == 53)
+	workspace.GetServerTimeNow = priorTime
+	p.reduced = true
+	heart:fire(0.1)
+	for _, v in rig.children do
+		assert(v.CFrame == v.start)
+	end
+	p.reduced = false
+	p.bag["3"] = 1
+	nodes.Sell.Interact.Triggered:fire()
+	click("Sell  •  +3 nectar")
+	assert(action.sent[1] == "Sell" and action.sent[2] == 3)
+	p.bag["3"] = nil
+	heart:fire(0.1)
+	assert(services.ProximityPromptService.Enabled)
+	print("Market Walk: Shop, Index, Sell, auto-close and 53 moving fusion components passed")
 end
 do
 	local equipment = { nodes.Train, nodes.Sprint, nodes.Tempo }

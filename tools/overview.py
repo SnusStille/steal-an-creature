@@ -38,7 +38,7 @@ wedge.from_pydata([(.5*x,.5*y,.5*z) for x in (-1,1) for y,z in [(-1,-1),(-1,1),(
                   [(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)])
 transform=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
 meshes={}
-for name,kind,cf,sz,col,material,alpha,motion in json.load(open('build/parts.json')):
+for name,kind,cf,sz,col,material,alpha,motion,caption in json.load(open('build/parts.json')):
     key=(kind,*col,material,alpha)
     if key not in meshes:
         mesh=meshes[key]=shape[kind].copy()
@@ -58,6 +58,23 @@ for name,kind,cf,sz,col,material,alpha,motion in json.load(open('build/parts.jso
     m.translation=Vector(cf[:3])
     obj['motion']=motion
     obj.matrix_world=transform@m@Matrix.Diagonal(Vector(sz+[1]))
+    if caption:
+        data=bpy.data.curves.new(caption,'FONT')
+        data.body=caption
+        data.align_x=data.align_y='CENTER'
+        data.size=min(sz[1]*.97,sz[0]/(.79*len(caption)))
+        data.extrude=.01
+        tag=bpy.data.objects.new("Sign • "+caption,data)
+        sc.collection.objects.link(tag)
+        tag.matrix_world=transform@m@Matrix.Translation((0,0,sz[2]*.5+.03))
+        label=bpy.data.materials.new('Ink • '+caption)
+        label.use_nodes=True
+        bs=label.node_tree.nodes.get('Principled BSDF')
+        ink={'SHOP':(.32,1,.05,1),'SELL':(1,.08,.04,1),'FUSE':(.05,.93,1,1)}.get(caption,(1,.88,.57,1))
+        bs.inputs['Base Color'].default_value=ink
+        bs.inputs['Emission Color'].default_value=ink
+        bs.inputs['Emission Strength'].default_value=.65
+        data.materials.append(label)
 # Render the same quantized vertex colors as the runtime path. Output is a
 # geometry reconstruction, not a capture of Roblox lighting or skinning.
 def read_skin(species):
@@ -134,6 +151,9 @@ cam.data.lens=25
 render("Entrance",(0,89,22),(0,-89,-7),170)
 render("Court",(0,89,20),(6,-123,15),160)
 cam.data.lens=40
+render("Market",(27,-6.5,4.2),(-59,-24,19),60)
+render("Fuse",(27,-18,5.4),(-32,-13,8),32)
+render("Gym",(-25,-13,4.2),(59,-23,18),54)
 render("Pond",(11,111,3.3),(-1,-12,2.65),10)
 if os.getenv("SAVE_WORLD"):
     for obj in sc.objects:obj.hide_render=False

@@ -214,6 +214,22 @@ return function(C)
 		return true, ({ "Egg opened • +5 nectar", "", "Training band crafted", "Strength increased" })[id]
 	end
 	function R.command(p, cmd, id)
+		if cmd == "Sell" then
+			if not int(id, 1, #C.bag) or not C.sellPrice[id] then
+				return false
+			end
+			local key = tostring(id)
+			local price = C.sellPrice[id]
+			if (p.bag[key] or 0) < 1 then
+				return false, "None in bag"
+			end
+			if p.nectar + price > 1e9 then
+				return false, "Wallet full"
+			end
+			p.bag[key] -= 1
+			R.credit(p, price)
+			return true, C.bag[id][1] .. "  •  +" .. price .. " nectar"
+		end
 		if cmd == "Use" then
 			return use(p, id)
 		end

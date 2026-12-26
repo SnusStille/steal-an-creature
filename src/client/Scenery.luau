@@ -162,6 +162,53 @@ local function animateGym(t, reduced)
 	end
 end
 
+-- Only the server can complete a fusion. The intake is a local loop shared by
+-- nearby players, with a two-second pulse when someone earns the hybrid.
+local receiver = nodes:WaitForChild("DNA Lab")
+local parts = {}
+for _, piece in receiver:GetChildren() do
+	local motion = piece:GetAttribute("Motion")
+	if motion then
+		table.insert(parts, { part = piece, motion = motion, rest = piece.CFrame, index = piece:GetAttribute("Phase") })
+	end
+end
+local movingBelt = false
+local function conveyor(t, pos, reduced)
+	local active = not reduced and (receiver.Position - pos).Magnitude < 85
+	if not active and not movingBelt then
+		return
+	end
+	movingBelt = active
+	local center = receiver.Position + Vector3.new(5, 3.17, 0)
+	local age = t - (receiver:GetAttribute("FusionTime") or -100)
+	local flare = if age >= 0 and age < 2 then math.sin(math.pi * age * 0.5) ^ 2 else 0
+	local time = t % 3600
+	local orbit = CFrame.new(center) * CFrame.Angles(0, time * 1.24 + flare * 2.7, 0) * CFrame.new(-center)
+	local cradle = CFrame.new(center + Vector3.yAxis * (0.27 * math.sin(2 * time) + 0.45 * flare))
+		* CFrame.Angles(0, -time * 0.63, 0)
+		* CFrame.new(-center)
+	for _, v in parts do
+		local pose = v.rest
+		if active then
+			if v.motion == "Load" then
+				local at = v.index * 3.72
+				local progress = (at + time * 2.4) % 11.16
+				local fade = math.clamp(math.min(progress, 11.16 - progress) / 0.95, 0, 1)
+				pose = CFrame.new(0, -0.39 * (1 - fade), progress - at) * v.rest
+				v.part.Transparency = 1 - fade
+			elseif v.motion == "Belt" then
+				pose = CFrame.new(0, 0, (time * 2.4 + 0.44) % 0.88 - 0.44) * v.rest
+			elseif v.motion == "Core" then
+				pose = cradle * v.rest
+			else
+				pose = orbit * v.rest
+			end
+		elseif v.motion == "Load" then
+			v.part.Transparency = 0
+		end
+		v.part.CFrame = pose
+	end
+end
 local function animateFire(t, pos, reduced)
 	for marker, front in fronts do
 		if not marker.Parent then
@@ -462,6 +509,7 @@ end
 local last = 0
 return function(t, pos, reduced, activeLight, done, race)
 	animateGym(t, reduced)
+	conveyor(t, pos, reduced)
 	animateFire(t, pos, reduced)
 	illuminate(t, pos, reduced, activeLight, done, race)
 	stasis(t, pos, reduced)

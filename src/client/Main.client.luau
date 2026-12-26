@@ -85,20 +85,46 @@ panel.Position = UDim2.fromScale(0.5, 0.5)
 panel.Visible = false
 panel.Name = "FieldKit"
 local panelScale = new("UIScale", panel, {})
-local keys = new("Frame", canvas, { Name = "Shortcuts", BackgroundTransparency = 1, Size = px(194, 44) })
+local keys = new("Frame", canvas, { Name = "Shortcuts", BackgroundTransparency = 1, Size = px(121, 156) })
 local keysScale = new("UIScale", keys, {})
 local p, carrying, charge, plot = nil, 0, 0, 0
 local seals = { 0, 0, 0 }
 local tracked, lap = nil, nil
 local page, selected = "Journal", 1
 local render, open
-local menuButton = button(keys, "Menu", 97, 0, 97, 39, function()
-	open("Menu")
-end, "BCE6F6")
-local petsButton = button(keys, "Pets", 0, 0, 89, 39, function()
-	open("Pets")
-end, "A4F69A")
-local cancel = button(keys, "End run", 0, 40, 107, 38, function()
+local gear = new(
+	"Frame",
+	canvas,
+	{ Name = "Inventory", BackgroundTransparency = 1, Size = px(52, 115), AnchorPoint = Vector2.new(1, 0) }
+)
+local gearScale = new("UIScale", gear, {})
+local function shortcut(parent, caption, destination, iconName, y, color)
+	local compact = parent == gear
+	local tile = button(parent, caption, 0, y, if compact then 52 else 121, if compact then 52 else 46, function()
+		open(destination)
+	end, color)
+	tile.Name = destination .. "Shortcut"
+	if compact then
+		W.icon(tile, iconName, 7, 6, 38)
+	else
+		tile.TextColor3 = hex("FFFFFF")
+		tile.TextSize = 22
+		tile.TextStrokeColor3 = hex("091B33")
+		tile.TextStrokeTransparency = 0.02
+		new("UIPadding", tile, { PaddingLeft = UDim.new(0, 32) })
+		W.icon(tile, iconName, -25, 7, 31)
+	end
+	return tile
+end
+local shopButton = shortcut(keys, "Shop", "Market", "Market", 0, "86EC40")
+local indexButton = shortcut(keys, "Index", "Journal", "Journal", 55, "43D8FF")
+local menuButton = shortcut(keys, "Menu", "Menu", "Menu", 110, "A9AAF9")
+local bagButton = shortcut(gear, "", "Bag", 1, 0, "FF706A")
+local petsButton = shortcut(gear, "", "Pets", "Pets", 62, "FFBD58")
+local badge = frame(bagButton, 30, -5, 28, 21, "BC2956", 10)
+local eggCount = text(badge, "", 0, 0, 28, 21, 13)
+badge.Visible = false
+local cancel = button(keys, "End run", 0, 0, 107, 38, function()
 	send("EndLap")
 end, "FFAB98")
 cancel.Visible = false
@@ -113,10 +139,6 @@ local function clearPage()
 	end
 	body:ClearAllChildren()
 end
-for _, b in { menuButton, petsButton } do
-	new("UIPadding", b, { PaddingLeft = UDim.new(0, 23) })
-	W.icon(b, b.Text, -17, 8, 23)
-end
 local function close()
 	if panel.Visible then
 		audio.play("Close", nil, 0.82)
@@ -125,6 +147,7 @@ local function close()
 	panel.Visible = false
 	clearPage()
 	keys.Visible = true
+	gear.Visible = not lap and carrying == 0
 	Gui.SelectedObject = nil
 	hud.Visible = true
 	event.Visible = true
@@ -390,6 +413,25 @@ local function market()
 		end)
 	end
 end
+local function sell()
+	text(body, "Sell supplies", 4, 0, 270, 34, 23, "FFEB9D", true)
+	text(body, "One item per sale", 290, 3, 259, 29, 15, "E3F8FF")
+	for j, key in C.sellable do
+		local price = C.sellPrice[key]
+		local count = p.bag[tostring(key)] or 0
+		local row = frame(body, 0, 39 + (j - 1) * 58, 560, 51, "153F68", 11)
+		W.icon(row, key, 10, 5, 39)
+		text(row, C.bag[key][1], 60, 7, 164, 37, 18, nil, true)
+		text(row, "×" .. count, 222, 7, 88, 37, 17, "FFE788")
+		if count > 0 then
+			button(row, "Sell  •  +" .. price .. " nectar", 351, 5, 202, 41, function()
+				send("Sell", key)
+			end, "98FF8D")
+		else
+			text(row, "None in bag", 351, 5, 202, 41, 15, "9DC0DF")
+		end
+	end
+end
 local function lab()
 	for i, id in { 2, 7, 19 } do
 		local x = (i - 1) * 193
@@ -614,6 +656,7 @@ local pages = {
 	Trade = trade,
 	Journal = journal,
 	Market = market,
+	Sell = sell,
 	["DNA Lab"] = lab,
 	Map = map,
 	Options = options,
@@ -657,6 +700,7 @@ open = function(name)
 	panel.Visible = true
 	hud.Visible = false
 	keys.Visible = false
+	gear.Visible = false
 	event.Visible = false
 	dash.Visible = false
 	compass.Visible = false
@@ -668,8 +712,13 @@ end
 local function resize()
 	local w, h = canvas.AbsoluteSize.X, canvas.AbsoluteSize.Y
 	local scale = math.clamp((w - 34) / 346, 0.65, 1)
-	keys.Position = px(12, 10 + 49 * scale)
-	keysScale.Scale = scale
+	local railScale = math.clamp(math.min(w / 530, (h - 165) / 156), 0.70, 1)
+	local top =
+		math.clamp(h * 0.46 - 78 * railScale, 12 + 48 * scale, math.max(12 + 48 * scale, h - 96 - 156 * railScale))
+	keys.Position = px(10, top)
+	gear.Position = UDim2.new(1, -13, 0, top + 18 * railScale)
+	keysScale.Scale = railScale
+	gearScale.Scale = railScale
 	hudScale.Scale = scale
 	eventScale.Scale = scale
 	compassScale.Scale = if w < 600 then 0.78 else 1
@@ -677,7 +726,7 @@ local function resize()
 	toastScale.Scale = math.clamp((w - 24) / 310, 0.65, 1)
 	compass.Position = if w < 405
 		then UDim2.new(0.5, 0, 0, 18 + 89 * scale)
-		elseif w < 630 then UDim2.new(1, -89, 0, 12 + 49 * scale)
+		elseif w < 630 then UDim2.new(0.5, 0, 0, 12 + 49 * scale)
 		else UDim2.new(0.5, 0, 0, 13)
 	dash.Size = px(100, 41)
 end
@@ -809,7 +858,7 @@ Input.InputBegan:Connect(function(input, consumed)
 		send("Dash")
 	end
 end)
-for _, name in { "Market", "DNA Lab", "Journal" } do
+for _, name in { "Market", "DNA Lab", "Journal", "Sell" } do
 	nodes:WaitForChild(name):WaitForChild("Interact").Triggered:Connect(function()
 		open(name)
 	end)
@@ -828,7 +877,12 @@ update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progre
 	lap = race
 	cancel.Visible = lap ~= nil
 	menuButton.Visible = not lap and id == 0
-	petsButton.Visible = menuButton.Visible
+	shopButton.Visible = menuButton.Visible
+	indexButton.Visible = menuButton.Visible
+	gear.Visible = menuButton.Visible and not panel.Visible
+	local eggs = data.bag["1"] or 0
+	badge.Visible = eggs > 0
+	eggCount.Text = if eggs > 99 then "99+" else tostring(eggs)
 	W.reduced = data.reduced
 	if old then
 		if id ~= 0 and carrying == 0 then
@@ -907,6 +961,13 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	elapsed = 0
 	local t = workspace:GetServerTimeNow()
+	if panel.Visible and page == "Sell" then
+		local ch = player.Character
+		local pivot = ch and ch:FindFirstChild("HumanoidRootPart")
+		if not pivot or (pivot.Position - nodes.Sell.Position).Magnitude > 10 then
+			close()
+		end
+	end
 	local active, seconds = C.event(t)
 	local epoch = nodes:GetAttribute("Epoch") or t
 	local round, phase, left = C.clock(t, epoch)

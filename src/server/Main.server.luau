@@ -496,6 +496,13 @@ action.OnServerEvent:Connect(function(plr, cmd, id)
 		tell(plr, s, "Finish the chase first")
 		return
 	end
+	if cmd == "Sell" then
+		local counter = nodes.Sell.Position
+		if (root.Position - counter).Magnitude > 10 or (s.pos - flat(counter)).Magnitude > 10 then
+			tell(plr, s, "Visit the red Sell stall")
+			return
+		end
+	end
 	if cmd == "Buy" or cmd == "Fuse" or cmd == "Evolve" then
 		if s.pos.Magnitude > C.hatchRadius or root.Position.Magnitude > 52 then
 			tell(plr, s, "Return to the sanctuary first")
@@ -503,6 +510,9 @@ action.OnServerEvent:Connect(function(plr, cmd, id)
 		end
 	end
 	local ok, msg = R.command(s.p, cmd, id)
+	if ok and cmd == "Fuse" then
+		nodes["DNA Lab"]:SetAttribute("FusionTime", t)
+	end
 	if ok then
 		refresh(plr, s)
 	end

@@ -362,6 +362,16 @@ for _ = 1, 5 do
 	tick()
 end
 assert(nodes.Door1.attrs.Health == 4)
+action:fire(again, "Sell", 3)
+assert(data[again].amber == 3)
+walk(again, nodes.Sell.Position.X, nodes.Sell.Position.Z)
+for _ = 1, 7 do
+	tick()
+end
+local balance = data[again].nectar
+action:fire(again, "Sell", 3)
+assert(data[again].amber == 2 and data[again].nectar == balance + 3)
+print("Embedded Sell: remote sale denied, one amber sold at counter")
 print("Embedded gym: distance, three training stations, hold to hit, release and persisted ranks passed")
 print(
 	"Embedded facility: cooperative door, training, EVAC, plot collection, 314 seconds, mid-round arrivals, recall, reset and retention passed"

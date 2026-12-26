@@ -119,3 +119,24 @@ assert(R.valid(runner))
 runner.tempo = C.trainingLimit + 1
 assert(not R.valid(runner))
 print("Training: legacy ranks, separate caps, movement budget and max punch cadence passed")
+
+do
+	local bag = R.new()
+	for id = 1, 6 do
+		R.give(bag, id, 1)
+	end
+	for _, bad in { 2, 1, -1, 88, "3", false, {}, 0.55, 0 / 0 } do
+		assert(not R.command(bag, "Sell", bad))
+	end
+	for _, id in C.sellable do
+		local base = bag.nectar
+		assert(R.command(bag, "Sell", id))
+		assert(not R.command(bag, "Sell", id))
+		assert(bag.nectar == base + C.sellPrice[id] and bag.bag[tostring(id)] == 0)
+	end
+	bag.nectar = 1e9
+	R.give(bag, 3, 1)
+	assert(not R.command(bag, "Sell", 3) and bag.bag["3"] == 1)
+	assert(bag.bag["1"] == 1 and bag.bag["2"] == 1 and R.valid(bag))
+	print("Supply sales: depleted stock, malformed IDs, permanent equipment and wallet cap passed")
+end

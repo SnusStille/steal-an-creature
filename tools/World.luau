@@ -437,7 +437,7 @@ return function(game)
 		wall.Transparency = 1
 		wall.CastShadow = false
 	end
-	block(hub, "Research plaza", 0, -2, 4, 196, 4, 188, "70B789", "Grass", true)
+	block(hub, "Research plaza", 0, -2, 4, 196, 4, 188, "7ECB59", "Grass", true)
 	stop("South", 0, 97, 196, 2)
 	stop("Rear", 0, -873, 124, 3)
 	for _, s in { -1, 1 } do
@@ -525,7 +525,7 @@ return function(game)
 	block(hub, "Avenue", 0, 0.125, 0, 31, 0.1, 177, limestone, "Concrete")
 	for _, s in { -1, 1 } do
 		block(hub, "Verge", 15.6 * s, 0.16, 0, 1.1, 0.12, 177, jade, "Metal")
-		block(hub, "Plaza walk", 26 * s, 0.118, 5, 19, 0.14, 143, "94BAB8", "Concrete")
+		block(hub, "Plaza walk", 26 * s, 0.118, 5, 19, 0.14, 143, "A6DABD", "Concrete")
 		for i = 0, 11 do
 			block(hub, "Paver seam", s * 10, 0.19, 73 - 13 * i, 10, 0.03, 0.13, "9EBFBA")
 		end
@@ -546,10 +546,20 @@ return function(game)
 			local x = s * 56
 			local m = at(x, 0, z)
 			block(hub, "Berth", x, 0.24, z, 39, 0.48, 40, steel, "Metal", true)
-			block(hub, "Plot trim", x, 0.52, z, 38, 0.14, 39, mint, "Neon")
-			block(hub, "Garden", x, 0.63, z, 37, 0.15, 38, "65B48B", "Grass")
+			block(hub, "Plot trim", x, 0.52, z, 38, 0.14, 39, "C5E989", "SmoothPlastic")
+			block(hub, "Garden", x, 0.63, z, 37, 0.15, 38, "84D65B", "Grass")
 			for _, d in { -1, 1 } do
-				block(hub, "Rim", x, 1, z + d * 19, 38, 1.6, 1.8, bone, "Metal")
+				local rail = m * at(0, 0, d * 18.6)
+				for k = -2, 2 do
+					local pole = rail * at(k * 9.15, 0, 0)
+					part(hub, "Cedar", V(0.81, 3.35, 0.81), pole * at(0, 1.98, 0), "74462E", "Wood")
+					part(hub, "Cap", V(0.96, 0.41, 0.96), pole * at(0, 3.77, 0), "F4C374", "Wood")
+					if k < 2 then
+						part(hub, "Rail", V(9.15, 0.42, 0.46), pole * at(4.57, 3.05, 0), "DF904B", "Wood")
+						beam(hub, "Brace", pole * V(0, 1.05, 0), pole * V(9.15, 2.97, 0), 0.38, "AF632C", "Wood")
+						beam(hub, "Brace", pole * V(9.15, 1.05, 0), pole * V(0, 2.97, 0), 0.38, "AF632C", "Wood")
+					end
+				end
 				round(hub, "Growth slot", 9, 0.6, m * at(9 * s, 0.97, d * 10), blue, "Metal")
 				local slot = round(
 					nodes,
@@ -562,6 +572,29 @@ return function(game)
 				)
 				slot:SetAttribute("Familiar", 0)
 				lantern(hub, m * at(-16 * s, 0.62, d * 16), gold)
+			end
+			for row = 0, 5 do
+				for col = row % 2, 5, 2 do
+					part(
+						hub,
+						"Clover",
+						V(6.13, 0.055, 6.31),
+						m * at((col - 2.5) * 6.16, 0.71, (row - 2.5) * 6.32),
+						"91DC62",
+						"Grass"
+					)
+				end
+			end
+			for k = -2, 2 do
+				round(
+					hub,
+					"Footpath",
+					3,
+					0.19,
+					m * at(s * (k * 2.7 - 9), 0.77, 0.48 * math.sin(k * 2)),
+					"FFE8B6",
+					"Sandstone"
+				)
 			end
 			local plate = round(nodes, "Plot" .. id, 15, 0.55, m * at(-3 * s, 1, 0), "F0CA8D", "Sandstone")
 			label(plate, "Vacant", 7.5, "FFF3BB", 34)
@@ -587,14 +620,61 @@ return function(game)
 	spawn.Transparency = 1
 	spawn.Neutral = true
 	spawn.Duration = 0
+	-- Recessed court and market terraces leave the main walkway open.
+	for _, side in { -1, 1 } do
+		local court = obj(hub, "Folder", if side < 0 then "Gym terrace" else "Market terrace")
+		local base = at(26 * side, 0, 5)
+		for k = -2, 2 do
+			part(
+				court,
+				"Bay",
+				V(18.64, 0.11, 12.74),
+				base * at(0, 0.222, k * 12.89),
+				if side < 0 then "6483A0" else "F3CF91",
+				"SmoothPlastic"
+			)
+		end
+		for _, d in { -1, 1 } do
+			part(
+				court,
+				"Inlay",
+				V(0.29, 0.13, 64.4),
+				base * at(9.17 * d, 0.25, 0),
+				if side < 0 then "86FFED" else "FFF2CB",
+				"SmoothPlastic"
+			)
+		end
+		for k = -1, 1 do
+			part(court, "Post", V(0.62, 14, 0.62), base * at(side * 8.15, 7, 30 * k), steel, "Metal")
+			round(court, "Finial", 1.1, 0.65, base * at(side * 8.15, 14, 30 * k), gold, "Metal")
+			if k < 1 then
+				local prev
+				for j = 0, 10 do
+					local p = base * V(side * 8.15, 13.66 - 2.9 * math.sin(pi * j / 10), 30 * k + j * 3)
+					if prev then
+						beam(court, "Wire", prev, p, 0.135, steel, "Metal")
+					end
+					if j > 0 and j < 10 then
+						local tint = if j % 3 == 0 then "FF9B64" elseif j % 3 == 1 then "FFF6B7" else mint
+						oval(court, "Bulb", V(0.69, 0.94, 0.69), F.new(p - V(0, 0.43, 0)), tint, "Neon")
+					end
+					prev = p
+				end
+			end
+		end
+	end
 	-- Three specialist stations on the west side. Keep the centre unobstructed.
 	for _, entry in
-		{ { "Train", 10, "Power", "B0EB60" }, { "Tempo", -10, "Punch speed", "FF7254" }, {
-			"Sprint",
-			30,
-			"Run speed",
-			"58D8FF",
-		} }
+		{
+			{ "Train", 10, "Power", "B0EB60" },
+			{ "Tempo", -10, "Punch speed", "FF7254" },
+			{
+				"Sprint",
+				30,
+				"Run speed",
+				"58D8FF",
+			},
+		}
 	do
 		local key, z, caption, c = table.unpack(entry)
 		local f = at(-25, 0, z) * turn(90)
@@ -679,41 +759,21 @@ return function(game)
 		line.TextColor3 = r.Color3.fromHex(c)
 		line.TextSize = 48
 	end
-	-- Low, coordinated east-side kiosks. Only the nearest prompt draws a label.
-	for _, entry in { { "Market", -10, gold }, { "DNA Lab", 30, "E78CCC" }, { "Journal", 10, "77DDEF" } } do
-		local key, z, c = table.unpack(entry)
-		local f = at(26, 0, z) * turn(-90)
-		local kiosk = part(nodes, key, V(7, 3.2, 3.7), f * at(0, 2.2, 0), steel, "Metal")
-		round(hub, "Kiosk base", 10.7, 0.59, f * at(0, 0.48, 0), blue, "Metal")
-		for _, d in { -1, 1 } do
-			part(hub, "Post", V(0.55, 6, 0.55), f * at(d * 3.1, 3.45, -1.3), bone, "Metal")
+	require("./Bazaar")(hub, nodes, obj, part, round, oval, beam, prompt)
+	-- A low field guide at the rear garden replaces the third identical kiosk.
+	local guideStand = at(12, 0, 44) * turn(-135)
+	round(hub, "Desk base", 5.5, 0.57, guideStand * at(0, 0.37, 0), steel, "Metal")
+	round(hub, "Stem", 1.3, 2.4, guideStand * at(0, 1.8, 0), gold, "Metal")
+	local desk = guideStand * at(0, 3.55, 0) * F.Angles(0.49, 0, 0)
+	local book = part(nodes, "Journal", V(5, 0.54, 3.6), desk, blue, "SmoothPlastic")
+	for _, side in { -1, 1 } do
+		local page = desk * at(side * 1.16, 0.4, 0) * F.Angles(0, 0, 0.1 * side)
+		part(hub, "Page", V(2.22, 0.38, 3.37), page, "FFF2D4", "SmoothPlastic")
+		for j = -1, 1 do
+			part(hub, "Ink", V(1.46, 0.06, 0.12), page * at(0, 0.22, j * 0.56), steel)
 		end
-		part(hub, "Canopy", V(8.7, 0.48, 5.2), f * at(0, 6.57, -0.2), steel, "Metal")
-		for i = -2, 2 do
-			part(
-				hub,
-				"Scallop",
-				V(1.7, 0.96, 2.1),
-				f * at(i * 1.72, 6.31, 2) * F.Angles(0.29, 0, 0),
-				if i % 2 == 0 then c else bone,
-				"Fabric"
-			)
-		end
-		part(hub, "Serving ledge", V(7.7, 0.39, 4.6), f * at(0, 3.76, 0), bone, "Metal")
-		part(hub, "Inset", V(6, 0.28, 0.16), f * at(0, 3.08, 1.87), c, "Neon")
-		local tag = obj(kiosk, "SurfaceGui", "Face")
-		tag.Face = E.NormalId.Back
-		tag.LightInfluence = 0
-		tag.CanvasSize = r.Vector2.new(410, 180)
-		local line = obj(tag, "TextLabel", "Service")
-		line.Text = key
-		line.Size = r.UDim2.fromScale(1, 1)
-		line.BackgroundTransparency = 1
-		line.TextColor3 = r.Color3.fromHex(c)
-		line.FontFace = r.Font.fromName("GothamSSm", E.FontWeight.Bold)
-		line.TextSize = 71
-		prompt(kiosk, key, "")
 	end
+	prompt(book, "Index", "")
 	for i = 1, 3 do
 		for _, s in { -1, 1 } do
 			part(hub, "Evacuation stripe", V(1, 0.1, 4.4), at(s * 1.5, 0.23, -18 - i * 14) * turn(s * 46), jade, "Neon")
