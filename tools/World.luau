@@ -321,6 +321,14 @@ local function grove(hub, g, nodes)
 end
 
 return function(game)
+	-- Frame the station from the landing in Studio. Keep the camera in
+	-- Custom mode so ordinary Roblox character controls own it in Play.
+	local camera = obj(game.Workspace, "Camera", "Camera")
+	camera.CameraType = E.CameraType.Custom
+	camera.CFrame = F.lookAt(V(0, 15, 0), V(0, 22, -89))
+	camera.Focus = F.new(0, 22, -89)
+	camera.FieldOfView = 65
+	game.Workspace.CurrentCamera = camera
 	local L = game.Lighting
 	L.Brightness = 2.3
 	L.ClockTime = 14
@@ -473,12 +481,17 @@ return function(game)
 	spawn.Neutral = true
 	spawn.Duration = 0
 	for i, entry in
-		{ { "Market", -26, -17, gold }, { "DNA Lab", 26, -17, "FF9ED9" }, { "Journal", 26, 13, "7AD8FF" }, {
-			"Train",
-			-22,
-			10,
-			"B4FA64",
-		} }
+		{
+			{ "Market", -26, -17, gold },
+			{ "DNA Lab", 26, -17, "FF9ED9" },
+			{ "Journal", 26, 13, "7AD8FF" },
+			{
+				"Train",
+				-22,
+				10,
+				"B4FA64",
+			},
+		}
 	do
 		local key, x, z, c = table.unpack(entry)
 		local f = at(x, 0, z)
@@ -526,7 +539,36 @@ return function(game)
 		end
 	end
 	local board = block(nodes, "Board", 31, 8, -54, 22, 12, 1, steel, "Metal")
-	label(board, "ARK 07  •  Research station", 0.1, "FFE087", 100)
+	local screen = obj(board, "SurfaceGui", "Sign")
+	screen.Face = E.NormalId.Back
+	screen.CanvasSize = r.Vector2.new(880, 480)
+	screen.SizingMode = E.SurfaceGuiSizingMode.FixedSize
+	screen.LightInfluence = 0
+	local function boardLabel(key, caption, top, h, size, color)
+		local line = obj(screen, "TextLabel", key)
+		line.Position = r.UDim2.fromOffset(40, top)
+		line.Size = r.UDim2.fromOffset(800, h)
+		line.BackgroundTransparency = 1
+		line.Text = caption
+		line.TextColor3 = r.Color3.fromHex(color)
+		line.FontFace = r.Font.fromName("GothamSSm", E.FontWeight.Bold)
+		line.TextSize = size
+		line.TextScaled = true
+		local cap = obj(line, "UITextSizeConstraint", "Cap")
+		cap.MaxTextSize = size
+	end
+	boardLabel("Title", "ARK 07   /   RESCUE CONTROL", 31, 69, 46, mint)
+	boardLabel("Clock", "5:00", 104, 157, 152, "FFFCE5")
+	boardLabel("Notice", "TRAIN    •    BREAK IN    •    RESCUE", 331, 53, 39, "FFD764")
+	boardLabel("Discovery", "RETURN VIA THE CYAN EVAC PAD", 392, 46, 34, bone)
+	for k = 1, 7 do
+		local stripe = obj(screen, "Frame", "Lab" .. k)
+		stripe.Size = r.UDim2.fromOffset(98, 24)
+		stripe.Position = r.UDim2.fromOffset(55 + (k - 1) * 112, 282)
+		stripe.BackgroundColor3 = r.Color3.fromHex(C.realms[k].color)
+		stripe.BorderSizePixel = 0
+		obj(stripe, "UICorner", "Fillet").CornerRadius = r.UDim.new(0, 8)
+	end
 	for _, s in { -1, 1 } do
 		block(hub, "Display rim", 31, 8 + s * 6, -54, 23, 0.6, 1.4, mint, "Neon")
 		block(hub, "Column", 31 + s * 10.9, 7, -54, 1.1, 14, 1.5, blue, "Metal")
@@ -688,11 +730,8 @@ return function(game)
 						g,
 						"Fracture",
 						V(4, 0.3, 0.3),
-						at(s * (j * 2.7), 15 - j * 1.6, -y + 3) * F.Angles(
-								0,
-								0,
-								s * (if j % 2 == 0 then 0.6 else -0.75)
-							),
+						at(s * (j * 2.7), 15 - j * 1.6, -y + 3)
+							* F.Angles(0, 0, s * (if j % 2 == 0 then 0.6 else -0.75)),
 						"FFF5A0",
 						"Neon"
 					),

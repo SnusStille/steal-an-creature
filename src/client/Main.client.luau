@@ -867,14 +867,37 @@ RunService.Heartbeat:Connect(function(dt)
 		elseif left <= C.round.warn then "EVACUATE NOW"
 		elseif active and math.floor(t / 5) % 2 == 0 then pollen .. " • " .. seconds .. "s"
 		else variant .. "  •  " .. (round + 1)
-	local board = nodes.Board.Sign.Title
-	local rare = if nodes.Egg29:GetAttribute("Active")
-		then "Seraph • Sky"
-		elseif nodes.Egg28:GetAttribute("Active") then "Lynx • Void"
-		elseif active then pollen
-		else "ARK 07"
-	board.Text = "ROUND " .. (round + 1) .. "  /  " .. variant .. "\n" .. timer.Text .. "  •  " .. rare
-	board.TextSize = 13
+	local board = nodes.Board.Sign
+	local opened = nodes:GetAttribute("Depth") or 0
+	local special = {}
+	if nodes.Egg29:GetAttribute("Active") then
+		table.insert(special, "Seraph in Sky")
+	end
+	if nodes.Egg28:GetAttribute("Active") then
+		table.insert(special, "Lynx in Void")
+	end
+	board.Title.Text = "ROUND " .. (round + 1) .. "   /   " .. string.upper(variant)
+	board.Clock.Text = string.format("%d:%02d", math.floor(countdown / 60), countdown % 60)
+	board.Clock.TextColor3 = hex(
+		if left <= 0
+			then "92EBFF"
+			elseif left <= C.round.critical then "FF7569"
+			elseif left <= C.round.warn then "FFD361"
+			else "FFFCE5"
+	)
+	board.Notice.Text = if left <= 0
+		then "STAY CLEAR   /   " .. string.upper(phase)
+		elseif left <= C.round.warn then "GET TO AN EVAC PAD!"
+		elseif opened == 7 then "ALL LABS OPEN"
+		else "NEXT   /   " .. string.upper(C.realms[opened + 1].name)
+	board.Discovery.Text = if left <= 0
+		then "Your collection is safe"
+		elseif #special > 0 then table.concat(special, "   •   ")
+		elseif active then pollen .. "   /   " .. seconds .. "s"
+		else "Train at the weights   •   Strike together"
+	for i = 1, 7 do
+		board["Lab" .. i].BackgroundTransparency = if left > 0 and i <= opened then 0 else 0.78
+	end
 	dash.Text = if t < charge
 		then string.format("Ready in %.1f", charge - t)
 		elseif Input.TouchEnabled then "Dash"
@@ -887,7 +910,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	audio.tick(p, t, root.Position, left, phase)
 	collapse(t, root.Position, p, left, phase)
-	local depth = nodes:GetAttribute("Depth") or 0
+	local depth = opened
 	local gate = nodes:FindFirstChild("Door" .. (depth + 1))
 	local closeGate = gate and (gate.Position - root.Position).Magnitude < 26
 	courseHUD.Visible = not panel.Visible

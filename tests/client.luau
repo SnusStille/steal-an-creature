@@ -92,7 +92,12 @@ for _, o in d.Workspace.Bloomwake.Nodes:GetChildren() do
 	child.Position = o.CFrame.Position
 	child.Interact = object("ProximityPrompt")
 	child.Interact.HoldDuration = 0.16
-	child.Sign = { Title = {} }
+	child.Sign = { Title = {}, Clock = {}, Notice = {}, Discovery = {} }
+	if child.Name == "Board" then
+		for k = 1, 7 do
+			child.Sign["Lab" .. k] = {}
+		end
+	end
 	child.Parent = nodes
 end
 nodes.ChildAdded = signal()
@@ -227,13 +232,23 @@ do
 		return find(o, "UIScale").Scale
 	end
 	for _, dims in
-		{ { 320, 568 }, { 360, 740 }, { 393, 810 }, { 545, 287 }, { 568, 320 }, { 768, 1024 }, { 1024, 768 }, {
-			1920,
-			1080,
-		}, {
-			850,
-			420,
-		} }
+		{
+			{ 320, 568 },
+			{ 360, 740 },
+			{ 393, 810 },
+			{ 545, 287 },
+			{ 568, 320 },
+			{ 768, 1024 },
+			{ 1024, 768 },
+			{
+				1920,
+				1080,
+			},
+			{
+				850,
+				420,
+			},
+		}
 	do
 		local w, h = dims[1], dims[2]
 		canvas.AbsoluteSize = r.Vector2.new(w, h)
@@ -257,6 +272,7 @@ do
 		return 1293
 	end
 	heart:fire(0.1)
+	assert(nodes.Board.Sign.Clock.Text == "0:06" and nodes.Board.Sign.Notice.Text == "GET TO AN EVAC PAD!")
 	assert(panel.Visible and not keys.Visible and find(panel, "MenuClock").Text == "Collapse  0:06")
 	workspace.GetServerTimeNow = now
 	click("×")

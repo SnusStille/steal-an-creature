@@ -35,3 +35,9 @@ En undersökt Kenney-spegel hade en licensfil som uttryckligen gällde Castle Ki
 De sex bilderna som delades i chatten användes som visuell vägledning. Den sjätte bilden styrde proportioner och färgval. Inga referensbilder distribueras i repot. Geometri, UV, materialkartor, ben, rörelser och renderingar skapades i projektet med Blender 4.3.2 och koden i art/bushfox. Inga externa basmodeller, animationer eller abonnemang användes för figuren. FFmpeg kodar den tysta granskningsfilmen.
 
 Klientintegrationen bygger på [EditableMesh](https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/engine/classes/EditableMesh.yaml) och [AssetService](https://github.com/Roblox/creator-docs/blob/main/content/en-us/reference/engine/classes/AssetService.yaml) i Roblox dokumentation. Spelmodellen använder färger per hörn och egna lokala klipp. FBX och GLB levereras separat med UV-material för import och vidare bearbetning.
+
+## ARK 07 and Sporeling Frog
+
+The fourth supplied concept guided the frog. Its geometry, skin, UV maps, rig, motions and review renders were made for this project in Blender 4.3.2. The facility reconstruction uses the parts serialized in the place and the two embedded character meshes. The [audio source](../art/audio/score.py) synthesizes all 21 effects and four original loops. FFmpeg encodes the Ogg files and the Sporeling reel, which uses the Plaza track. No purchased libraries or external recordings were used. Engine sound references, particles and Fredoka One are used through Roblox.
+
+The implementation references the public [EditableMesh](https://create.roblox.com/docs/reference/engine/classes/EditableMesh), [AssetService](https://create.roblox.com/docs/reference/engine/classes/AssetService) and [MeshPart](https://create.roblox.com/docs/reference/engine/classes/MeshPart) APIs. Studio permission requirements and device support remain deployment checks.

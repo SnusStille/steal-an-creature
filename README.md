@@ -1,6 +1,6 @@
 # Steal a Creature! · ARK 07
 
-[Roblox place](StealACreature.rbxl) · [Studio on macOS](docs/STUDIO.md) · [Backup before the rebuild](backups/Firefly-2.2.rbxl) · [Blender set](assets/ARK07.blend) · [Creature exports](assets/bushfox/README.md)
+[Roblox place](StealACreature.rbxl) · [Studio on macOS](docs/STUDIO.md) · [Backup before the rebuild](backups/Firefly-2.2.rbxl) · [Blender set](assets/ARK07.blend) · [Mossy Bushfox](assets/bushfox/README.md) · [Sporeling Frog](assets/sporeling/README.md) · [Audio setup](assets/audio/README.md)
 
 ![ARK 07, Blender reconstruction](docs/Entrance.png)
 
@@ -15,11 +15,19 @@ This development build replaces the archipelago with a single research complex. 
 5. The transit pad on the left takes you to the deepest open lab. Crystal Caverns and Forgotten Jungle require two and five discoveries for egg pickup. For the last nest in each of the first three labs, attune Moon then Sun during the same round.
 6. Find and equip **Mossy Bushfox** in the forest. Follow the three lights to unlock Firefly Dash at the den. Breed adult Bushfox and Opal Bat for 60 nectar in the DNA Lab. Trading swaps temporary DNA samples with both players’ consent. Neither creature leaves its owner.
 
+Complete a habitat’s entire collection to add its colored crest to the front of your plot. Collect all seven for the **ARK Keeper** title. Watch the rescue board for sightings. Special pods move with the rare nests, opening as you approach.
+
 ## Every five minutes
 
 One server clock controls seven bulkheads, all encounters and the warning stages. At 4m30s the station issues a warning. At 4m50s it turns critical. At 5m00s the server recalls players inside, cancels incomplete rescues and closes access. The collapse and reconstruction each take seven seconds. The next round restores doors, rolls encounters and clears session seals and rescue streaks. Permanent progress stays.
 
 Ordinary rounds have a 52% chance. Each of six special conditions has an 8% chance. Every regular nest is available, with a 6% chance of mutation in a standard round and 30% in a special round. Eclipse Lynx appears in 20% of rounds and Zenith Seraph in 8%. Size ranges from 90 to 110 percent, or 145 percent for giants. The journal guarantees the shown species upon successful return. There is no paid roll.
+
+## Emerald Forest
+
+![Sporeling Frog at the forest pond, offline Blender reconstruction](docs/Pond.png)
+
+[Sporeling Frog reel](assets/sporeling/previews/Sporeling.mp4) · [Mossy Bushfox reel](assets/bushfox/previews/Bushfox.mp4) · [Overhead view of Emerald Forest](docs/Forest.png)
 
 ![The seven labs with the roof removed](docs/Facility.png)
 ![Safe concourse](docs/Deck.png)
@@ -27,31 +35,28 @@ Ordinary rounds have a 52% chance. Each of six special conditions has an 8% chan
 
 ## Testing
 
-Check **Experience Settings → Security → Allow Mesh / Image APIs** for embedded 3D models. Roblox account eligibility and client memory apply. The model loads in Play and field portraits are the fallback. Other species use the illustrated field guide. Studio uses session memory. Verify actual persistence with a separate private Roblox test experience. Set server capacity to **six** for the six plots. No Roblox publication has been performed.
+Check **Experience Settings → Security → Allow Mesh / Image APIs** for embedded 3D models. Roblox account eligibility and client memory apply. Mossy Bushfox and Sporeling Frog load in Play. Field portraits cover the other 27 species and serve as the fallback for both models. Studio uses session memory. Verify actual persistence with a separate private Roblox test experience. Set server capacity to **six** for the six plots. No Roblox publication has been performed.
 
-## Bygg från källkoden
+The original music and effects are included as [25 Ogg files](assets/audio/README.md). Their owner-authorized IDs still need to be configured in ReplicatedStorage → Bloom → Audio. Unconfigured effects use engine cues and unconfigured music stays silent.
 
-På Linux x86-64 med Python 3 och Bash, kör från projektroten.
+## Build from source
+
+On Linux x86-64, use Python 3 and Bash from the repository root. The bootstrap script checks the downloaded tool hashes and installs into build/bin. On macOS, install Rojo 7.8.1, Lune 0.11.2 and Luau 0.751 on PATH and run the second command. Windows users can use WSL.
 
 ```sh
 python3 tools/bootstrap.py
 bash tools/check.sh
 ```
 
-Installationen kontrollerar arkivens SHA-256 och lägger verktygen i build/bin. På Mac installerar du motsvarande versioner av [Rojo 7.8.1](https://github.com/rojo-rbx/rojo/releases/tag/v7.8.1), [Lune 0.11.2](https://github.com/lune-org/lune/releases/tag/v0.11.2) och [Luau 0.751](https://github.com/luau-lang/luau/releases/tag/0.751) i PATH. Kör därefter Bash-skriptet. På Windows kan du använda WSL. Rojo skapar en mellanfil med koden. Lune lägger till världen, ljuset och interaktionspunkterna i den slutliga binärfilen. Enbart rojo build ger en ofullständig karta.
+Rojo prepares the scripts. Lune adds the environment, interactions, camera and creature payloads. The build replaces the root place. Keep Studio edits in a separate save.
 
-För nya översikter efter bygget behövs Blender 4.3 och för porträttarket Python med Pillow samt DejaVu Sans. Kör med Lune i PATH.
+Generate geometry reviews with Blender 4.3.2 and the field guide with Python, Pillow and DejaVu Sans. Make sure Lune is on PATH.
 
 ```sh
 lune run tools/dump
-blender -b -t 4 --python-exit-code 1 -P tools/overview.py
+MAPS='Entrance Deck Facility Forest Pond' MAP_SAMPLES=32 SAVE_WORLD=assets/ARK07.blend \
+  blender -b -t 4 --python-exit-code 1 -P tools/overview.py
 python3 tools/fieldguide.py
 ```
 
-## Material
-
-- [Fältguide med 29 porträtt och tre väktare](docs/FieldGuide.png)
-- [Emerald Forest i Blender](docs/Forest.png)
-- [Arkitektur, designbeslut och nästa etapp](docs/DESIGN.md)
-- [Källor och licenser](docs/SOURCES.md)
-- [Testresultat och kvarstående kontroller](docs/TESTS.md)
+[Design and architecture](docs/DESIGN.md) · [Sources and licenses](docs/SOURCES.md) · [Tests and open checks](docs/TESTS.md) · [Place checksum](docs/place.sha256)

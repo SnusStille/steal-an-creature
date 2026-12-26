@@ -1,47 +1,53 @@
-# Bloomwake · konstruktion och design
+# ARK 07 design and implementation
 
-## Spelarens beslut
+## What the player sees
 
-Här stjäl spelaren från väktarna. Andra spelares samlingar är fredade. Den centrala avvägningen är när man vågar lämna bron, använda sin spurt eller hjälpa en annan löpare. Spelet visar vilken art boet innehåller. Sällsyntheten är en klassificering. En lyckad återkomst ger alltid den angivna arten. Det finns åtta definierade nivåer, varav sju används.
+The sanctuary faces a single illuminated gate. A mint path, amber chevrons and the large ARK 07 lettering establish the direction of travel. Players can work together to break the lock, sprint to a nest, distract a guardian or return through EVAC. Each successful rescue adds the named species or a bond. Other players keep their collections. [The previous map](../backups/Firefly-2.2.rbxl) is preserved for comparison.
 
-Riktningen för Emerald Forest är mintgröna vägmarkeringar, mörka turkosgröna skuggor och gyllene trygghetsmarkörer. Ett blommande träd och ett vattenfall markerar bortre kanten. Crystal Caverns har svala kristaller och ett öppet valv. Forgotten Jungle känns igen på solskivan och terrasserna. Ljus och färgskiftningar beräknas lokalt. Det gemensamma evenemanget syns som gyllene pollen. Reduced motion stänger av pollen, gungande porträtt, dygnsväxling och meddelanderörelse.
+| Lab | Landmark | Gate HP | Collection |
+| --- | --- | ---: | --- |
+| Emerald Forest | Pond, flowering canopy, waterfall and firefly course | 12 | 6 |
+| Crystal Caverns | Violet columns and crystal vault | 45 | 6 |
+| Forgotten Jungle | Hanging vines and the sun shrine | 98 | 6 |
+| Frozen Kingdom | Ice sails and a frozen pipe organ | 180 | 2 |
+| Inferno Valley | Fire, basalt stacks and a hot core | 300 | 2 |
+| Sky Islands | Floating gardens and a gold corona | 480 | 3 including Zenith Seraph |
+| The Void | Suspended shards and a dark core | 720 | 3 including Eclipse Lynx |
 
-## Kodkarta
+The first three labs have Moon and Sun seals. The forest keeps its nest positions stable for onboarding and the Bushfox course. The others rotate species among available nests each round. The DNA Lab hybrid is a separate journal entry. The final four labs have smaller rosters and share more of the architecture. Emerald Forest has the most bespoke modeling and exploration.
 
-| Del | Ansvar |
+## Time and authority
+
+| Module | Responsibility |
 | --- | --- |
-| tools/World.luau, Flower.luau | Bygger redigerbar geometri, ljus, landmärken, promptar och spawn i förväg. Nodes strömmas permanent, övriga delar får strömmas normalt. |
-| src/shared/Catalog.luau | Stabila art-ID:n, områden, priser, förmågor, uppdragsmål och schema. Lägg till nya ID:n i slutet. Flytta aldrig en sparad arts index. |
-| src/shared/Glyphs.luau | Originalporträtt. Sammanhängande pixlar blir rektanglar som återanvänds i lokala mallar. |
-| src/server/Main.server.luau | Spelaranslutning, sex tillfälliga tomter, serverklocka, positioner, promptar och replikerade attribut. |
-| Rules, Expedition | Icke-väntande regler för ägg, köp, utveckling, flygande förföljare, förmågor, sigill, rörelsebudget och assistans. |
-| Firefly | Efter tredje ljuset startar ett personligt tidslopp vid lyan. Servern mäter passagerna efter ordinarie rörelsekontroll. Endast bästa tid i tiondelar sparas i det valfria fältet firefly. Omspel påverkar varken ekonomi eller band. |
-| Route, Scenery | Kompassen väljer en väg via fristadens broar. Varje klient visar sina egna eldflugor och aktiva ljus. |
-| Titan, Exchange | Deltagarbelöningar per tidsfönster och tidsbegränsade DNA-byten. |
-| Profiles, Session | Studio-minne, DataStore, profillås, formatvalidering och omförsök. |
-| src/client | HUD och journal, handkontroll, kompass, färg, partiklar, följeslagare och väktarmasker. |
+| tools/World and tools/Embed | Construct anchored geometry and persistent interaction nodes, then insert compact skin payloads into ReplicatedStorage. Ordinary decorations stream with distance. |
+| shared/Catalog | Stable species IDs, department membership, tuning, schedule and derived stats. Append new species without reordering saved IDs. |
+| server/Facility | One epoch per server. Health, sequential bulkheads, weighted weather, species placement and mutations come from the server. |
+| server/Main | Validates commands, movement and prompt range. Manages plots, cooldowns, chase state, income, autosaves and rescue transfers. |
+| server/Rules and Expedition | Non-yielding transactions, item stacks, collection, upgrade costs, pursuit, grace, dash and movement budget. |
+| server/Firefly, Titan and Exchange | Course records, cooperative rewards and mutually confirmed temporary DNA samples. |
+| server/Session and Profiles | Version checks, owner token, expiry, snapshot and retry logic for DataStore updates. |
+| client/Collapse and AudioMix | Local movement of tagged parts, smoke, shutter cracks, hit numbers, warning lights and server-time audio alignment. |
+| client/Main, Widgets and Collections | HUD, prompts, local arm poses, inventory, study, market, laboratory and navigation. |
+| client/Scenery, Route, Portrait, Skin and Companions | Sector-aware compass, creature behavior, plot crests, pod effects, illustrations, shared meshes and per-instance bones. |
 
-Servern behandlar rörelse och jakt ungefär tio gånger per sekund. En väktare flyger rakt mot bäraren och accelererar. Spelaren kan inte gömma sig bakom träd. Spelaren har 35 sekunder på sig. En återkomst kontrolleras mot minsta restid, senaste observerade position och tillåten hastighet. Roblox-klienten simulerar fortfarande karaktärsfysik. Kontroll av förflyttning över tid begränsar stora hopp, men verifierar inte varje kollision eller hela vägen över bron.
+The default clock runs 300 seconds of access, seven seconds of collapse and seven seconds of reconstruction. Warnings begin with 30 and 10 seconds remaining. The values live in Catalog.round. Server timestamps drive the HUD and structural waves. At zero, active lab players are recalled. Incomplete rescues, seals, temporary combos and gate progress expire. The server resets encounters and restores the gates on the next cycle. Each client derives movement from the original part transform, sector and current time. Reduced motion keeps the building still and uses opacity cues. A separate UTC pollen event lasts 90 of every 300 seconds and rewards contributors once per window.
 
-Klienten skickar ett kommando och högst ett relevant argument via Action. Update skickar privata ögonblicksbilder. Servern beräknar kostnad, belöning och förmåga, kontrollerar avstånd till bon och sigill samt begränsar anrop till fyra per sekund med en startbuffert på åtta. Tomtens utseende, följeslagare, väktare och bon syns för andra. Hela spelarprofilen sänds bara till ägaren.
+The client sends a command and an optional argument through Action. Only the owner receives full profile snapshots through Update. Requests share a budget of four per second with eight initial tokens. The server checks motion about ten times per second. It limits displacement and checks interaction distance, server depth, time, ownership and cooldowns. Avatar physics still runs on clients. This protects the shared progression rules without validating every point of the physical path.
 
-## Spelbalans och sparning
+## Progression and storage
 
-- Nya arter ger 15 nektar, återbesök ger 6 och ett starkare band. Inkomst per tio sekunder är summan av alla stadier multiplicerad med 1 + habitatnivå, plus eventuell Bloom-bonus. Ingen intjäning offline.
-- Adult kostar 25. Ascended kostar 80 och kräver band 2 för vanliga arter. Band 3 låser upp en rosa aura. Hybriden har ett eget undantag från bandkravet och saknar upprepade kläckningar. Utveckling förstärker följeslagarens förmåga och ändrar porträttets storlek och ram.
-- Första rundan kan finansiera ett par stövlar. Habitat ökar intäkterna och tänder kristaller på tomten. Lantern ändrar tomtens yta. Nektar har ett tak på en miljard. Slutekonomin behöver balanseras med riktiga spelsessioner.
-- DataStore Bloomwake_v1 använder nyckeln u följd av UserId. UpdateAsync binder profilen till ett unikt lås i 150 sekunder. Autosparning sker ungefär var 45:e sekund. En kopia sparas medan spelet fortsätter. Varje skrivning måste fortfarande äga låset. Vid okänd profilversion, misslyckad läsning eller aktivt främmande lås nekas inloggning. Tre misslyckade skrivförsök ger ett nytt försök efter tio sekunder under pågående session. Vid utgånget lås avslutas sessionen. En serverkrasch eller ett långvarigt avbrott kan förlora framsteg sedan senaste sparning.
-- Handeln är en serverlokal växling av de senaste gratisproven. En sökning gäller i 120 sekunder och en match i 60. Båda bekräftar samma matchnummer. Att lämna fristaden, avbryta eller koppla från avslutar matchen. Båda proven konsumeras i en enda operation i minnet. De två bandökningarna sparas i separata profiler och kan vid haveri sparas vid olika tidpunkter. Ingen handel med bestående äganderätt eller valuta erbjuds.
+- A new species gives 15 nectar. A duplicate gives six and a bond. Depth and streak add bonuses. The guardian accelerates during a 35-second chase. A teammate can distract it once. Shell adds a grace period. A successful EVAC requires the matching lab.
+- Every ten seconds the collection yields income scaled by stage, later lab value, mutation and Habitat. Bloom adds a flat bonus. Displayed creatures also fill a separate bank. The plot previews the equipped pet when the first slot is empty. Use **Place** to earn display income.
+- Evolution costs 25 and 80 nectar before discounts. Two moon dust reduce a purchase by ten. Ascension normally requires a second bond. Bond three unlocks a rose aura. A lock blocks evolution and variant replacement. One record per species stores its highest variant index and largest size. There is no selling or deletion.
+- Filling a department earns a plot crest. Crests derive from the journal, so older saves inherit them. Finding three lights with Bushfox equipped unlocks the Firefly Dash course and a faster dash cooldown. Only the best lap time persists.
+- Studio keeps session memory. Published servers use Bloomwake_v1, keyed by u plus UserId, with a 150-second ownership lease. Autosaves run about every 45 seconds. Profile snapshots include separate copies of pets, bag and slots. Unknown schemas and other owners block loading. A failed write retries, then schedules another attempt. Expiry ends the session. A crash can lose progress since the last confirmed write.
+- DNA sample searches expire after 120 seconds and offers after 60 seconds. Both players confirm the same token. The two bond updates are applied together in memory and saved independently. A server crash can persist one side first. Original creatures stay with their owners.
 
-## Mossy Bushfox och ljusspåret
+## Art pipeline
 
-Speldata i assets/bushfox/Bushfox.bfx läggs in av tools/Embed.luau som hexkodade StringValue-block i ReplicatedStorage.Bushfox. Varje klient skapar högst en gemensam grundmesh ur datan. BushfoxMesh.luau sköter avkodning, färger, bindpose, vikter och rörelsesampling. Bushfox.luau styr lokala figurer och visningen i journalen. Den begränsar uppdateringsfrekvens och avstånd. De tre utvecklingsstadierna ger olika storlek och Fleet-styrka. Rose aura markerar den utrustade följeslagaren.
+Use the supplied creature concepts as shape and color guides. The forest combines warm cream, chartreuse and deep green with occasional cyan light. Read the eyes and face at follower size first. Use contrasting contours and large anatomical features to distinguish species. The fox carries a layered leaf tail and the frog has a mushroom crown.
 
-Guide vid start, Burrow vid det andra boet och Ember1–3 är fasta objekt i platsen. Skyddet på servern kontrollerar avstånd, utrustad art, ordning och pågående jakt. Ett nytt valfritt profilfält trail lagrar antalet hittade ljus. Gammal version 1-data utan fältet läses som noll. Sista ljuset ger 40 nektar och ett extra band. Nästa spurt laddar en sekund snabbare när Bushfox är utrustad. Förmågan fungerar även med 2D-grafik.
+The [Bushfox](../assets/bushfox/README.md) and [Sporeling](../assets/sporeling/README.md) pages describe their editable sources, interchange exports, maps and clips. Each client can share a single EditableMesh per species across local displays. Each instance has its own joints and pose. Distance culling and portrait fallback bound the work. Runtime colors simplify the baked Blender surfaces. The 27 other species use illustrations. The [audio library](../assets/audio/README.md) needs authorized Roblox IDs for deployment.
 
-## Nästa etapp
-
-1. Verifiera med Studio och riktig mobil. Mät bildtid, minne, laddning och nätverk vid sex samtidiga jakter. Kontrollera läsbarheten hos små touchknappar och kamerans sikt vid landmärken. Justera rörelsetoleransen med realistisk latens.
-2. Granska Mossy Bushfox i en privat Studio-plats. Jämför tassar, ögon och svans med referensbilderna i assets/bushfox/previews. Använd samma testkrav för Sporeling Frog, Bark Golem, Flora Griffin, Ancient Antler och Emerald Stalker innan de får egna 3D-versioner.
-3. Utöka fångstmetoder, miljöljud, väder och habitatbyggande. Bloom Titan är nu ett gemensamt kläckningsmål. En framtida fysisk boss behöver telegraferade attacker och deltagartester. Riddjur, separata individvärden, bestående tomtbyggen och handel med permanenta varelser ingår inte i denna version.
-4. Vänta med Frozen Kingdom, Inferno Valley, Sky Islands och The Void tills de första tre områdena håller på mobil. Undvik betalda slumputfall och tidsstraff. Ingen betalningskod är aktiverad.
+Before expanding the roster, use the [Studio test plan](TESTS.md) to check six-player load, replication, navigation, touch targets, mesh support, character animation and persistence. Distribution of rarity and progression cost still needs real playtest data.
