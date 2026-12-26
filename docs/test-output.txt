@@ -2,13 +2,14 @@ assets/quaternius/Flowers.png: OK
 assets/quaternius/License_Source.txt: OK
 assets/quaternius/Petal_1.bin: OK
 assets/quaternius/Petal_1.gltf: OK
-Compiled 8 KLOC into 283 KB bytecode (read 0.00s, parse 0.01s, compile 0.01s)
+Compiled 8 KLOC into 289 KB bytecode (read 0.00s, parse 0.01s, compile 0.01s)
 Building project 'StealACreature'
 Built project to base.rbxl
-Saved 3820 instances
+Saved 4371 instances
 Place opening: custom camera aimed at ARK 07 and seven-segment rescue board passed
 Counts 22 64
-Place readback: 498308 bytes, 3496 parts, 22 verified scripts, 64 prompts, 2 remotes
+Place readback: 503768 bytes, 4049 parts, 22 verified scripts, 64 prompts, 2 remotes
+Boundary: continuous persistent barriers along plaza and labs plus 28 compact steal prompts passed
 Embedded Bushfox: 205673 bytes, 4477 vertices, 7580 triangles, 25 bones, 10 tracks sampled
 Embedded Sporeling: 212979 bytes, 4672 vertices, 8140 triangles, 25 bones, 10 tracks sampled
 32 portraits, reconstructed from in-game rectangles
@@ -28,7 +29,7 @@ ok 11 restart, ownership fencing, stale or invalid saves
 ok 12 Bushfox trail, version 1 compatibility and one-time bonus
 ok 13 Firefly Dash only records valid finishes and preserves faster scores
 Rule groups passed: 13
-100000 isolated chase ticks: 0.165 seconds
+100000 isolated chase ticks: 0.194 seconds
 Facility: seven gates, 100 probability draws, cycle skips, legacy saves, inventory, locks, slots, crafting and stack limits passed
 Collection: seven permanent plot crests, no duplicate unlocks and full keeper rank passed
 Exchange: incompatibility, forgery, single consent, disconnect, expiry, cancel, stale token, dual confirm and replay passed

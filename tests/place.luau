@@ -71,3 +71,46 @@ print(
 	remotes,
 	"remotes"
 )
+
+-- Sample every half stud of the exposed perimeter including both shoulders,
+-- and all vertical edges on the lab run. The first bulkhead is the entrance.
+local hull = d.Workspace.Bloomwake.Hull
+assert(hull.ModelStreamingMode == r.Enum.ModelStreamingMode.Persistent)
+local barriers = hull:GetChildren()
+local function protected(x, z)
+	for _, wall in barriers do
+		local delta = wall.CFrame.Position - r.Vector3.new(x, 0, z)
+		if math.abs(delta.X) <= wall.Size.X / 2 and math.abs(delta.Z) <= wall.Size.Z / 2 then
+			assert(
+				wall.CanCollide and wall.Anchored and delta.Y - wall.Size.Y / 2 <= 0 and delta.Y + wall.Size.Y / 2 >= 45
+			)
+			return
+		end
+	end
+	error("Unprotected edge at " .. x .. " " .. z)
+end
+for n = -194, 194 do
+	local x = n / 2
+	protected(x, 97)
+	if math.abs(x) >= 59 then
+		protected(x, -89)
+	end
+	if math.abs(x) <= 60 then
+		protected(x, -873)
+	end
+end
+for _, sign in { -1, 1 } do
+	for j = -178, 194 do
+		protected(97 * sign, j / 2)
+	end
+	for j = 178, 1746 do
+		protected(60 * sign, -j / 2)
+	end
+end
+for i = 1, 29 do
+	if i ~= 19 then
+		local q = nodes["Egg" .. i].Interact
+		assert(q.ActionText == "Steal" and q.ObjectText == "" and q.KeyboardKeyCode == r.Enum.KeyCode.E)
+	end
+end
+print("Boundary: continuous persistent barriers along plaza and labs plus 28 compact steal prompts passed")

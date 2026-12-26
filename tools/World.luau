@@ -118,7 +118,9 @@ local function nest(g, nodes, m, id, c)
 	local pet = C.species[id]
 	local egg = oval(nodes, "Egg" .. id, V(3.6, 4.7, 3.6), m * at(0, 3.1, 0), pet[4], "SmoothPlastic")
 	egg:SetAttribute("Nest", id)
-	prompt(egg, "Take egg • 100%", pet[1] .. " • " .. C.rarity[pet[2]])
+	prompt(egg, "Steal", "")
+	egg.Interact.KeyboardKeyCode = E.KeyCode.E
+	egg.Interact.HoldDuration = 0.15
 	for k = 1, 3 do
 		local spot =
 			oval(nodes, "Spot" .. id .. "_" .. k, V(1, 1.35, 1), m * turn(k * 120) * at(0, 3.48, 1.55), pet[6], "Neon")
@@ -228,8 +230,9 @@ local function grove(hub, g, nodes)
 		return top
 	end
 	local guide = dais(hub, "Guide", 8, 12)
-	label(guide, "Mossy Bushfox", 5.45, "E1FFA6", 33)
-	prompt(guide, "Track nest", "Mossy Bushfox  •  Uncommon")
+
+	prompt(guide, "Track fox", "")
+	guide.Interact.MaxActivationDistance = 6
 	local pond = dais(g, "FrogPool", 11, -111)
 	label(pond, "Sporeling Frog", 5.5, "B3FFF4", 30)
 	round(g, "Bioluminescent spring", 12, 0.14, at(11, 0.11, -111), "31DCC4", "Glass")
@@ -425,22 +428,118 @@ return function(game)
 			part(g, "Specimen", V(3, 3, 3), cf * at(0, h * 0.54, 0) * F.Angles(0.7, 0, 0.7), c, "Neon")
 		end
 	end
-	-- Raised collector berths in pairs along the safe deck.
-	block(hub, "Research plaza", 0, -2, -1, 168, 4, 178, "7EAAB6", "Concrete", true)
-	block(hub, "Main concourse", 0, 0.04, -6, 37, 0.1, 164, "B8D7D6", "Concrete")
+	-- Safe promenade. Collision stays loaded even as the decorative wall bays stream.
+	local park = obj(hub, "Folder", "Promenade")
+	local hull = obj(world, "Model", "Hull")
+	hull.ModelStreamingMode = E.ModelStreamingMode.Persistent
+	local function stop(name, x, z, w, d)
+		local wall = block(hull, name, x, 25, z, w, 60, d, steel, "Metal", true)
+		wall.Transparency = 1
+		wall.CastShadow = false
+	end
+	block(hub, "Research plaza", 0, -2, 4, 196, 4, 188, "70B789", "Grass", true)
+	stop("South", 0, 97, 196, 2)
+	stop("Rear", 0, -873, 124, 3)
 	for _, s in { -1, 1 } do
-		block(hub, "Service walk", s * 26, 0.05, -2, 14, 0.12, 154, "486E8D", "Metal")
-		for _, x in { 18, 34, 81 } do
-			block(hub, "Waylight", s * x, 0.13, -2, 0.55, 0.09, 162, if x == 18 then mint else bone, "Neon")
+		stop("Edge", s * 97, 4, 2, 188)
+		stop("Shoulder", s * 78, -89, 40, 2)
+		stop("Lab", s * 60, -481, 2, 786)
+	end
+	local jade, asphalt, limestone = "43C6AE", "345B71", "DAE8D9"
+	-- A glass balustrade with inclined supports and a planted skyline.
+	local function boundary(cf, length, count)
+		local function run(key, y, h, depth, c, mat)
+			return part(park, key, V(length, h, depth), cf * at(0, y, 0), c, mat or "Metal")
 		end
-		block(hub, "Safety curb", s * 83, 1.9, -1, 2, 4, 174, steel, "Metal", true)
-		for k = 1, 8 do
-			local z = 78 - k * 19
-			lantern(hub, at(s * 80, 0, z), mint)
-			if k % 2 == 0 then
-				tree(hub, at(s * 78, 0, z), 0.7, false)
+		run("Retaining plinth", -0.3, 5, 3.8, steel)
+		run("Porcelain sill", 2.4, 0.58, 4, bone)
+		glass(run("Observation glass", 6, 7, 0.55, "65BCCA", "Glass"), 0.57)
+		run("Top rail", 9.6, 0.64, 1.26, blue)
+		run("Light guide", 9.96, 0.14, 1.04, mint, "Neon")
+		run("Planter", 1.3, 1.25, 5.3, "2C8360", "Grass")
+		local span = length / count
+		for i = 0, count do
+			local f = cf * at(-length * 0.5 + span * i, 0, 0)
+			part(park, "Buttress", V(1.6, 11, 2), f * at(0, 5.2, 0.3) * F.Angles(0.115, 0, 0), bone, "Metal")
+			part(park, "Cap", V(2.2, 1.4, 2.7), f * at(0, 10.38, 0.83), steel, "Metal")
+			part(park, "Lens", V(1.7, 0.34, 2.72), f * at(0, 10.38, 0.83), mint, "Neon")
+			if i == count then
+				break
+			end
+			local mid = f * at(span / 2, 0, 0)
+			for k = -1, 1 do
+				oval(
+					park,
+					"Boxwood",
+					V(span * 0.47, 2.4 + k * 0.36, 3.8),
+					mid * at(k * span * 0.3, 1.55, -1.62),
+					if k == 0 then "499F57" else "298364",
+					"Grass"
+				)
+			end
+			local ridge = mid * at(0, 0, 17 + (i % 3) * 4)
+			local h = 10 + (i * 7) % 17
+			round(park, "Outer basalt", span * 1.7, h + 35, ridge * at(0, (h - 35) / 2, 0), "385B66", "Slate")
+			round(park, "Moss cap", span * 1.72, 2, ridge * at(0, h, 0), "318267", "Grass")
+			tree(park, ridge * at(0, h, 0), 0.78 + 0.22 * (i % 4), false)
+		end
+	end
+	boundary(at(0, 0, 97), 194, 10)
+	for _, s in { -1, 1 } do
+		boundary(at(97 * s, 0, 4) * turn(s * 90), 186, 10)
+		boundary(at(78 * s, 0, -89) * turn(180), 38, 2)
+	end
+	local function path(cf, length, width, height)
+		part(park, "Track", V(width, 0.1, length), cf * at(0, height, 0), asphalt, "Concrete")
+		for _, s in { -1, 1 } do
+			part(
+				park,
+				"Shoulder line",
+				V(0.26, 0.08, length),
+				cf * at(s * (width * 0.5 - 0.48), height + 0.06, 0),
+				limestone,
+				"SmoothPlastic"
+			)
+		end
+	end
+	for _, s in { -1, 1 } do
+		path(at(85 * s, 0, 5), 156, 13, 0.025)
+		for _, z in { -18, 30 } do
+			path(at(59 * s, 0, z) * turn(90), 54, 6.6, 0.065)
+		end
+		for i = -3, 3 do
+			block(park, "Lane", 85 * s, 0.099, 5 + i * 19, 0.32, 0.035, 6, "92D8CB")
+		end
+		for _, z in { -73, 83 } do
+			round(park, "Bend", 13, 0.13, at(s * 85, 0.024, z), asphalt, "Concrete")
+			for j = 0, 3 do
+				local f = at(s * 85, 0.05, z) * turn(s * j * 22.5 * math.sign(z))
+				part(park, "Cat eye", V(0.84, 0.09, 0.43), f * at(0, 0.1, math.sign(z) * 5.92), gold, "Neon")
 			end
 		end
+	end
+	for _, z in { -73, 83 } do
+		path(at(0, 0, z) * turn(90), 170, 13, 0.04)
+	end
+	-- Pale avenue between two compact service bays, clear sightline to the lock.
+	block(hub, "Avenue", 0, 0.125, 0, 31, 0.1, 177, limestone, "Concrete")
+	for _, s in { -1, 1 } do
+		block(hub, "Verge", 15.6 * s, 0.16, 0, 1.1, 0.12, 177, jade, "Metal")
+		block(hub, "Plaza walk", 26 * s, 0.118, 5, 19, 0.14, 143, "94BAB8", "Concrete")
+		for i = 0, 11 do
+			block(hub, "Paver seam", s * 10, 0.19, 73 - 13 * i, 10, 0.03, 0.13, "9EBFBA")
+		end
+		for _, z in { -55, -30, 49, 68 } do
+			local f = at(33 * s, 0.2, z)
+			if z == -55 then
+				continue
+			end
+			round(hub, "Tree well", 6, 0.74, f, steel, "Metal")
+			round(hub, "Turf", 5.65, 0.3, f * at(0, 0.39, 0), "48965D", "Grass")
+			tree(hub, f * at(0, 0.53, 0), 0.82, false)
+		end
+	end
+	for _, s in { -1, 1 } do
 		for i = 1, 3 do
 			local id = i + (if s < 0 then 0 else 3)
 			local z = 54 - 48 * (i - 1)
@@ -465,17 +564,25 @@ return function(game)
 				lantern(hub, m * at(-16 * s, 0.62, d * 16), gold)
 			end
 			local plate = round(nodes, "Plot" .. id, 15, 0.55, m * at(-3 * s, 1, 0), "F0CA8D", "Sandstone")
-			label(plate, "Vacant", 7.5, "FFF3BB", 57)
+			label(plate, "Vacant", 7.5, "FFF3BB", 34)
 			local pad = round(nodes, "Collect" .. id, 8, 0.35, m * at(-15.5 * s, 0.9, 0), "9EFF78", "Neon")
-			prompt(pad, "Collect bonus", "Plot " .. id)
-			label(pad, "Income", 3.4, "C7FF86", 29)
+			prompt(pad, "Collect", "")
+			label(pad, "Income", 3.4, "C7FF86", 16)
 		end
 	end
-	block(hub, "Rail", 0, 2, 86, 168, 4, 2, steel, "Metal", true)
-	round(hub, "Salvage pool", 25, 0.34, at(0, 0.1, 0), "429FAD", "Glass")
-	flower(part, hub)
-	local core = oval(nodes, "Heart", V(3, 4, 3), at(0, 7, 0), gold, "Neon")
-	label(core, "Sanctuary", 4, "FFF1A4", 55)
+	-- Flat navigational insignia. The flower garden frames the back of the plaza.
+	for i, c in { steel, jade, limestone } do
+		round(hub, "Inlay", 21 - i * 1.17, 0.12, at(0, 0.16 + 0.026 * i, 0), c, "SmoothPlastic")
+	end
+	for _, s in { -1, 1 } do
+		oval(hub, "Laurel", V(4, 0.07, 9), at(3 * s, 0.33, 1.4) * turn(-s * 38), if s < 0 then jade else "168479")
+	end
+	oval(hub, "Seed", V(3.1, 0.07, 6.65), at(0, 0.34, -3), steel)
+	round(hub, "Garden pool", 25, 0.34, at(0, 0.18, 58), "429FAD", "Glass")
+	flower(part, hub, 58)
+	oval(hub, "Anther", V(3, 3, 3), at(0, 5.6, 58), gold, "Neon")
+	local core = oval(nodes, "Heart", V(0.2, 0.2, 0.2), at(0, 0.42, 0), gold, "Neon")
+	core.Transparency = 1
 	local spawn = part(hub, "Landing", V(9, 0.2, 7), at(0, 0.2, 18), bone, nil, true, "SpawnLocation")
 	spawn.Transparency = 1
 	spawn.Neutral = true
@@ -526,16 +633,9 @@ return function(game)
 		end
 		label(kiosk, if key == "Train" then "TRAIN" else key, 6.1, c, 58)
 	end
-	for i = 1, 8 do
+	for i = 1, 3 do
 		for _, s in { -1, 1 } do
-			part(
-				hub,
-				"Evacuation stripe",
-				V(1, 0.1, 4.4),
-				at(s * 1.5, 0.16, -14 - i * 7.5) * turn(s * 46),
-				mint,
-				"Neon"
-			)
+			part(hub, "Evacuation stripe", V(1, 0.1, 4.4), at(s * 1.5, 0.23, -18 - i * 14) * turn(s * 46), jade, "Neon")
 		end
 	end
 	local board = block(nodes, "Board", 31, 8, -54, 22, 12, 1, steel, "Metal")
@@ -621,7 +721,7 @@ return function(game)
 			local a, b = V(27 * s, 11 + j * 5, -face + 4), V(39 * s, 18 + j * 5, -face + 4)
 			structure(beam(front, "Heat pipe", a, b, 2, if j == 1 then gold else blue, "Metal"), 1, "Wall")
 		end
-		tube(front, at(s * 41, 0, -71), mint, 13, s < 0, 1)
+		tube(front, at(s * 41, 0, -81), mint, 13, s < 0, 1)
 	end
 	structure(block(front, "Marquee", 0, 38, -face + 4, 62, 15, 3, steel, "Metal"), 1, "Roof")
 	for _, s in { -1, 1 } do

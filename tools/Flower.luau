@@ -3,7 +3,7 @@
 local fs = require("@lune/fs")
 local r = require("@lune/roblox")
 local V, F = r.Vector3.new, r.CFrame
-return function(part, parent)
+return function(part, parent, z)
 	local data = buffer.fromstring(fs.readFile("assets/quaternius/Petal_1.bin"))
 	assert(buffer.len(data) == 528)
 	local function vertex(i)
@@ -41,7 +41,7 @@ return function(part, parent)
 		wedge((a + c) / 2, -right, -back, math.abs(ac:Dot(back)))
 	end
 	for i = 0, 4 do
-		local m = F.new(0, 4, 0) * F.Angles(0, i * math.pi * 0.4, 0) * F.new(0, 0, -5) * F.Angles(-0.45, 0, 0)
+		local m = F.new(0, 4, z or 0) * F.Angles(0, i * math.pi * 0.4, 0) * F.new(0, 0, -5) * F.Angles(-0.45, 0, 0)
 		for t = 0, 36, 3 do
 			triangle(
 				m * (vertex(t) * 23),

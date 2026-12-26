@@ -242,14 +242,7 @@ local function resetFloor()
 		egg.Color = Color3.fromHex(if entry.variant > 1 then C.tints[entry.variant] else C.species[id][4])
 		egg:SetAttribute("Active", entry.active)
 		egg:SetAttribute("Variant", entry.variant)
-		egg.Interact.ObjectText = C.species[id][1]
-			.. " • "
-			.. C.rarity[C.species[id][2]]
-			.. " • "
-			.. C.mutations[entry.variant]
-			.. " "
-			.. entry.size
-			.. "%"
+		egg:SetAttribute("SizePct", entry.size)
 		for j, spot in spots[id] do
 			local a = math.rad(j * 120)
 			spot.Position = egg.Position + Vector3.new(-math.sin(a) * 1.55, 0.38, -math.cos(a) * 1.55) * scale
@@ -614,7 +607,9 @@ local function tickPlayer(plr, s, t, dt)
 		(
 			-pos.Z > C.gate(facility.depth + 1) + 1
 			or (not facility.open and pos.Z < -80)
-			or (pos.Z < -90 and math.abs(pos.X) > 60)
+			or pos.Z > 97
+			or math.abs(pos.X) > 97
+			or (pos.Z < -89 and math.abs(pos.X) > 60)
 		)
 		or not (pos.Y >= -2 and pos.Y < 19)
 		or not X.observe(s, flat(pos), t)
