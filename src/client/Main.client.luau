@@ -11,6 +11,7 @@ local draw = require(script.Parent:WaitForChild("Portrait"))
 local action, update = RS:WaitForChild("Action"), RS:WaitForChild("Update")
 local nodes = workspace:WaitForChild("Bloomwake"):WaitForChild("Nodes")
 local Fox = require(script.Parent:WaitForChild("Bushfox"))
+local Route = require(script.Parent:WaitForChild("Route"))
 local new, frame, text, button = W.new, W.frame, W.text, W.button
 local px = UDim2.fromOffset
 local hex = Color3.fromHex
@@ -336,7 +337,11 @@ local function map()
 			close()
 		end)
 	end
-	text(body, "Facing away from the plots • nests run from the bridge to the far rim.", 4, 141, 552, 39, 14)
+	local lights = p.trail or 0
+	local hint = if lights == 3 then "Fleet +    /    Dash recovers 1s faster with Bushfox"
+		elseif not p.pets["2"] then "Bushfox trail    /    Bring home the egg from Forest nest 2"
+		else "Bushfox trail    /    " .. lights .. " of 3    •    " .. ({"Roots", "Moonwell", "Mist"})[lights + 1]
+	text(body, hint, 4, 141, 552, 39, 15, "A5FFCF")
 	text(
 		body,
 		"Bloom Titan   /   Every 5 min, bring home 2 eggs together in 90 s. Each online contributor earns 30 nectar once.",
@@ -347,10 +352,19 @@ local function map()
 		15,
 		"FFDD98"
 	)
-	button(body, "Track plot " .. plot, 154, 231, 252, 36, function()
+	button(body, "Track plot " .. plot, 0, 231, 266, 36, function()
 		tracked = 0
 		close()
 	end, "AADAFD")
+	local follow = lights < 3 and p.pets["2"]
+	local label = if not follow then "Track Bushfox nest" elseif p.equip == 2 then "Resume trail" else "Equip fox & follow"
+	button(body, label, 279, 231, 281, 36, function()
+		tracked = if follow then nil else 2
+		if follow and p.equip ~= 2 then
+			send("Equip", 2)
+		end
+		close()
+	end)
 end
 local function options()
 	text(body, "Choose your trail settings", 12, 0, 536, 48, 20)
@@ -576,20 +590,15 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	scenery(t, root.Position, p.reduced)
 	local target, name
+	local destination = 0
+	local waiting
 	local pos = root.Position
 	local remaining
 	if carrying > 0 then
 		local realm = C.realm(carrying)
-		local axis = CFrame.Angles(0, math.rad(C.realms[realm].angle), 0)
-		local localPos = axis:PointToObjectSpace(pos)
 		remaining = math.max(0, math.ceil(Vector3.new(pos.X, 0, pos.Z).Magnitude) - C.hatchRadius)
-		if -localPos.Z > 101 then
-			target = axis * Vector3.new(0, 0, -98)
-			name = "Bridge"
-		else
-			target = nodes.Heart.Position
-			name = "Sanctuary"
-		end
+		target = nodes.Heart.Position
+		name = "Sanctuary"
 		for _, g in nodes:GetChildren() do
 			if g.Name == "Warden" and g:GetAttribute("Target") == player.UserId then
 				local distance = math.floor((g.Position - pos).Magnitude)
@@ -616,11 +625,8 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 		end
 		local realm = C.realm(id)
-		local axis = CFrame.Angles(0, math.rad(C.realms[realm].angle), 0)
-		if -axis:PointToObjectSpace(pos).Z < 92 and pos.Magnitude < 99 then
-			target = axis * Vector3.new(0, 0, -99)
-			name = C.realms[realm].name
-		elseif onTrail then
+		destination = realm
+		if onTrail then
 			local nextLight = (p.trail or 0) + 1
 			target = nodes["Ember" .. nextLight].Position
 			name = ({ "Roots", "Moonwell", "Mist" })[nextLight]
@@ -628,13 +634,24 @@ RunService.Heartbeat:Connect(function(dt)
 			target = nodes["Seal" .. realm .. "_" .. (seals[realm] + 1)].Position
 			name = if seals[realm] == 0 then "Moon seal" else "Sun seal"
 		else
-			target = nodes["Egg" .. id].Position
+			local egg = nodes["Egg" .. id]
+			target = egg.Position
+			local seconds = math.ceil((egg:GetAttribute("ReadyAt") or 0) - t)
+			if seconds > 0 then
+				waiting = seconds
+			end
 			name = "Nest " .. ((id - 1) % 6 + 1)
 		end
+	end
+	local final = target
+	target, name = Route.waypoint(pos, destination, target, name, carrying > 0)
+	if target ~= final then
+		waiting = nil
 	end
 	local delta = (target - pos) * Vector3.new(1, 0, 1)
 	local look = workspace.CurrentCamera.CFrame.LookVector
 	arrow.Rotation = math.deg(math.atan2(delta.X * -look.Z + delta.Z * look.X, delta.X * look.X + delta.Z * look.Z))
-	marker.Text = name .. "   •   " .. (remaining or math.ceil(delta.Magnitude)) .. " st"
-	compass.Visible = not panel.Visible and (carrying > 0 or delta.Magnitude > 7)
+	marker.Text = if waiting then name .. "  •  Ready in " .. waiting .. "s"
+		else name .. "   •   " .. (remaining or math.ceil(delta.Magnitude)) .. " st"
+	compass.Visible = not panel.Visible and (carrying > 0 or waiting ~= nil or delta.Magnitude > 7)
 end)

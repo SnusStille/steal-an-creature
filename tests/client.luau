@@ -217,6 +217,10 @@ for id = 2, 19 do
 	R.hatch(p, id)
 end
 send(0, 19)
+click("Journal")
+click("Map")
+click("Equip fox & follow")
+assert(action.sent[1] == "Equip" and action.sent[2] == 2)
 nodes.Guide.Interact.Triggered:fire()
 send(0, 2)
 click("Journal")
@@ -292,3 +296,41 @@ player.attrs.Familiar=0
 present(0,5)
 assert(root.Spirit.Enabled and count==1)
 print("Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors")
+
+-- Walk the compass routes over the actual place geometry. Crossing rails are
+-- 9.4 studs from the centre. Leave margin for the player's footprint.
+local route = run(f.Route)
+local V = r.Vector3.new
+local function flat(v)
+	return v * V(1, 0, 1)
+end
+local function onLand(pos)
+	if pos.Magnitude <= 55 then return true end
+	for _, realm in C.realms do
+		local relative = r.CFrame.Angles(0,math.rad(realm.angle),0):PointToObjectSpace(pos)
+		if (relative + V(0,0,C.radius)).Magnitude <= 52 then return true end
+		if math.abs(relative.X) <= 8 and relative.Z <= -53 and relative.Z >= -99 then return true end
+	end
+	return false
+end
+local function walk(pos, dest, goal, chase)
+	pos,goal = flat(pos),flat(goal)
+	for _ = 1, 400 do
+		assert(onLand(pos), "Compass left walkable land at "..tostring(pos))
+		local point = route.waypoint(pos, dest, goal, "End", chase)
+		if (pos - goal).Magnitude < (if chase then C.hatchRadius else 2) then return end
+		local delta = point - pos
+		pos += delta.Unit * math.min(1.7,delta.Magnitude)
+	end
+	error("Route did not converge: "..tostring(pos).." to "..tostring(goal))
+end
+for n = 1, 18 do
+	local pos = nodes["Egg"..n].Position
+	for m = 1, 18 do
+		walk(pos, C.realm(m), nodes["Egg"..m].Position, false)
+	end
+	walk(pos, 0, nodes.Heart.Position, true)
+	walk(pos, 0, nodes["Plot"..(n%6+1)].Position, false)
+	walk(nodes["Plot"..(n%6+1)].Position, C.realm(n), pos, false)
+end
+print("Compass: 324 nest pairs, 18 home chases and 36 plot routes stayed on walkable paths")

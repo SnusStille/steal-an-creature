@@ -6,9 +6,10 @@
 
 | Kontroll | Resultat och omfattning |
 | --- | --- |
-| Bygge och återinläsning | Versionslåsta verktyg laddades ned och verifierades. Källmaterialets fyra kontrollsummor stämde. Luau-kompilering och Rojo/Lune-bygge lyckades. Binär platsfil med 2 070 delar, en spawn, 31 promptar, två RemoteEvents och 15 inbäddade skript. Samtliga skript matchade källan. |
+| Bygge och återinläsning | Versionslåsta verktyg laddades ned och verifierades. Källmaterialets fyra kontrollsummor stämde. Luau-kompilering och Rojo/Lune-bygge lyckades. Binär platsfil med 2 070 delar, en spawn, 31 promptar, två RemoteEvents och 16 inbäddade skript. Samtliga skript matchade källan. |
 | Blender och utbyte | [Kontrollogg](blender-tests.txt). Återöppnad .blend, båda FBX-modellerna, GLB och tio individuella FBX-klipp. 25 ben, UV, vikter och texturer har kontrollerats. Blender-vyer granskades från fyra håll och i närbild. |
 | Inbyggd mesh | Platsens data jämfördes byte för byte med Bushfox.bfx. Lune läste 4 477 hörn, 7 580 användbara trianglar och 25 ben. Alla tio klipp samplades på Bone-instanser. EditableMesh-anrop och ytvisning simulerades. |
+| Kompass | 324 kombinationer av bon, 18 vägar hem med ägg och 36 vägar till och från tomter har följts i steg om högst 1,7 studs mot öarnas radier och broarnas bredd. Detta är ett geometriskt test utan Roblox-fysik. Nedkylningen på servern och kartans val av följeslagare har också kontrollerats. |
 | Ljusspår | Två simulerade spelare. Bo 2, återkomst, utrustning, försök på för stort avstånd, tre ljus, skydd mot dubbla belöningar och återanslutning. Profiler utan det nya fältet kontrollerades. |
 | Porträtt | 22 mönster återskapades exakt ur rektanglar. Fältguiden granskades visuellt. |
 | Spelregler | 12 testgrupper. Startprofil, upplåsning, blockering av dubbla försök, felaktiga kommandon, ekonomi, utveckling, hybrid, rörelse, spurt, refill, assistans, väktare, sköld, gemensamt mål och sessionslås. Alla 18 simulerade brovägar från bon i platsfilen nådde kläckning, inklusive kontroller av sigill. Ingen kollisionssimulering. |

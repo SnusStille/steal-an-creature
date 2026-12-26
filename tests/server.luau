@@ -164,6 +164,7 @@ end
 pickup:fire(a)
 pickup:fire(b)
 assert(data[a].egg == 1 and data[b].egg == 0 and not nodes.Egg1.Interact.Enabled)
+assert(nodes.Egg1.attrs.ReadyAt == now + 12)
 action:fire(a, "Dash")
 assert(data[a].cd > now)
 for i = 1, 38 do
@@ -178,7 +179,7 @@ assert(data[b].boots == 0)
 for _ = 1, 100 do
 	tick()
 end
-assert(nodes.Egg1.Interact.Enabled and data[a].nectar == 1)
+assert(nodes.Egg1.Interact.Enabled and nodes.Egg1.attrs.ReadyAt == nil and data[a].nectar == 1)
 pickup:fire(b)
 assert(data[b].egg == 1)
 b.root.Position = V(0, 4, 0)

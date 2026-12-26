@@ -1,6 +1,6 @@
 # Steal a Creature! · Bloomwake
 
-Version 2 med Mossy Bushfox för privat test i Roblox Studio. Spelet har engelska menyer. Öppna **StealACreature.rbxl** med **File → Open from File** och tryck **Play**. Du behöver inga tillägg, API-nycklar eller externa modell-ID:n för att börja testa. Platsfilen är byggd och återinläst i Lune. Den har ännu inte provkörts i Studio.
+Version 2.1 med Mossy Bushfox för privat test i Roblox Studio. Spelet har engelska menyer. Öppna **StealACreature.rbxl** med **File → Open from File** och tryck **Play**. Du behöver inga tillägg, API-nycklar eller externa modell-ID:n för att börja testa. Platsfilen är byggd och återinläst i Lune. Den har ännu inte provkörts i Studio.
 
 ## Nytt i Emerald Forest
 
@@ -14,6 +14,10 @@ Version 2 med Mossy Bushfox för privat test i Roblox Studio. Spelet har engelsk
 ![Stenporten och den förenklade spelfiguren i Blender](docs/Grove.png)
 
 ![Blenderöversikt av geometrin i platsfilen](docs/Archipelago.png)
+
+## Nytt i vägvisningen
+
+Kompassen leder via broarna även när du byter ö. När någon redan har tagit ägget räknar kompassen ner tills det kommer tillbaka. Öppna **Journal → Map** för att spåra Bushfox-boet eller utrusta räven och fortsätta ljusspåret från senaste fyndet.
 
 ## Första rundan
 

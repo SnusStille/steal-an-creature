@@ -109,6 +109,7 @@ local function usable(plr, t)
 end
 local function show(id, enabled)
 	local egg = eggs[id]
+	egg:SetAttribute("ReadyAt", ready[id])
 	egg.Transparency = if enabled then 0 else 0.85
 	egg.Interact.Enabled = enabled
 	for _, spot in spots[id] do
