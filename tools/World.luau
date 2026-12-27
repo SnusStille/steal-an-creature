@@ -199,6 +199,78 @@ local function grove(hub, g, nodes)
 		end
 		return top
 	end
+	-- A wing-shaped nest, an arch of living boughs and a split geode.
+	-- The open side faces the rescue lane. All ornaments are non-colliding.
+	local function sanctuary(key, x, z, tint)
+		local pad = dais(g, key, x, z)
+		local m = at(x, 0, z)
+		local mount = obj(pad, "Attachment", "Canopy")
+		mount.CFrame = F.new(pad.CFrame:VectorToObjectSpace(V(0, 5, 4)))
+		local glow = obj(mount, "PointLight", "Gleam")
+		glow.Color = r.Color3.fromHex(tint)
+		glow.Range = 15
+		glow.Brightness = 1.86
+		for side = -1, 1, 2 do
+			for j = 0, 4 do
+				local t = j / 4
+				local rise = math.sin(t * pi)
+				local f = m * at((2.3 + t * 2.7) * side, 0, -4.25 + t * 3.4)
+				if key == "Aerie" then
+					local spine = f * at(0, 1.35 + rise * 0.91, 0) * F.Angles(0.32, t, -side * (0.29 + t * 0.66))
+					oval(
+						g,
+						"King fern",
+						V(1.86, 5 + rise * 2.5, 1.35),
+						spine,
+						if j % 2 == 0 then "407E38" else "89B83A",
+						"Grass"
+					)
+					oval(g, "Sun vein", V(0.22, 4.87 + rise * 2.5, 0.27), spine * at(0, 0, 0.53), tint, "Neon")
+					oval(g, "Nest lining", V(2.35, 0.72, 1.87), f * at(0, 0.72, 0.44), "C67A40", "Wood")
+				elseif key == "Crown" then
+					local x0 = side * (4.4 - t * t * 3.8)
+					local y0 = 1 + t * 10
+					local root = V(x0, y0, -4)
+					local tip = root + V(side * (2 + t), 2.6, 0.24)
+					beam(g, "Antler", m * root, m * tip, 0.56, "9C6637", "Wood")
+					beam(
+						g,
+						"Bough",
+						m * V(side * (4.4 - (t - 0.25) ^ 2 * 3.8), y0 - 2.67, -4),
+						m * root,
+						0.97,
+						"592E25",
+						"Wood"
+					)
+					oval(g, "Verdure", V(3.21, 1.9, 1.67), m * F.new(tip), "3C9C55", "Grass")
+					part(
+						g,
+						"Starbud",
+						V(0.65, 0.65, 0.65),
+						m * F.new(tip) * at(-side, -0.17, 0.77) * F.Angles(0.65, 0, 0.79),
+						tint,
+						"Neon"
+					)
+				else
+					local h = 2 + rise * 4.85
+					local slab = f * at(0, h * 0.36, 0) * F.Angles(0.12, 0.39, -side * (0.05 + t * 0.42))
+					part(g, "Jade", V(1.52, h, 1.4), slab, "163E3B", "Slate")
+					part(g, "Vein", V(0.26, h, 0.22), slab * at(0, 0, 0.737), tint, "Neon")
+					part(
+						g,
+						"Shard",
+						V(1.22, 1.22, 1.22),
+						slab * at(0, h * 0.5, 0) * F.Angles(0.72, 0.22, 0.71),
+						"15BF88",
+						"Glass"
+					)
+				end
+			end
+		end
+	end
+	sanctuary("Aerie", -42, -152, "FFE48D")
+	sanctuary("Crown", 41, -152, "B8F9CD")
+	sanctuary("Shadowfen", 27, -177, "48FBE0")
 	local guide = dais(hub, "Guide", 8, 12)
 
 	prompt(guide, "Track fox", "")

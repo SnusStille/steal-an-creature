@@ -58,7 +58,13 @@ Embers spread to nearby nests every 28 seconds while the mother lives, then ever
 
 [Editable Blender portrait studies](assets/portraits/Forest.blend) · [All six transparent renders](assets/portraits)
 
-The first three portraits use the existing game meshes. Flora Griffin, Ancient Antler and Emerald Stalker are new bust studies for the cards. Their full bodies, rigs and animation exports are still pending. The place uses a shared 336 × 192 image atlas with pixel art fallback.
+All six forest creatures now have full meshes, animated rigs and ten clips each. **Index → 3D view** lets you rotate a rescued pet and preview its actions. The card atlas uses the same six game meshes. A pixel portrait is available when EditableImage is unavailable.
+
+| Equipped pet | Rescue effect at stages 1 / 2 / 3 |
+| --- | --- |
+| [Flora Griffin](assets/griffin) | Gust increases dash extinguishing radius to 14 / 16 / 18 studs. |
+| [Ancient Antler](assets/antler) | Extinguishing a nest adds 4 / 6 / 8 seconds to a living mother’s timer. The group can earn up to 16 extra seconds per biome per round. |
+| [Emerald Stalker](assets/stalker) | Shell pushes the pursuing fire back 6 / 8 / 10 studs once per rescue. |
 
 ![Bark Golem at nest 3, offline Blender reconstruction](docs/Grove.png)
 
@@ -74,7 +80,7 @@ The first three portraits use the existing game meshes. Flora Griffin, Ancient A
 
 ## Testing
 
-Check **Experience Settings → Security → Allow Mesh / Image APIs** for embedded 3D models. Roblox account eligibility and client memory apply. Mossy Bushfox, Sporeling Frog and Bark Golem load in Play. Field portraits cover the other 26 species and serve as the fallback for all three models. Studio uses session memory. Verify actual persistence with a separate private Roblox test experience. Set server capacity to **six** for the six plots. No Roblox publication has been performed.
+Check **Experience Settings → Security → Allow Mesh / Image APIs** for embedded 3D models. Roblox account eligibility and client memory apply. All six Emerald Forest pets load in Play. Field portraits cover the other 23 species and serve as the fallback for all six models. Studio uses session memory. Verify actual persistence with a separate private Roblox test experience. Set server capacity to **six** for the six plots. No Roblox publication has been performed.
 
 The original music and effects are included as [32 Ogg files](assets/audio/README.md). Their owner-authorized IDs still need to be configured in ReplicatedStorage → Bloom → Audio. Unconfigured effects use engine cues and unconfigured music stays silent.
 
@@ -93,7 +99,7 @@ Generate geometry reviews with Blender 4.3.2 and the field guide with Python, Pi
 
 ```sh
 lune run tools/dump
-MAPS='Mother Entrance Deck Facility Forest Pond Market Fuse Gym Grove Paddocks Wildwood Crystal Jungle Ice Lava Sky Void' MAP_SAMPLES=32 SAVE_WORLD=assets/ARK07.blend \
+MAPS='Aerie Crown Shadowfen Mother Entrance Deck Facility Forest Pond Market Fuse Gym Grove Paddocks Wildwood Crystal Jungle Ice Lava Sky Void' MAP_SAMPLES=32 SAVE_WORLD=assets/ARK07.blend \
   blender -b -t 4 --python-exit-code 1 -P tools/overview.py
 python3 tools/fieldguide.py
 # Optional. Also requires ImageMagick and Inkscape.

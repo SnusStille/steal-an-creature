@@ -20,7 +20,9 @@ return function(g, m, i, c, part, round, oval, beam)
 	end
 	for _, side in { -1, 1 } do
 		for j = -2, 2 do
-			local f = m * at(side * (35 + ((j * 7 + side) % 5)), 0, 18 * j + 1) * rot(0, j * 1.41, 0)
+			-- Clear the approach to both of the forest canopies.
+			local offset = if i == 1 and j == 0 then 52 else 35 + ((j * 7 + side) % 5)
+			local f = m * at(side * offset, 0, 18 * j + 1) * rot(0, j * 1.41, 0)
 			local h = 1.5 + ((j + side) % 3) * 0.65
 			if i == 1 or i == 3 then
 				for n = 1, 5 do

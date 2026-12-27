@@ -214,75 +214,72 @@ local function portrait(parent, id, x, y, w, pet, small, masked)
 	end
 end
 local function study()
-	local pane = frame(body, 0, 0, 306, 266, "294650")
+	local sp = C.species[selected]
+	local pet = p.pets[tostring(selected)]
+	if not pet then
+		return
+	end
+	local narrow = body.Size.X.Offset < 400
+	local pane = frame(body, if narrow then 6 else 0, 0, 306, 266, "295587")
 	local mat = new("Frame", pane, { Size = px(280, 244), Position = px(13, 11), BackgroundTransparency = 1 })
-	local art = draw(mat, selected, 1, false)
+	local art = draw(mat, selected, pet.stage, pet.aura)
 	local model = companions[selected].preview(mat, art, true)
-	text(body, C.species[selected][1], 317, 4, 236, 36, 23, "FFECBF")
-	text(
-		body,
-		string.upper(C.rarity[C.species[selected][2]] .. "    /    " .. C.species[selected][3]),
-		317,
-		40,
-		236,
-		26,
-		14,
-		"89E9C0"
-	)
+	local info =
+		frame(body, if narrow then 6 else 316, if narrow then 278 else 0, if narrow then 306 else 244, 266, "1B374B")
+	local left = if narrow then 31 else 0
+	local function caption(msg, y, h, size, tint)
+		return text(info, msg, left + 6, y, 232, h, size, tint)
+	end
+	caption(sp[1], 3, 31, 21, "FFECBF")
+	caption(C.stages[pet.stage] .. "  •  " .. C.rarity[sp[2]] .. "  •  " .. sp[3], 32, 20, 13, "8DF0BD")
+	caption(C.signature(selected, pet.stage), 52, 39, 14, "F4F7FF")
 	if model then
-		local tracks = {
-			"Idle",
-			"Walk",
-			"Run",
-			"Sleep",
-			"Excited",
-			"Follow",
-			C.species[selected][3],
-			"Capture",
-			"Hatch",
-			"Evolve",
-		}
+		local tracks = { "Idle", "Walk", "Run", "Sleep", "Excited", "Follow", sp[3], "Capture", "Hatch", "Evolve" }
 		local i = 1
-		local label = text(body, "Idle", 355, 86, 159, 38, 19)
-		for _, side in { -1, 1 } do
-			button(body, if side == -1 then "‹" else "›", if side == -1 then 316 else 514, 84, 42, 42, function()
-				i = (i - 1 + side) % #tracks + 1
+		local label = caption(if p.reduced then "Paused" else "Idle", 95, 36, 17, "FFE59F")
+		if not p.reduced then
+			local function choose(n)
+				i = n
 				model.clip = tracks[i]
 				model.start = workspace:GetServerTimeNow()
 				label.Text = model.clip
-			end)
+			end
+			for _, side in { -1, 1 } do
+				button(
+					info,
+					if side == -1 then "‹" else "›",
+					left + (if side == -1 then 9 else 193),
+					93,
+					42,
+					38,
+					function()
+						choose((i - 1 + side) % #tracks + 1)
+					end,
+					"9BDDFB"
+				).TextSize =
+					23
+			end
+			button(info, "Play " .. sp[3], left + 122, 141, 113, 39, function()
+				choose(7)
+			end, "A4FA36")
+		else
+			text(info, "Reduced motion", left + 122, 141, 113, 39, 13)
 		end
-		button(body, "Turn 45°", 317, 142, 236, 43, function()
+		button(info, "Turn 45°", left + 9, 141, 106, 39, function()
 			model.angle += math.pi / 4
 			model.model.part.CFrame = CFrame.Angles(0, model.angle, 0)
 		end, "9BDDFB")
-		text(
-			body,
-			if p.reduced then "Motion paused in Options" else "Choose a movement",
-			315,
-			186,
-			240,
-			30,
-			13,
-			"BFDED3"
-		)
+		caption(if selected >= 4 then C.abilities[sp[3]] else "Select a movement", 181, 34, 13, "A8DDFF")
 	else
-		text(
-			body,
-			"3D preview unavailable. Check Mesh / Image APIs or try again after loading.",
-			322,
-			71,
-			230,
-			124,
-			16,
-			"FFE6BE"
-		)
+		if selected >= 4 then
+			caption(C.abilities[sp[3]], 94, 38, 13, "A8DDFF")
+		end
+		caption("Portrait mode  •  3D needs Mesh / Image APIs and available memory.", 131, 79, 14, "FFE6BE")
 	end
-	button(body, "Back to Index", 317, 220, 236, 43, function()
+	button(info, "Back to Index", left + 9, 217, 226, 40, function()
 		open("Journal")
 	end, "FFDD7A")
 end
-
 local function journalStamp()
 	if selected == 19 or p.pets[tostring(selected)] then
 		return ""
@@ -684,7 +681,7 @@ end
 local stacked = false
 local function layout()
 	local w, h = canvas.AbsoluteSize.X, canvas.AbsoluteSize.Y
-	local narrow = w < 546 and h > 500 and (page == "Bag" or page == "Manage" or page == "Journal")
+	local narrow = w < 546 and h > 500 and (page == "Bag" or page == "Manage" or page == "Journal" or page == "Study")
 	local changed = narrow ~= stacked
 	stacked = narrow
 	local width, height = if narrow then 350 else 592, if narrow then 620 else 344
@@ -825,8 +822,17 @@ local function report(t, left, pos)
 		end
 		headline.TextSize = 14
 		headline.Text = C.species[id][1] .. "  •  " .. C.realms[C.realm(id)].name
-		detail.Text = seconds .. "s  •  Dash nearby or save for +10"
-		alert.BackgroundColor3 = hex("AB3528")
+		local radius = C.fireRadius(p)
+		local inRange = (pos - egg.Position).Magnitude <= radius
+		local charged = charge <= t
+		detail.Text = seconds
+			.. "s  •  "
+			.. (if inRange and charged then "Dash now or save for +10" else "Dash within " .. radius .. " studs")
+		if inRange and charged then
+			alert.BackgroundColor3 = hex("117752")
+		else
+			alert.BackgroundColor3 = hex("AB3528")
+		end
 		alertId = id
 		expires = 0
 	elseif t < ended then

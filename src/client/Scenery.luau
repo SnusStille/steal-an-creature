@@ -35,10 +35,10 @@ local function decorate(part, style, y, range)
 	draw(tag, id, stage, style >= 1000)
 	return tag
 end
-for _, home in { "Guide", "Burrow", "FrogPool", "Heartwood" } do
+for home, style in { Guide = 22, Burrow = 22, FrogPool = 12, Heartwood = 32, Aerie = 42, Crown = 52, Shadowfen = 62 } do
 	local pad = nodes:WaitForChild(home)
 	if not pad:FindFirstChild("Spirit") then
-		decorate(pad, if home == "FrogPool" then 12 elseif home == "Heartwood" then 32 else 22, 2.54, 64)
+		decorate(pad, style, 2.54, 64)
 	end
 end
 -- Follow the server's moving heat front. Keep a solid silhouette for low graphics

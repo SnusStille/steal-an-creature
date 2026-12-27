@@ -18,7 +18,7 @@ return function(game)
 		folder.Parent = game.ReplicatedStorage
 	end
 
-	for _, name in { "Bushfox", "Sporeling", "Golem" } do
+	for _, name in { "Bushfox", "Sporeling", "Golem", "Griffin", "Antler", "Stalker" } do
 		local data = fs.readFile("assets/" .. name:lower() .. "/" .. name .. ".bfx")
 		assert(data:sub(1, 4) == "BFX2")
 		embed(name, data)

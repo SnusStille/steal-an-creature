@@ -101,6 +101,26 @@ test("nearby teammate distraction is bounded and non-repeatable", function()
 	assert(X.assist(b, a, 2) and a.run.grace == 3.4)
 	assert(not X.assist(b, a, 3))
 end)
+test("Griffin radius and Stalker repel are equipped, stage-scaled and single-use", function()
+	local p = R.new()
+	R.hatch(p, 4)
+	R.hatch(p, 6)
+	assert(C.fireRadius(p) == 14 and C.repel(p) == 0)
+	p.pets["4"].stage = 3
+	assert(C.fireRadius(p) == 18)
+	p.equip = 6
+	assert(C.repel(p) == 6 and C.fireRadius(p) == 12)
+	p.pets["6"].stage = 3
+	local s = X.join(p, 0)
+	X.reset(s, V(0, 0, -109), 0)
+	assert(X.take(s, 1, s.pos, 1, {}))
+	s.run.guard = s.pos
+	assert(X.step(s, 2, 0.1) == "shield")
+	assert(math.abs((s.run.guard - s.pos).Magnitude - 10) < 0.01)
+	assert(s.run.shield == 0)
+	s.run.guard = s.pos
+	assert(X.step(s, 5.1, 0.1) == "lost")
+end)
 test("guardian capture, shield and recovery", function()
 	for _, id in { 0, 1 } do
 		local p = R.new()

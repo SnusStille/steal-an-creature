@@ -4,7 +4,7 @@ local place = r.deserializePlace(fs.readFile("SaveAnEgg.rbxl"))
 local Mesh = require("@lune/luau").load(place.StarterPlayer.StarterPlayerScripts.Bloom.Skin.Source, {
 	environment = { Vector3 = r.Vector3, Color3 = r.Color3, CFrame = r.CFrame, Instance = r.Instance, Enum = r.Enum },
 })()
-for _, name in { "Bushfox", "Sporeling", "Golem" } do
+for _, name in { "Bushfox", "Sporeling", "Golem", "Griffin", "Antler", "Stalker" } do
 	local folder = place.ReplicatedStorage[name]
 	local proxy = {
 		GetAttribute = function(_, k)
@@ -54,7 +54,9 @@ for _, name in { "Bushfox", "Sporeling", "Golem" } do
 	end
 	function m:RemoveUnused() end
 	Mesh.build(asset, m, function() end)
-	assert(m.vertices > 4000 and m.bones == 25 and m.faces > 7000 and m.faces < 10000)
+	assert(
+		m.vertices > 4000 and m.bones == (if name == "Griffin" then 29 else 25) and m.faces > 7000 and m.faces < 10000
+	)
 	asset.template = r.Instance.new("MeshPart")
 	local actor = Mesh.create(asset, 0.8)
 	local count = 0
@@ -68,6 +70,17 @@ for _, name in { "Bushfox", "Sporeling", "Golem" } do
 		end
 	end
 	assert(count == 10)
+	local abilities = {
+		Bushfox = "Fleet",
+		Golem = "Bloom",
+		Sporeling = "Shell",
+		Griffin = "Gust",
+		Antler = "Bloom",
+		Stalker = "Shell",
+	}
+	for _, key in { "Idle", "Walk", "Run", "Sleep", "Excited", "Follow", "Capture", "Hatch", "Evolve", abilities[name] } do
+		assert(asset.clips[key], name .. " missing " .. key)
+	end
 	print(
 		"Embedded " .. name .. ":",
 		#data,

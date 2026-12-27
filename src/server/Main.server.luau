@@ -168,12 +168,16 @@ local function show(id, enabled)
 		spot.Transparency = if enabled then 0 else 1
 	end
 end
-local function extinguish(id, t)
-	if not facility.cool(id, t) then
+local function extinguish(id, t, plr, s)
+	local saved, extra = facility.cool(id, t, s.p)
+	if not saved then
 		return false
 	end
 	eggs[id]:SetAttribute("BurnAt", nil)
-	return true
+	if extra > 0 then
+		plr:SetAttribute("ShelterTime", t)
+	end
+	return true, extra
 end
 local function take(plr, id)
 	local t = clock()
@@ -193,7 +197,11 @@ local function take(plr, id)
 	if ok then
 		-- A fresh nest can appear before this runner gets home.
 		local e = facility.entries[id]
-		s.entry = { size = e.size, variant = e.variant, rescued = extinguish(id, t) }
+		local rescued, extra = extinguish(id, t, plr, s)
+		s.entry = { size = e.size, variant = e.variant, rescued = rescued }
+		if extra and extra > 0 then
+			msg = "Mother +" .. extra .. "s  •  Run to safety!"
+		end
 		plr:SetAttribute("CarrySize", e.size)
 		show(id, false)
 		plr:SetAttribute("Egg", id)
@@ -527,14 +535,27 @@ action.OnServerEvent:Connect(function(plr, cmd, id)
 	end
 	if cmd == "Dash" then
 		if X.dash(s, t) then
+			if s.p.equip == 4 then
+				plr:SetAttribute("GustTime", t)
+			end
+			local radius = C.fireRadius(s.p)
 			for hot, egg in eggs do
 				if
 					facility.entries[hot].deadline
-					and (root.Position - egg.Position).Magnitude <= 12
-					and (s.pos - flat(egg.Position)).Magnitude <= 12
-					and extinguish(hot, t)
+					and (root.Position - egg.Position).Magnitude <= radius
+					and (s.pos - flat(egg.Position)).Magnitude <= radius
+					and facility.access(C.realm(hot), t)
 				then
-					tell(plr, s, "Fire out  •  Nest saved!")
+					local saved, extra = extinguish(hot, t, plr, s)
+					if saved then
+						tell(
+							plr,
+							s,
+							if extra > 0
+								then "Fire out  •  Mother +" .. extra .. "s"
+								else "Fire out  •  Nest saved!"
+						)
+					end
 				end
 			end
 			local helped = false
@@ -671,7 +692,7 @@ local function tickPlayer(plr, s, t, dt)
 		s.pulse = t + 2 - math.clamp(t - s.pulse, 0, 0.15)
 		local paid = R.pulse(s.p)
 		if paid > 0 then
-			if s.p.equip == 3 then
+			if s.p.equip == 3 or s.p.equip == 5 then
 				plr:SetAttribute("BloomTime", t)
 			end
 			if not s.work then

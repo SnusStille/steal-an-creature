@@ -102,6 +102,8 @@ return function(C, R)
 			guard = nest + nest.Unit * 15,
 			grace = t + 0.95,
 			shield = C.power(s.p, "Shell"),
+			repel = C.repel(s.p),
+			outward = nest.Unit,
 			speed = realm.speed,
 			earliest = t + (nest.Magnitude - C.hatchRadius - 10) / math.max(35, C.speed(s.p) + 13),
 		}
@@ -133,6 +135,12 @@ return function(C, R)
 			if r.shield > 0 then
 				r.grace = t + r.shield
 				r.shield = 0
+				if r.repel > 0 then
+					local away = r.guard - s.pos
+					local direction = if away.Magnitude > 0.01 then away.Unit else r.outward
+					r.guard += direction * r.repel
+					return "shield", "Shell blocked the fire!  •  " .. r.repel .. " studs back"
+				end
 				return "shield", "Shell blocked the fire!"
 			end
 			s.run = nil

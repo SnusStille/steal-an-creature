@@ -1,6 +1,6 @@
 """Rest pose, two-link leg solves, stylized action curves and export samples."""
-arm=bpy.data.armatures.new('Bushfox • motion')
-rig=bpy.data.objects.new('Briar',arm)
+arm=bpy.data.armatures.new(CODE+' • motion')
+rig=bpy.data.objects.new(RIG_NAME,arm)
 sc.collection.objects.link(rig)
 select(rig)
 bpy.ops.object.mode_set(mode='EDIT')
@@ -14,23 +14,26 @@ def joint(key,parent,p,length=.23):
     if parent:q.parent=arm.edit_bones[parent]
     parents[key]=parent
 joint('Root',None,(0,0,0),.34)
-joint('Pelvis','Root',(0,.78,1.26),.36)
-joint('Spine','Root',(0,-.66,1.31),.48)
-joint('Head','Spine',(0,-.961,1.854),.36)
-joint('Brush1','Pelvis',(0,1.05,1.27),.46)
-joint('Brush2','Brush1',(0,1.89,1.47),.41)
-joint('Brush3','Brush2',(0,2.4,2.19),.29)
-for sign in (-1,1):
-    lr=side(sign)
-    joint('Ear'+lr,'Head',(.584*sign,-.924,2.705))
-    joint('Eye'+lr,'Head',(.397*sign,-1.675,2.413),.12)
-    joint('Lid'+lr,'Head',(.396*sign,-1.604,2.413),.1)
-    for rear in [False,True]:
-        k=('Rear' if rear else 'Fore')+lr
-        x=sign*(.39 if rear else .36)
-        joint(k,'Pelvis' if rear else 'Spine',(x,.77 if rear else -.748,1.34),.22)
-        joint('Shin'+k,k,(x,.535 if rear else -.582,.798))
-        joint('Paw'+k,'Shin'+k,(x,.925 if rear else -.81,.20),.15)
+if CODE!='Bushfox':
+    guardian_joints()
+else:
+    joint('Pelvis','Root',(0,.78,1.26),.36)
+    joint('Spine','Root',(0,-.66,1.31),.48)
+    joint('Head','Spine',(0,-.961,1.854),.36)
+    joint('Brush1','Pelvis',(0,1.05,1.27),.46)
+    joint('Brush2','Brush1',(0,1.89,1.47),.41)
+    joint('Brush3','Brush2',(0,2.4,2.19),.29)
+    for sign in (-1,1):
+        lr=side(sign)
+        joint('Ear'+lr,'Head',(.584*sign,-.924,2.705))
+        joint('Eye'+lr,'Head',(.397*sign,-1.675,2.413),.12)
+        joint('Lid'+lr,'Head',(.396*sign,-1.604,2.413),.1)
+        for rear in [False,True]:
+            k=('Rear' if rear else 'Fore')+lr
+            x=sign*(.39 if rear else .36)
+            joint(k,'Pelvis' if rear else 'Spine',(x,.77 if rear else -.748,1.34),.22)
+            joint('Shin'+k,k,(x,.535 if rear else -.582,.798))
+            joint('Paw'+k,'Shin'+k,(x,.925 if rear else -.81,.20),.15)
 bpy.ops.object.mode_set(mode='OBJECT')
 arm.display_type='STICK'
 rig.show_in_front=False
@@ -39,12 +42,13 @@ for i,slot in enumerate(weights):
     assert abs(sum(slot.values())-1)<1e-5
     for name,value in slot.items():
         if value>.0001:groups[name].add([i],value,'REPLACE')
-skin=fox.modifiers.new('Briar • linear skin','ARMATURE')
+skin=fox.modifiers.new(RIG_NAME+' • linear skin','ARMATURE')
 skin.object=rig
 fox.parent=rig
 rig.animation_data_create()
 sc.render.fps=30
-clips={'Idle':108,'Walk':30,'Run':18,'Sleep':120,'Excited':42,'Follow':24,'Fleet':42,'Capture':36,'Hatch':48,'Evolve':72}
+if CODE=='Bushfox':ABILITY='Fleet'
+clips={'Idle':108,'Walk':30,'Run':18,'Sleep':120,'Excited':42,'Follow':24,ABILITY:42,'Capture':36,'Hatch':48,'Evolve':72}
 actions={}
 def half(t):return .5-.5*cos(tau*clamp(t))
 def pulse(t,center,r):return half((t-center+r)/(2*r))
@@ -54,7 +58,7 @@ def motion(clip,u):
     run=clip=='Run'
     nap=clip=='Sleep'
     joy=clip=='Excited'
-    ability=clip=='Fleet'
+    ability=clip==ABILITY
     hatch=clip=='Hatch'
     evolve=clip=='Evolve'
     surprise=clip=='Capture'
@@ -103,6 +107,8 @@ def motion(clip,u):
         nod=3*pulse(u,.55,.09)+2*pulse(u,.66,.067)
         wag=6*sin(2*p-.4)
         yaw=10*sin(p)+2.6*sin(2*p);nod-=4*sin(2*p)
+    if CODE!='Bushfox':
+        lift,crouch,nod,tilt,yaw,flap,curl,wag=accent(clip,u,lift,crouch,nod,tilt,yaw,flap,curl,wag)
     mov={}
     def setpose(name,angles=(0,0,0),offset=(0,0,0)):
         e=Euler(tuple(radians(a) for a in angles),'XYZ')
@@ -151,6 +157,7 @@ def motion(clip,u):
             setpose(k,(upper,0,0),slide)
             setpose('Shin'+k,(lower-upper,0,0))
             setpose('Paw'+k,(pad-lower,0,0))
+    if CODE!='Bushfox':extras(clip,u,setpose,blink)
     return mov
 for name,length in clips.items():
     action=actions[name]=bpy.data.actions.new(name)

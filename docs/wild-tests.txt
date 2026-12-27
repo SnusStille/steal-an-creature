@@ -1,0 +1,42 @@
+CHECK FloraGriffin 14406 triangles 29 joints 10 actions
+CHECK FloraGriffin 14406 triangles 29 joints 0 actions
+CHECK Griffin_Travel 9300 triangles 29 joints 0 actions
+CHECK FloraGriffin 14406 triangles 29 joints 10 actions
+CHECK Capture 299 curves (2.0, 38.0)
+CHECK Evolve 299 curves (2.0, 74.0)
+CHECK Excited 299 curves (2.0, 44.0)
+CHECK Follow 299 curves (2.0, 26.0)
+CHECK Gust 299 curves (2.0, 44.0)
+CHECK Hatch 299 curves (2.0, 50.0)
+CHECK Idle 299 curves (2.0, 110.0)
+CHECK Run 299 curves (2.0, 20.0)
+CHECK Sleep 299 curves (2.0, 122.0)
+CHECK Walk 299 curves (2.0, 32.0)
+CHECK AncientAntler 10606 triangles 25 joints 10 actions
+CHECK AncientAntler 10606 triangles 25 joints 0 actions
+CHECK Antler_Travel 8696 triangles 25 joints 0 actions
+CHECK AncientAntler 10606 triangles 25 joints 10 actions
+CHECK Bloom 259 curves (2.0, 44.0)
+CHECK Capture 259 curves (2.0, 38.0)
+CHECK Evolve 259 curves (2.0, 74.0)
+CHECK Excited 259 curves (2.0, 44.0)
+CHECK Follow 259 curves (2.0, 26.0)
+CHECK Hatch 259 curves (2.0, 50.0)
+CHECK Idle 259 curves (2.0, 110.0)
+CHECK Run 259 curves (2.0, 20.0)
+CHECK Sleep 259 curves (2.0, 122.0)
+CHECK Walk 259 curves (2.0, 32.0)
+CHECK EmeraldStalker 10836 triangles 25 joints 10 actions
+CHECK EmeraldStalker 10836 triangles 25 joints 0 actions
+CHECK Stalker_Travel 8884 triangles 25 joints 0 actions
+CHECK EmeraldStalker 10836 triangles 25 joints 10 actions
+CHECK Capture 259 curves (2.0, 38.0)
+CHECK Evolve 259 curves (2.0, 74.0)
+CHECK Excited 259 curves (2.0, 44.0)
+CHECK Follow 259 curves (2.0, 26.0)
+CHECK Hatch 259 curves (2.0, 50.0)
+CHECK Idle 259 curves (2.0, 110.0)
+CHECK Run 259 curves (2.0, 20.0)
+CHECK Shell 259 curves (2.0, 44.0)
+CHECK Sleep 259 curves (2.0, 122.0)
+CHECK Walk 259 curves (2.0, 32.0)

@@ -90,6 +90,20 @@ for name,loc,heading,size in [('Heartwood',(35,126,1.2),-.43,1.18),('FrogPool',(
     o.rotation_euler[2]=math.pi+heading
     o.scale=(size,)*3
 
+for name,code,x,y,angle,size,col in [
+    ('Aerie','Griffin',-42,152,.39,.79,(1,.89,.55)),
+    ('Crown','Antler',41,152,-.45,.84,(.72,.97,.8)),
+    ('Shadowfen','Stalker',27,177,-.42,1,(.29,.98,.88))]:
+    o=bpy.data.objects.new(name,read_skin(code))
+    sc.collection.objects.link(o)
+    o.location=(x,y,1.2)
+    o.rotation_euler[2]=math.pi+angle
+    o.scale=(size*1.18,)*3
+    bpy.ops.object.light_add(type="POINT",location=(x,y-4,5.95))
+    lamp=bpy.context.object.data
+    lamp.energy=1950
+    lamp.shadow_soft_size=2.2
+    lamp.color=col
 # The forest lamp in World.luau is offset to the front of the Heartwood dais.
 bpy.ops.object.light_add(type="POINT",location=(32,120.5,7.75))
 lantern=bpy.context.object
@@ -142,6 +156,9 @@ cam.data.lens=40
 render("Fuse",(20,-18,5.4),(-32,-13,8),32)
 render("Gym",(-35,-54,4.2),(48,-10,14),54)
 render("Mother",(0,141,13),(2,-28,1),35)
+render("Aerie",(-42,152,3.54),(1.6,-14,2.4),12)
+render("Crown",(41,152,4.51),(-1.6,-15,2.1),12)
+render("Shadowfen",(27,177,3.7),(-1,-12,1.95),12)
 render("Grove",(35,126,3.8),(-4,-13,2.1),10)
 render("Pond",(11,111,3.3),(-1,-12,2.65),10)
 if os.getenv("SAVE_WORLD"):

@@ -984,6 +984,10 @@ end
 RS.Bushfox = object("Folder")
 RS.Sporeling = object("Folder")
 RS.Golem = object("Folder")
+for i, key in { "Griffin", "Antler", "Stalker" } do
+	RS[key] = object("Folder")
+	nodes["Egg" .. (i + 3)].Transparency = 1
+end
 nodes.Egg3.Transparency = 1
 nodes.Egg1.Transparency = 0
 env.RaycastParams = {
@@ -1059,7 +1063,7 @@ player.attrs.Familiar = 0
 present(0, 5)
 assert(root.Spirit.Enabled and count == 2)
 player.attrs.Familiar = 11
-actors[1].changed(nil, p, 0, nil, "Shell blocked the guardian")
+actors[1].changed(nil, { equip = 1 }, 0, nil, "Shell blocked the guardian")
 present(0)
 assert(shown.Shell and count == 3)
 nodes.Egg3.Transparency = 0
@@ -1067,6 +1071,34 @@ player.attrs.Familiar = 31
 player.attrs.BloomTime = now
 present(0)
 assert(shown.Bloom and count == 4)
+do
+	local prev = root.Position
+	for i, home in { "Aerie", "Crown", "Shadowfen" } do
+		local id = i + 3
+		local clip = ({ "Gust", "Bloom", "Shell" })[i]
+		local egg = nodes["Egg" .. id]
+		root.Position = nodes[home].Position + r.Vector3.yAxis * 3
+		root.CFrame = r.CFrame.new(root.Position)
+		player.attrs.Familiar = 0
+		present(0, 4)
+		local before = count
+		egg.Transparency = 0
+		present(0)
+		assert(count == before + 1, home)
+		player.attrs.Familiar = id * 10 + 1
+		player.attrs[clip .. "Time"] = now
+		if id == 6 then
+			actors[id].changed(nil, { equip = id }, 0, nil, "Shell blocked the fire!")
+		end
+		shown[clip] = nil
+		present(0)
+		assert(count == before + 2 and shown[clip], clip)
+		egg.Transparency = 1
+	end
+	root.Position = prev
+	root.CFrame = r.CFrame.new(prev)
+end
+print("Griffin, Antler and Stalker perches, followers and ability reactions passed")
 print("Embedded golem controller: forest perch, follower and Bloom response passed")
 print("Embedded frog controller: pond, follower and shell reaction passed")
 print("Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors")

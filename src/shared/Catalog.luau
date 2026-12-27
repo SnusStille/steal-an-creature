@@ -14,7 +14,7 @@ C.stages = { "Baby", "Adult", "Ascended" }
 C.abilities = {
 	Fleet = "+2 / 3 / 4 run speed",
 	Shell = "One rescue • 1 / 2 / 3 s grace",
-	Bloom = "+1 / 2 / 3 nectar per pulse",
+	Bloom = "+1 / 2 / 3 nectar per 10s",
 	Gust = "Dash recharges 1 / 2 / 3 s sooner",
 }
 -- name, field classification, ability, coat, trim, distinctive markings
@@ -174,6 +174,46 @@ end
 function C.power(p, ability)
 	local pet = p.pets[tostring(p.equip)]
 	return if pet and C.species[p.equip][3] == ability then pet.stage else 0
+end
+-- Only the equipped species grants its signature. Other Gust, Bloom and
+-- Shell pets keep their own standard effects.
+local function effect(id, stage)
+	if stage <= 0 then
+		return 0
+	end
+	if id == 4 then
+		return stage * 2
+	end
+	if id == 5 then
+		return 2 + stage * 2
+	end
+	if id == 6 then
+		return 4 + stage * 2
+	end
+	return 0
+end
+function C.fireRadius(p)
+	return 12 + (if p.equip == 4 then effect(4, C.power(p, "Gust")) else 0)
+end
+function C.shelter(p)
+	return if p.equip == 5 then effect(5, C.power(p, "Bloom")) else 0
+end
+function C.repel(p)
+	return if p.equip == 6 then effect(6, C.power(p, "Shell")) else 0
+end
+C.shelterLimit = 16
+function C.signature(id, stage)
+	local n = effect(id, stage)
+	if id == 4 then
+		return "Dash puts out fires within " .. (12 + n) .. " studs"
+	end
+	if id == 5 then
+		return "Douse fires for +" .. n .. "s of Mother protection (max +" .. C.shelterLimit .. "s)"
+	end
+	if id == 6 then
+		return "Shell drives back fire by " .. n .. " studs"
+	end
+	return C.abilities[C.species[id][3]]
 end
 function C.income(p)
 	local n = 0

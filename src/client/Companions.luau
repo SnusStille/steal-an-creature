@@ -10,8 +10,9 @@ local nodes = workspace:WaitForChild("Bloomwake"):WaitForChild("Nodes")
 local C = require(RS.Bloom.Catalog)
 local function controller(species, assetName, homes)
 	local Fox = {}
+	local sizeFactor = if species == 4 then 0.79 elseif species == 5 then 0.84 else 1
 	local keyName = tostring(species)
-	local shieldAt = 0
+	local shieldAt = -100
 	local asset, portrait
 	local actors = {}
 	local reduced = false
@@ -35,6 +36,7 @@ local function controller(species, assetName, homes)
 		actors[key] = nil
 	end
 	local function pose(key, scale, root, clip, seconds, tag, aura, variant, speed)
+		scale *= sizeFactor
 		local actor = actors[key]
 		if actor and actor.scale ~= scale then
 			stop(key)
@@ -109,7 +111,8 @@ local function controller(species, assetName, homes)
 			return
 		end
 		local ok, err = pcall(function()
-			local actor = Mesh.create(asset, 1)
+			local actor =
+				Mesh.create(asset, if species == 4 or species == 5 then 0.74 elseif species == 6 then 0.93 else 1)
 			local view = Instance.new("ViewportFrame")
 			view.Size = UDim2.fromScale(1, 1)
 			view.BackgroundTransparency = 1
@@ -137,7 +140,12 @@ local function controller(species, assetName, homes)
 	end
 
 	function Fox.changed(old, p, id, found, msg)
-		if species == 1 and msg and string.find(msg, "Shell blocked", 1, true) then
+		if
+			(species == 1 or species == 6)
+			and p.equip == species
+			and msg
+			and string.find(msg, "Shell blocked", 1, true)
+		then
 			shieldAt = clock()
 		end
 		reduced = p.reduced
@@ -226,12 +234,14 @@ local function controller(species, assetName, homes)
 				local clip = if reveal
 					then "Hatch"
 					elseif evolve then "Evolve"
+					elseif species == 5 and t - (plr:GetAttribute("ShelterTime") or -100) < 1.38 then "Bloom"
 					elseif plr == player and t - shieldAt < 1.38 then "Shell"
 					elseif
-						species == 3
+						(species == 3 or species == 5)
 						and speed <= 1
 						and t - (plr:GetAttribute("BloomTime") or -100) < 1.98
 					then "Bloom"
+					elseif species == 4 and t - (plr:GetAttribute("GustTime") or -100) < 1.38 then "Gust"
 					elseif speed > 29 and species == 2 then "Fleet"
 					elseif speed > 15 then "Run"
 					elseif speed > 9 then "Follow"
@@ -333,4 +343,7 @@ return {
 	[2] = controller(2, "Bushfox", { "Guide", "Burrow" }),
 	[1] = controller(1, "Sporeling", { "FrogPool" }),
 	[3] = controller(3, "Golem", { "Heartwood" }),
+	[4] = controller(4, "Griffin", { "Aerie" }),
+	[5] = controller(5, "Antler", { "Crown" }),
+	[6] = controller(6, "Stalker", { "Shadowfen" }),
 }

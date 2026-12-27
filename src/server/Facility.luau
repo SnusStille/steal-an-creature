@@ -97,14 +97,22 @@ return function(C, start, roll)
 		end
 		return events
 	end
-	function F.cool(id, t)
+	function F.cool(id, t, p)
 		local e = F.entries[id]
 		if not F.open or not e or not e.deadline or t >= e.deadline then
 			return false
 		end
 		e.safe = true
 		e.deadline = nil
-		return true
+		local z = F.zones[C.realm(id)]
+		local extra = 0
+		-- One shared budget per biome. A late save cannot revive a lost mother.
+		if p and z.dies and t < z.dies then
+			extra = math.min(C.shelter(p), C.shelterLimit - (z.sheltered or 0))
+			z.sheltered = (z.sheltered or 0) + extra
+			z.dies += extra
+		end
+		return true, extra
 	end
 	local function refresh(index)
 		F.index = index

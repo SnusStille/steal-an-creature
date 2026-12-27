@@ -241,3 +241,34 @@ do
 	assert(p.nectar == before + 60 and R.valid(p))
 	print("Economy: old chest migration, no double credit, blessing, recall and one-time collection reward passed")
 end
+
+do
+	local f = build(C, 0, low)
+	f.depth = 1
+	f.zones[1].start = 0
+	f.heat(44, {})
+	local z = f.zones[1]
+	local starting = z.dies
+	local p = R.new()
+	R.hatch(p, 5)
+	assert(p.equip == 5 and C.shelter(p) == 4)
+	local ok, bonus = f.cool(1, 45, p)
+	assert(ok and bonus == 4 and not f.cool(1, 45, p))
+	assert(z.dies == starting + 4 and z.alive)
+	p.pets["5"].stage = 3
+	for i, extra in { 8, 4, 0 } do
+		f.entries[i + 1].deadline = 60
+		local saved, gain = f.cool(i + 1, 50, p)
+		assert(saved and gain == extra)
+	end
+	assert(z.dies == starting + C.shelterLimit)
+	local missed = build(C, 0, low)
+	missed.depth = 1
+	missed.zones[1].start = 0
+	missed.heat(124, {})
+	local _, added = missed.cool(1, 125, p)
+	assert(added == 0 and not missed.zones[1].alive)
+	f.tick(300)
+	assert(not f.zones[1].sheltered)
+	print("Ancient Antler: one bonus per fire, shared cap, no revival and round reset passed")
+end

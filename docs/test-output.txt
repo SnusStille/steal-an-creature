@@ -2,13 +2,13 @@ assets/quaternius/Flowers.png: OK
 assets/quaternius/License_Source.txt: OK
 assets/quaternius/Petal_1.bin: OK
 assets/quaternius/Petal_1.gltf: OK
-Compiled 11 KLOC into 428 KB bytecode (read 0.00s, parse 0.01s, compile 0.01s)
+Compiled 12 KLOC into 439 KB bytecode (read 0.00s, parse 0.02s, compile 0.06s)
 Building project 'SaveAnEgg'
 Built project to base.rbxl
-Saved 11481 instances
+Saved 11642 instances
 Place opening: custom camera aimed at ARK 07 and seven-segment rescue board passed
 Counts 24 59
-Place readback: 1243493 bytes, 11038 parts, 24 verified scripts, 59 prompts, 2 remotes
+Place readback: 1827588 bytes, 11168 parts, 24 verified scripts, 59 prompts, 2 remotes
 Privacy: 12 empty markers, 2 private templates and 0 public exercise parts passed
 Boundary: continuous persistent barriers along plaza and labs plus 28 compact rescue prompts passed
 Canopies, gate lanterns and crossed rails 71 12 192
@@ -16,6 +16,9 @@ Garden routes: 18 residents over 100s, 10.57 minimum separation, 12.08 max radiu
 Embedded Bushfox: 228403 bytes, 5404 vertices, 9232 triangles, 25 bones, 10 tracks sampled
 Embedded Sporeling: 227927 bytes, 5276 vertices, 9240 triangles, 25 bones, 10 tracks sampled
 Embedded Golem: 231085 bytes, 5192 vertices, 9300 triangles, 25 bones, 10 tracks sampled
+Embedded Griffin: 241832 bytes, 5212 vertices, 9298 triangles, 29 bones, 10 tracks sampled
+Embedded Antler: 216519 bytes, 4766 vertices, 8696 triangles, 25 bones, 10 tracks sampled
+Embedded Stalker: 218603 bytes, 4830 vertices, 8882 triangles, 25 bones, 10 tracks sampled
 32 portraits, reconstructed from in-game rectangles
 Embedded mixer: 32 Ogg headers, 4 synchronized simulated stems, collapse silence, independent levels and 12-handle effects pool passed
 Embedded collapse: 1200 parts, shared hits, late streaming, alarms, full restoration and reduced motion passed
@@ -26,14 +29,15 @@ ok 4 income, upgrades, aura, stages and non-destructive fusion
 ok 5 server movement envelope, rate limit and dash
 ok 6 one refill per chase, only near the shortcut
 ok 7 nearby teammate distraction is bounded and non-repeatable
-ok 8 guardian capture, shield and recovery
-ok 9 all 28 lab rescues via first gate or EVAC without duplicate grants
-ok 10 cooperative event boundaries, one payout and no bystander payout
-ok 11 restart, ownership fencing, stale or invalid saves
-ok 12 Bushfox trail, version 1 compatibility and one-time bonus
-ok 13 Firefly Dash only records valid finishes and preserves faster scores
-Rule groups passed: 13
-100000 isolated chase ticks: 0.144 seconds
+ok 8 Griffin radius and Stalker repel are equipped, stage-scaled and single-use
+ok 9 guardian capture, shield and recovery
+ok 10 all 28 lab rescues via first gate or EVAC without duplicate grants
+ok 11 cooperative event boundaries, one payout and no bystander payout
+ok 12 restart, ownership fencing, stale or invalid saves
+ok 13 Bushfox trail, version 1 compatibility and one-time bonus
+ok 14 Firefly Dash only records valid finishes and preserves faster scores
+Rule groups passed: 14
+100000 isolated chase ticks: 0.307 seconds
 Facility: seven gates, 100 probability draws, cycle skips, legacy saves, inventory, locks, slots, crafting and stack limits passed
 Collection: seven permanent plot crests, no duplicate unlocks and full keeper rank passed
 Training: both skills reach 50 in 6498 seconds each
@@ -42,6 +46,7 @@ Supply sales: depleted stock, malformed IDs, permanent equipment and wallet cap 
 Nests: rerolls, 300s reset, live-only targeting, cooldown, save, burnout and deadline passed
 Size income: hot rescue bonus, fractional payroll, upgrades, locks and save limits passed
 Economy: old chest migration, no double credit, blessing, recall and one-time collection reward passed
+Ancient Antler: one bonus per fire, shared cap, no revival and round reset passed
 Exchange: incompatibility, forgery, single consent, disconnect, expiry, cancel, stale token, dual confirm and replay passed
 Embedded Profiles: load failure, lost response, concurrent owner, failed save, retry, fencing and unknown schema passed
 Embedded workout: remote denial, ownership, continuous server XP, cancellation and strength passed
@@ -66,6 +71,7 @@ Navigation HUD: egg chase overrides den, plot selection and synchronized nest ti
 Embedded Firefly HUD: map, start, cancel, lights, return gate, finish and retry passed
 Built client script: startup, chase HUD, discovery, eight journal pages, pet collection, bag, market, fusion, map, settings and full collection passed
 Garden: fallback portrait follows the live resident path
+Griffin, Antler and Stalker perches, followers and ability reactions passed
 Embedded golem controller: forest perch, follower and Bloom response passed
 Embedded frog controller: pond, follower and shell reaction passed
 Embedded Bushfox controller: ten motion states, culling and portrait fallback passed with simulated actors
