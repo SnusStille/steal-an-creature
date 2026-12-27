@@ -10,32 +10,25 @@ FFmpeg decoded 32 Ogg files and the three MP4 review reels. The mixer test injec
 
 ## Nests and inventory
 
-A deterministic server simulation chooses the last eligible nest first. It checks size replication, a second shell after cooldown, permanent burnout during the round, the opening token, and fresh nests on reopening. Separate rule tests cover the 22-second deadline, cooling, avoiding claimed nests, size bounds, locked pets, upgrade retention and fractional income on both balances.
+A deterministic server simulation chooses the last eligible nest first. It checks size replication, a second shell after cooldown, permanent burnout during the round, the opening token, and fresh nests on reopening. Separate rule tests cover multiple concurrent heat clocks and deadlines, cooling, avoiding claimed nests, size bounds, locked pets, upgrade retention and migration of both fractional balances.
 
-The client simulation opens the top-left backpack, switches to a portrait canvas, uses the upgrade action, closes with B, selects the egg filter and uses a bonus egg. It checks dual and empty sighting alerts, the fire countdown, a lost nest, canopy rest transforms and motor restoration for all three gym exercises. The collapse test advances across skipped waves to check each of the new impact cues.
+The client simulation opens the top-left backpack, switches to a portrait canvas, uses the upgrade action, closes with B, selects the egg filter and uses a bonus egg. It checks dual and empty sighting alerts, the fire countdown, a lost nest, canopy rest transforms and motor restoration for both private exercises. The collapse test advances across skipped waves to check each of the new impact cues.
 
 ## Exercise and garden checks
 
-The server simulation checks that successful exercises stamp the correct player and station. The client tests cover motor and constraint discovery, arm and leg motion, a missed hold event, a second player and pose restoration. The pasture test samples all 18 paths over 100 seconds at 30 Hz, checking distance to the fence, center spacing, speed, continuity and reduced motion. The place reader checks for invisible resident anchors and verifies the old platforms, flower and travel controls are absent.
+The server simulation checks that a second player at the owner’s treadmill cannot start it. It covers continuous training, early stop, death, disconnect, partial XP on rejoin and a rescue across the mother’s death. The client fixture cycles through all six slot assignments and checks that only the assigned markers gain kits and prompts. It checks all six atlas rectangles and the fallback when image allocation fails. The client tests cover motor and constraint discovery, arm and leg motion, a missed hold event, a second player and pose restoration. The pasture test samples all 18 paths over 100 seconds at 30 Hz, checking distance to the fence, center spacing, speed, continuity and reduced motion. The place reader checks for invisible resident anchors and verifies the old platforms, flower and travel controls are absent.
 
 ## Market and interface
 
 The automated checks exercise all 53 moving components on the conveyor and reactor, the gym equipment, fire effects, the tracking buttons and the sale page. They cover distance checks, wallet capacity, depleted items, invalid item types, permanent gear and one-unit payouts. The Golem controller test exercises its forest perch, following and Bloom. The menu layout reserves a message area above the controls.
 
-To recreate [the HUD](HUD.png) and [the menu](Menu.png), first build the place. With Lune and Inkscape installed, run the following from the repository root.
-
-```sh
-HUD_PREVIEW=1 lune run tests/client
-inkscape build/HUD.svg -o docs/HUD.png
-for image in Menu Backpack Index BagMobile; do
-    inkscape "build/$image.svg" -o "docs/$image.png"
-done
-```
+To recreate [the HUD](HUD.png) and [the map tab](Menu.png) after a build, run `bash tools/ui-preview.sh` with Lune, ImageMagick and Inkscape on PATH.
 
 These previews draw the GUI properties of a simulated profile over a Blender environment view. They approximate fonts, light and anchor layout. They do not measure device performance.
 
 ## Still required in Studio
 
+- In a two-client test, check visibility at both gates, start with one E press, interrupt by touch and inspect foot contact on R6 and R15. Check that the other player sees neither the equipment nor its prompts.
 - Open Play and check Output, training, simultaneous strikes, collision, EVAC range, all seven habitats, late entry, Firefly Dash, two clients and the six-plot limit.
 - Observe warnings at 256s and 276s. Verify the 286s recall and 300s reopening, falling roof, glazing, debris, sirens, rebuilding, restored gates and new encounters. Check streamed sectors with two clients in different biomes and enable Reduced motion.
 - Verify keyboard, mobile controls, portrait and landscape layouts, controller focus, search, scroll, in-world damage feedback, bag usage and the lap timer.

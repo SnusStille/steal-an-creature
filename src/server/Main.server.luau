@@ -78,21 +78,28 @@ local function refresh(plr, s)
 		local id = p.slots[tostring(k)]
 		local item = id and p.pets[tostring(id)]
 		local part = if k == 1 then plot else nodes["Display" .. s.plot .. "_" .. k]
-		local display = item or pet
+		local display = item
 		part:SetAttribute("SizePct", display and display.size or 100)
 		part:SetAttribute("Variant", display and display.variant or 1)
-		part:SetAttribute(
-			"Familiar",
-			if item
-				then id * 10 + item.stage + (if item.aura then 1000 else 0)
-				elseif k == 1 and not table.find({ p.slots["2"] or 0, p.slots["3"] or 0 }, p.equip) then style
-				else 0
-		)
+		part:SetAttribute("Familiar", if item then id * 10 + item.stage + (if item.aura then 1000 else 0) else 0)
 	end
-	nodes["Collect" .. s.plot].Sign.Title.Text = "Collect • " .. p.bank
+	plot:SetAttribute("Yield", C.income(p))
 	plot:SetAttribute("Habitat", p.Habitat)
 end
+local function finish(s)
+	local w = s.work
+	if not w then
+		return
+	end
+	s.work = nil
+	w.station:SetAttribute("Exercise", nil)
+	s.player:SetAttribute("Training", "")
+	w.root.Anchored = w.anchored
+	w.h.AutoRotate = w.auto
+	w.h.WalkSpeed = C.speed(s.p)
+end
 local function clear(s)
+	finish(s)
 	s.hold = nil
 	if s.guard then
 		s.guard:Destroy()
@@ -138,6 +145,7 @@ local function usable(plr, t)
 	if
 		not s
 		or closing
+		or s.work
 		or s.profile.closing
 		or s.profile.closed
 		or s.profile.expires <= os.time()
@@ -164,7 +172,6 @@ local function extinguish(id, t)
 	if not facility.cool(id, t) then
 		return false
 	end
-	nodes:SetAttribute("HotNest", 0)
 	eggs[id]:SetAttribute("BurnAt", nil)
 	return true
 end
@@ -256,14 +263,27 @@ local function spawnEgg(id, entry)
 		egg.Transparency = 1
 	end
 end
+local function publish(i)
+	local z = facility.zones[i]
+	local door = nodes["Door" .. i]
+	if z.sent == z.temp and z.sentUntil == z.dies then
+		return
+	end
+	z.sent = z.temp
+	z.sentUntil = z.dies
+	door:SetAttribute("Temperature", z.temp)
+	door:SetAttribute("MotherAlive", z.alive)
+	door:SetAttribute("MotherUntil", z.dies)
+end
 local function resetFloor()
 	table.clear(ready)
 	nodes:SetAttribute("Epoch", facility.epoch)
 	nodes:SetAttribute("Weather", facility.weather)
 	nodes:SetAttribute("Round", facility.index + 1)
-	nodes:SetAttribute("HotNest", 0)
+
 	for i = 1, 7 do
 		displayGate(i)
+		publish(i)
 	end
 	for id, entry in facility.entries do
 		spawnEgg(id, entry)
@@ -313,23 +333,46 @@ local function transfer(s, root, point, t)
 	root.CFrame = CFrame.new(point + Vector3.yAxis * 4)
 	root.AssemblyLinearVelocity = Vector3.zero
 end
-for key, stat in { Train = "strength", Tempo = "tempo", Sprint = "sprint" } do
-	interact(key, function(s, root, t)
-		local gain = facility.train(s, t, stat)
-		if not gain then
-			if s.p[stat] >= (if stat == "strength" then 999 else C.trainingLimit) then
-				tell(s.player, s, "Max level")
-			end
-			return
-		end
-		nodes[key]:SetAttribute("Exercise", t)
-		s.player:SetAttribute(key .. "At", t)
-		local line = if stat == "tempo"
-			then string.format("Punch speed  %.1f/s", 1 / C.strikeDelay(s.p))
-			elseif stat == "sprint" then string.format("Run speed  %.1f", C.speed(s.p))
-			else "Power  " .. s.p.strength
-		tell(s.player, s, line)
-	end)
+local function startWorkout(s, root, t, kind)
+	if kind ~= "Sprint" and kind ~= "Tempo" then
+		return
+	end
+	local point = nodes[kind .. s.plot]
+	local stat = string.lower(kind)
+	if (root.Position - point.Position).Magnitude > 7 or (s.pos - flat(point.Position)).Magnitude > 7 then
+		return
+	end
+	if s.run or s.trial or s.work or root.Anchored then
+		return
+	end
+	if s.p[stat] >= C.trainingLimit then
+		tell(s.player, s, "Mastery reached!")
+		return
+	end
+	local _, h = character(s.player)
+	if h.Sit then
+		return
+	end
+	local height = h.HipHeight + root.Size.Y / 2
+	if h.RigType == Enum.HumanoidRigType.R6 then
+		local leg = s.player.Character:FindFirstChild("Left Leg")
+		height += if leg then leg.Size.Y else 2
+	end
+	local deck = if kind == "Sprint" then 1.38 else 0.75
+	local target = point.CFrame * CFrame.new(0, height + deck - point.Position.Y, 0)
+	s.hold = nil
+	s.work = { h = h, root = root, station = point, stat = stat, anchored = root.Anchored, auto = h.AutoRotate }
+	h.AutoRotate = false
+	h.WalkSpeed = 0
+	root.Anchored = true
+	root.CFrame = target
+	root.AssemblyLinearVelocity = Vector3.zero
+	X.reset(s, flat(target.Position), t)
+	s.exercise = t + 1
+	point:SetAttribute("Exercise", t)
+	s.player:SetAttribute("WorkoutAt", t)
+	s.player:SetAttribute("Training", kind)
+	tell(s.player, s)
 end
 for i = 1, 7 do
 	nodes["Door" .. i].Interact.Triggered:Connect(function(plr)
@@ -359,22 +402,6 @@ for i = 1, 7 do
 		end
 	end)
 end
-for i = 1, C.plots do
-	interact("Collect" .. i, function(s)
-		if s.plot ~= i or s.run then
-			return
-		end
-		local bonus = s.p.bank
-		if bonus <= 0 then
-			tell(s.player, s, "Place a pet in your garden to earn nectar")
-			return
-		end
-		R.credit(s.p, bonus)
-		s.p.bank = 0
-		refresh(s.player, s)
-		tell(s.player, s, "Collected +" .. bonus .. " nectar")
-	end)
-end
 local function cycle(t)
 	local reset, changed = facility.tick(t)
 	if not changed then
@@ -385,7 +412,6 @@ local function cycle(t)
 		resetFloor()
 	end
 	if not facility.open then
-		nodes:SetAttribute("HotNest", 0)
 		for i = 1, 7 do
 			nodes["Door" .. i].Interact.Enabled = false
 		end
@@ -400,7 +426,7 @@ local function cycle(t)
 			s.combo = 0
 			if root and (s.run or s.trial or root.Position.Z < -78) then
 				place(plr, s, root, t, "Safety recall • collection protected")
-			else
+			elseif not s.work then
 				clear(s)
 				tell(plr, s)
 			end
@@ -457,12 +483,24 @@ nodes.Burrow.Interact.Triggered:Connect(function(plr)
 	end
 end)
 action.OnServerEvent:Connect(function(plr, cmd, id)
+	if cmd == "EndWorkout" then
+		local session = online[plr]
+		if session and session.work then
+			finish(session)
+			tell(plr, session)
+		end
+		return
+	end
 	if type(cmd) ~= "string" or #cmd > 12 then
 		return
 	end
 	local t = clock()
 	local s, root = usable(plr, t)
 	if not s then
+		return
+	end
+	if cmd == "Workout" then
+		startWorkout(s, root, t, id)
 		return
 	end
 	if cmd == "Sync" then
@@ -489,14 +527,15 @@ action.OnServerEvent:Connect(function(plr, cmd, id)
 	end
 	if cmd == "Dash" then
 		if X.dash(s, t) then
-			local hot = facility.burning
-			if
-				hot
-				and (root.Position - eggs[hot].Position).Magnitude <= 12
-				and (s.pos - flat(eggs[hot].Position)).Magnitude <= 12
-				and extinguish(hot, t)
-			then
-				tell(plr, s, "Fire out  •  Nest saved!")
+			for hot, egg in eggs do
+				if
+					facility.entries[hot].deadline
+					and (root.Position - egg.Position).Magnitude <= 12
+					and (s.pos - flat(egg.Position)).Magnitude <= 12
+					and extinguish(hot, t)
+				then
+					tell(plr, s, "Fire out  •  Nest saved!")
+				end
 			end
 			local helped = false
 			for other, runner in online do
@@ -551,7 +590,7 @@ local function leave(plr)
 	plot.Sign.Title.Text = "Vacant"
 	plot:SetAttribute("Crests", 0)
 	plot:SetAttribute("Familiar", 0)
-	nodes["Collect" .. s.plot].Sign.Title.Text = "Income"
+	plot:SetAttribute("Yield", 0)
 	for k = 2, 3 do
 		nodes["Display" .. s.plot .. "_" .. k]:SetAttribute("Familiar", 0)
 	end
@@ -596,7 +635,7 @@ local function join(plr)
 	local t = clock()
 	local s = X.join(R.prepare(profile.data), t)
 	s.plot, s.profile, s.player = slot, profile, plr
-	s.nextSave, s.pulse = t + 40 + slot, t + 10
+	s.nextSave, s.pulse = t + 40 + slot, t + 2
 	online[plr] = s
 	refresh(plr, s)
 	tell(plr, s)
@@ -629,15 +668,39 @@ local function tickPlayer(plr, s, t, dt)
 		task.spawn(save, plr, s)
 	end
 	if t >= s.pulse then
-		s.pulse = t + 10
-		R.pulse(s.p)
-		if s.p.equip == 3 then
-			plr:SetAttribute("BloomTime", t)
+		s.pulse = t + 2 - math.clamp(t - s.pulse, 0, 0.15)
+		local paid = R.pulse(s.p)
+		if paid > 0 then
+			if s.p.equip == 3 then
+				plr:SetAttribute("BloomTime", t)
+			end
+			if not s.work then
+				tell(plr, s)
+			end
 		end
-		nodes["Collect" .. s.plot].Sign.Title.Text = "Collect • " .. s.p.bank
-		tell(plr, s)
 	end
 	local root, h = character(plr)
+	local w = s.work
+	if w then
+		if w.root ~= root or h ~= w.h or not root.Anchored or (root.Position - w.station.Position).Magnitude > 7 then
+			finish(s)
+		else
+			local earned, level = facility.train(s, t, w.stat)
+			if earned then
+				if s.p[w.stat] >= C.trainingLimit then
+					finish(s)
+				end
+				tell(
+					plr,
+					s,
+					if level
+						then (if w.stat == "tempo" then "Boxing" else "Speed") .. "  •  Level " .. s.p[w.stat]
+						else nil
+				)
+			end
+			return
+		end
+	end
 	if not root then
 		if s.run or s.trial then
 			local msg = if s.run then "Egg returned to its nest" else "Run cancelled"
@@ -724,7 +787,14 @@ local function tickPlayer(plr, s, t, dt)
 	end
 	if kind == "hatch" then
 		local size = s.entry and s.entry.size
+		local blessed = facility.zones[C.realm(id)].alive
+		s.entry.blessed = blessed
 		local bonus = R.reward(s, id)
+		if blessed and s.p.pets[tostring(id)].blessed then
+			msg ..= " • Blessed +25%"
+		elseif not blessed then
+			msg ..= " • Orphan"
+		end
 		if size then
 			msg ..= "  •  " .. size .. "%"
 		end
@@ -768,17 +838,22 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 		end
 	end
-	local cue, id = facility.heat(t, ready)
-	if cue == "spark" then
-		eggs[id]:SetAttribute("BurnAt", facility.entries[id].deadline)
-		nodes:SetAttribute("HotNest", id)
-	elseif cue == "burnt" then
-		show(id, false)
-		eggs[id].Transparency = 1
-		eggs[id]:SetAttribute("Active", false)
-		eggs[id]:SetAttribute("BurnAt", nil)
-		eggs[id]:SetAttribute("Burnt", true)
-		nodes:SetAttribute("HotNest", 0)
+	if facility.open then
+		local events = facility.heat(t, ready)
+		for _, cue in events do
+			local id = cue.id
+			local egg = eggs[id]
+			egg:SetAttribute("Source", facility.entries[id].source)
+			egg:SetAttribute("BurnAt", facility.entries[id].deadline)
+			if cue.kind == "burnt" then
+				egg:SetAttribute("Active", false)
+				egg:SetAttribute("Burnt", true)
+				show(id, false)
+			end
+		end
+		for i = 1, facility.depth do
+			publish(i)
+		end
 	end
 	for plr, s in online do
 		tickPlayer(plr, s, t, elapsed)

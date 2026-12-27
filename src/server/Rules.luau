@@ -7,7 +7,9 @@ return function(C)
 			strength = 1,
 			tempo = 0,
 			sprint = 0,
-			bank = 0,
+			sprintXP = 0,
+			tempoXP = 0,
+			payroll = 0,
 			slots = {},
 			bag = {},
 			music = 50,
@@ -51,6 +53,10 @@ return function(C)
 				tempo = { 0, C.trainingLimit },
 				sprint = { 0, C.trainingLimit },
 				bank = { 0, 1000000 },
+				sprintXP = { 0, C.cost(49) - 1 },
+				tempoXP = { 0, C.cost(49) - 1 },
+				payroll = { 0, 499 },
+				claimed = { 0, 127 },
 				yieldRemainder = { 0, 99 },
 				bankRemainder = { 0, 99 },
 				music = { 0, 100 },
@@ -107,6 +113,7 @@ return function(C)
 				or not int(pet.stage, 1, 3)
 				or not int(pet.bonds, 1, 1e12)
 				or type(pet.aura) ~= "boolean"
+				or (pet.blessed ~= nil and type(pet.blessed) ~= "boolean")
 				or (pet.locked ~= nil and type(pet.locked) ~= "boolean")
 				or (pet.favorite ~= nil and type(pet.favorite) ~= "boolean")
 				or (pet.variant ~= nil and not int(pet.variant, 1, 7))
@@ -120,17 +127,13 @@ return function(C)
 	function R.credit(p, n)
 		p.nectar = math.min(1e9, p.nectar + n)
 	end
-	-- Keep both balances integral and carry partial nectar between payouts and sessions.
+	-- Store five two-second instalments per 10s rate in units of 1/500 nectar.
 	function R.pulse(p)
-		local pocket = math.round(C.income(p) * 100) + (p.yieldRemainder or 0)
-		p.yieldRemainder = pocket % 100
-		R.credit(p, math.floor(pocket / 100))
-		local bank = p.bankRemainder or 0
-		for _, id in p.slots do
-			bank += math.round(C.speciesIncome(id, p.pets[tostring(id)]) * 100)
-		end
-		p.bankRemainder = bank % 100
-		p.bank = math.min(1000000, p.bank + math.floor(bank / 100))
+		local total = (p.payroll or 0) + math.round(C.income(p) * 100)
+		p.payroll = total % 500
+		local paid = math.floor(total / 500)
+		R.credit(p, paid)
+		return paid
 	end
 	local function add(p, id)
 		local k = tostring(id)
@@ -138,6 +141,9 @@ return function(C)
 			p.pets[k].bonds += 1
 		else
 			p.pets[k] = { stage = 1, bonds = 1, aura = false }
+			if C.count(p) == 1 then
+				p.slots["1"] = id
+			end
 		end
 		if p.equip == 0 then
 			p.equip = id
@@ -166,9 +172,20 @@ return function(C)
 		p.strength = p.strength or 1
 		p.sprint = p.sprint or 0
 		p.tempo = p.tempo or 0
-		p.bank = p.bank or 0
+		p.sprintXP = p.sprintXP or 0
+		p.tempoXP = p.tempoXP or 0
 		p.bag = p.bag or {}
 		p.slots = p.slots or {}
+		if p.payroll == nil then
+			-- One-time migration. Preserve both fractional balances.
+			local total = (p.bank or 0) * 500 + 5 * ((p.bankRemainder or 0) + (p.yieldRemainder or 0))
+			R.credit(p, math.floor(total / 500))
+			p.payroll = total % 500
+			p.bank, p.bankRemainder, p.yieldRemainder = nil, nil, nil
+			if not next(p.slots) and next(p.pets) then
+				p.slots["1"] = if p.equip > 0 then p.equip else tonumber((next(p.pets)))
+			end
+		end
 		p.music = p.music or 50
 		p.fx = p.fx or 75
 		return p
@@ -182,6 +199,9 @@ return function(C)
 		local pet = p.pets[tostring(id)]
 		local entry = s.entry
 		if entry and not pet.locked then
+			if entry.blessed then
+				pet.blessed = true
+			end
 			if not pet.variant or entry.variant > pet.variant then
 				pet.variant = entry.variant
 			end
@@ -231,6 +251,17 @@ return function(C)
 		return true, ({ "Egg opened • +5 nectar", "", "Training band crafted", "Strength increased" })[id]
 	end
 	function R.command(p, cmd, id)
+		if cmd == "Claim" and int(id, 1, 7) then
+			local mask = 2 ^ (id - 1)
+			local owned, total = C.completion(p, id)
+			if owned ~= total or bit32.band(p.claimed or 0, mask) ~= 0 then
+				return false
+			end
+			local amount = 60 * id
+			p.claimed = (p.claimed or 0) + mask
+			R.credit(p, amount)
+			return true, C.realms[id].name .. " • +" .. amount .. " nectar"
+		end
 		if cmd == "Sell" then
 			if not int(id, 1, #C.bag) or not C.sellPrice[id] then
 				return false

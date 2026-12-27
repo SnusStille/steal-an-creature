@@ -30,9 +30,7 @@ local p = R.new()
 local s = X.join(p, 90)
 X.reset(s, V(0, 0, 18), 90)
 assert(not f.strike(s, 1, 92))
-for i = 1, 40 do
-	assert(f.train(s, 92 + i))
-end
+p.strength = 141
 for i = 1, 7 do
 	s.pos = V(0, 0, -C.gate(i) + 5)
 	assert(not f.strike(s, i + 1, 140 + i * 22))
@@ -51,9 +49,9 @@ assert(f.phase == "Collapse" and not f.open)
 f.tick(383)
 assert(f.phase == "Rebuilding")
 f.tick(390)
-assert(f.depth == 0 and f.open and f.index == 1 and p.strength == 41)
+assert(f.depth == 0 and f.open and f.index == 1 and p.strength == 141)
 f.tick(390 + 300 * 4)
-assert(f.index == 5 and f.gates[7] == 720)
+assert(f.index == 5 and f.gates[7] == 2650)
 p.bag = nil
 p.slots = nil
 p.strength = nil
@@ -64,7 +62,7 @@ assert(R.valid(p))
 R.prepare(p)
 assert(R.valid(p))
 R.hatch(p, 2)
-assert(R.command(p, "Favorite", 2) and R.command(p, "Place", 2))
+assert(R.command(p, "Favorite", 2) and p.slots["1"] == 2)
 assert(R.command(p, "Lock", 2))
 R.credit(p, 150)
 assert(not R.command(p, "Evolve", 2) and not R.command(p, "Use", 3))
@@ -107,14 +105,27 @@ local trainee = X.join(runner, 0)
 local course = build(C, 0, low)
 trainee.pos = V(0, 0, -C.gate(1) + 7)
 assert(C.speed(runner) == 17 and C.strikeDelay(runner) == 0.4)
-for i = 1, C.trainingLimit do
-	assert(course.train(trainee, i, "tempo"))
-	assert(not course.train(trainee, i + 0.01, "sprint"))
-	assert(course.train(trainee, i + 0.5, "sprint"))
+local seconds = 0
+for _, skill in { "tempo", "sprint" } do
+	local started = seconds
+	for level = 1, C.trainingLimit do
+		while runner[skill] < level do
+			seconds += 1
+			assert(course.train(trainee, seconds, skill))
+			assert(not course.train(trainee, seconds + 0.01, skill))
+			assert(R.valid(runner))
+		end
+		if level == 1 then
+			assert(seconds - started == 5)
+		end
+	end
+	assert(seconds - started > 6000)
+	assert(not course.train(trainee, seconds + 1, skill))
 end
-assert(C.speed(runner) == 23 and C.strikeDelay(runner) == 0.2 and runner.strength == 1)
-assert(not course.train(trainee, 35, "tempo") and not course.train(trainee, 36, "sprint"))
-assert(course.strike(trainee, 1, 37) and not course.strike(trainee, 1, 37.18) and course.strike(trainee, 1, 37.21))
+assert(C.speed(runner) == 32 and math.abs(C.strikeDelay(runner) - 0.14) < 0.00001 and runner.strength == 51)
+course.gates[1] = 170
+assert(course.strike(trainee, 1, 37) and not course.strike(trainee, 1, 37.13) and course.strike(trainee, 1, 37.15))
+print("Training: both skills reach 50 in", seconds / 2, "seconds each")
 assert(R.valid(runner))
 runner.tempo = C.trainingLimit + 1
 assert(not R.valid(runner))
@@ -148,16 +159,25 @@ do
 	local first = zone.entries[1]
 	local second = zone.respawn(1)
 	assert(first.size == 75 and second.size == 76 and first ~= second)
-	assert(not zone.heat(60, {}))
-	zone.depth = 1
-	local why, id = zone.heat(61, { [1] = 80 })
-	assert(why == "spark" and id == 2 and zone.entries[id].deadline == 83)
-	assert(not zone.cool(1, 63) and zone.cool(id, 82.99) and not zone.cool(id, 82.99))
-	assert(not zone.heat(106, {}))
-	local _, hot = zone.heat(107, {})
-	assert(hot == 1 and not zone.cool(hot, 129))
-	assert(zone.heat(129, {}) == "burnt" and not second.active and second.burnt and not zone.respawn(hot))
-	assert(not zone.heat(269, {}))
+	assert(#zone.heat(60, {}) == 0)
+	zone.depth = 2
+	zone.zones[1].start = 0
+	zone.zones[2].start = 10
+	local cue = zone.heat(44, { [1] = 80 })
+	assert(#cue == 1 and cue[1].id == 2 and cue[1].kind == "spark")
+	assert(zone.entries[2].deadline == 69 and zone.zones[1].temp > zone.zones[2].temp)
+	assert(not zone.cool(1, 63) and zone.cool(2, 68.99) and not zone.cool(2, 68.99))
+	assert(zone.heat(69, {})[1].id == 7)
+	assert(zone.heat(72, {})[1].id == 1 and not zone.cool(1, 97))
+	assert(zone.entries[1].source == 2)
+	assert(#zone.heat(97, {}) == 3 and not second.active and second.burnt and not zone.respawn(1))
+	zone.heat(124, {})
+	assert(not zone.zones[1].alive and zone.zones[2].alive)
+	assert(zone.zones[1].temp == 100)
+	for t = 125, 280 do
+		zone.heat(t, {})
+	end
+	assert(zone.entries[2].active and zone.entries[2].safe and not zone.zones[2].alive)
 	zone.tick(300)
 	assert(
 		zone.depth == 0 and zone.entries[1].active and not zone.entries[1].burnt and zone.entries[1].size ~= second.size
@@ -176,10 +196,10 @@ do
 	assert(R.reward(s, 1) == 10 and p.pets["1"].size == 75)
 	p.slots["1"] = 1
 	local before = p.nectar
-	for _ = 1, 4 do
+	for _ = 1, 20 do
 		R.pulse(p)
 	end
-	assert(p.nectar == before + 3 and p.bank == 3 and R.valid(p))
+	assert(p.nectar == before + 3 and p.bank == nil and R.valid(p))
 	for _, size in { 147, 115 } do
 		R.hatch(p, 1)
 		s.entry = { variant = 1, size = size }
@@ -190,8 +210,34 @@ do
 	R.reward(s, 1)
 	assert(C.income(p) == 1.47)
 	R.pulse(p)
-	assert(p.bankRemainder == 47 and p.yieldRemainder == 47 and R.valid(p))
-	p.yieldRemainder = 100
+	assert(p.payroll == 147 and R.valid(p))
+	p.payroll = 500
 	assert(not R.valid(p))
-	print("Size income: hot rescue bonus, fractional wallet and plot, upgrades, locks and save limits passed")
+	print("Size income: hot rescue bonus, fractional payroll, upgrades, locks and save limits passed")
+end
+
+do
+	local p = R.new()
+	R.hatch(p, 1)
+	p.slots = {}
+	p.payroll = nil
+	p.bank, p.bankRemainder, p.yieldRemainder = 20, 68, 65
+	for i = 1, 2 do
+		R.prepare(p)
+	end
+	assert(p.nectar == 36 and p.payroll == 165 and not p.bank and p.slots["1"] == 1)
+	R.reward({ p = p, entry = { variant = 1, size = 100, blessed = true } }, 1)
+	assert(C.income(p) == 1.25)
+	R.reward({ p = p, entry = { variant = 1, size = 100, blessed = false } }, 1)
+	assert(C.income(p) == 1.25 and R.command(p, "Place", 1))
+	R.prepare(p)
+	assert(C.income(p) == 0 and R.pulse(p) == 0)
+	assert(not R.command(p, "Claim", 1))
+	for i = 2, 6 do
+		R.hatch(p, i)
+	end
+	local before = p.nectar
+	assert(R.command(p, "Claim", 1) and not R.command(p, "Claim", 1))
+	assert(p.nectar == before + 60 and R.valid(p))
+	print("Economy: old chest migration, no double credit, blessing, recall and one-time collection reward passed")
 end

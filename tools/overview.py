@@ -77,42 +77,9 @@ for name,kind,cf,sz,col,material,alpha,motion,caption in json.load(open('build/p
         data.materials.append(label)
 # Render the same quantized vertex colors as the runtime path. Output is a
 # geometry reconstruction, not a capture of Roblox lighting or skinning.
-def read_skin(species):
-    import struct, io
-    file=io.BytesIO(open(f'assets/{species.lower()}/{species}.bfx','rb').read())
-    def read(fmt):
-        fmt='<'+fmt
-        return struct.unpack(fmt,file.read(struct.calcsize(fmt)))
-    magic,nv,nt,nb,na,x,y,z=read('4sHHBBhhh')
-    assert magic==b'BFX2'
-    for i in range(nb):
-        file.read(read('B')[0]+7)
-    vertices=[]
-    colors=[]
-    faces=[]
-    smooth=[]
-    for i in range(nv):
-        a,b,c,red,green,blue,*_=read('hhhBBBBBB')
-        vertices.append(Vector((x+a,-z-c,y+b))/4096)
-        colors.append([(chan/255)**2.2 for chan in (red,green,blue)]+[1])
-    for i in range(nt):
-        a,b,c,s=read('HHHB')
-        if (vertices[b-1]-vertices[a-1]).cross(vertices[c-1]-vertices[a-1]).length>1e-8:
-            faces.append((a-1,b-1,c-1))
-            smooth.append(s)
-    mesh=bpy.data.meshes.new(f"BFX2 • {species}")
-    mesh.from_pydata(vertices,[],faces)
-    mesh.update()
-    col=mesh.color_attributes.new(name="Coat",type='FLOAT_COLOR',domain='POINT')
-    for i,c in enumerate(colors):col.data[i].color=c
-    for i,poly in enumerate(mesh.polygons):poly.use_smooth=smooth[i]
-    mat=bpy.data.materials.new(f'{species} • native colors')
-    mat.use_nodes=True
-    attr=mat.node_tree.nodes.new('ShaderNodeAttribute')
-    attr.attribute_name='Coat'
-    mat.node_tree.links.new(attr.outputs[0],mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
-    mesh.materials.append(mat)
-    return mesh
+import sys
+sys.path.insert(0, os.path.abspath("art"))
+from skin_reader import read_skin
 fox=read_skin('Bushfox')
 frog=read_skin('Sporeling')
 golem=read_skin('Golem')
@@ -129,6 +96,12 @@ lantern=bpy.context.object
 lantern.data.energy=2650
 lantern.data.shadow_soft_size=2.5
 lantern.data.color=(1,.87,.67)
+for i in range(7):
+    bpy.ops.object.light_add(type="POINT",location=(0,134+112*i,14.5))
+    gleam=bpy.context.object
+    gleam.data.energy=1500
+    gleam.data.shadow_soft_size=3.0
+    gleam.data.color=(1,.85,.66)
 bpy.ops.object.camera_add()
 cam=sc.camera=bpy.context.object
 cam.data.type="ORTHO"
@@ -163,9 +136,12 @@ render("Wildwood",(2,156,10),(9,-35,0),62)
 for j,place in enumerate(["Wood","Crystal","Jungle","Ice","Lava","Sky","Void"]):
     render(place,(0,145+112*j,11),(-3,-34,-4),64)
 cam.data.lens=40
-render("Market",(27,-6.5,4.2),(-59,-24,19),60)
-render("Fuse",(27,-18,5.4),(-32,-13,8),32)
-render("Gym",(-25,-13,4.2),(59,-23,18),54)
+cam.data.lens=25
+render("Market",(20,-6.5,4.2),(-36,-9,12),60)
+cam.data.lens=40
+render("Fuse",(20,-18,5.4),(-32,-13,8),32)
+render("Gym",(-35,-54,4.2),(48,-10,14),54)
+render("Mother",(0,141,13),(2,-28,1),35)
 render("Grove",(35,126,3.8),(-4,-13,2.1),10)
 render("Pond",(11,111,3.3),(-1,-12,2.65),10)
 if os.getenv("SAVE_WORLD"):

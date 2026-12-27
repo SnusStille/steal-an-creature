@@ -52,8 +52,8 @@ test("income, upgrades, aura, stages and non-destructive fusion", function()
 	local p = R.new()
 	R.hatch(p, 2)
 	R.hatch(p, 7)
-	assert(C.speed(p) == 19 and C.income(p) == 2)
-	R.credit(p, 500)
+	assert(C.speed(p) == 19 and C.income(p) == 1.25)
+	R.credit(p, 1500)
 	assert(not R.command(p, "Fuse"))
 	assert(R.command(p, "Evolve", 2) and R.command(p, "Evolve", 7))
 	assert(not R.command(p, "Evolve", 2))
@@ -63,7 +63,7 @@ test("income, upgrades, aura, stages and non-destructive fusion", function()
 	R.hatch(p, 2)
 	assert(R.command(p, "Evolve", 2) and R.command(p, "Aura", 2))
 	assert(R.command(p, "Buy", "Boots") and C.speed(p) == 22)
-	assert(R.command(p, "Buy", "Habitat") and C.income(p) == 12)
+	assert(R.command(p, "Buy", "Habitat") and C.income(p) == 7.5)
 	assert(R.command(p, "Evolve", 19))
 	assert(p.pets["19"].stage == 2)
 	assert(R.command(p, "Evolve", 19))
@@ -127,10 +127,12 @@ test("all 28 lab rescues via first gate or EVAC without duplicate grants", funct
 	local d = rb.deserializePlace(require("@lune/fs").readFile("SaveAnEgg.rbxl"))
 	local nodes = d.Workspace.Bloomwake.Nodes
 	local p = R.new()
-	for id=1,29 do
-		if id==19 then continue end
+	for id = 1, 29 do
+		if id == 19 then
+			continue
+		end
 		local i = C.realm(id)
-		local m=rb.CFrame.identity
+		local m = rb.CFrame.identity
 		local s = X.join(p, 0)
 		local nest = nodes["Egg" .. id].CFrame.Position * V(1, 0, 1)
 		if C.sealed(id) then
@@ -148,17 +150,21 @@ test("all 28 lab rescues via first gate or EVAC without duplicate grants", funct
 		end
 		X.reset(s, nest, 0)
 		assert(X.take(s, id, nest, 1, {}))
-		local dest = if i==1 then m*V(0,0,-98) else nodes["Exit"..i].CFrame.Position*V(1,0,1)
+		local dest = if i == 1 then m * V(0, 0, -98) else nodes["Exit" .. i].CFrame.Position * V(1, 0, 1)
 		for k = 1, 160 do
 			local t = 1 + k * 0.1
 			X.dash(s, t)
 			local distance = (s.pos - dest).Magnitude
-			if distance<4 and i>1 and t>=1.75 then s.run.evacuated=true end
-			if distance < 0.05 and i==1 then
+			if distance < 4 and i > 1 and t >= 1.75 then
+				s.run.evacuated = true
+			end
+			if distance < 0.05 and i == 1 then
 				dest = origin
 				distance = s.pos.Magnitude
 			end
-			local nextPos = if distance < 0.05 then s.pos else s.pos + (dest - s.pos).Unit * math.min(distance, 0.1 * X.speed(s, t))
+			local nextPos = if distance < 0.05
+				then s.pos
+				else s.pos + (dest - s.pos).Unit * math.min(distance, 0.1 * X.speed(s, t))
 			assert(X.observe(s, nextPos, t))
 			local kind = X.step(s, t, 0.1)
 			if kind == "hatch" then
@@ -166,8 +172,8 @@ test("all 28 lab rescues via first gate or EVAC without duplicate grants", funct
 			end
 			assert(kind ~= "lost", "lost route " .. id)
 		end
-		assert(not s.run and p.catches == math.min(id,if id>19 then id-1 else id) and C.count(p)==p.catches)
-		local catches=p.catches
+		assert(not s.run and p.catches == math.min(id, if id > 19 then id - 1 else id) and C.count(p) == p.catches)
+		local catches = p.catches
 		assert(X.step(s, 19, 0.1) == nil and p.catches == catches)
 	end
 end)

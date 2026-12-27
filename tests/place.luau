@@ -50,7 +50,7 @@ for _, o in d:GetDescendants() do
 	end
 end
 print("Counts", scripts, prompts)
-assert(scripts == 24 and prompts == 66 and remotes == 2 and bases == 1)
+assert(scripts == 24 and prompts == 59 and remotes == 2 and bases == 1)
 assert(d.Workspace.StreamingEnabled and nodes.ModelStreamingMode == r.Enum.ModelStreamingMode.Persistent)
 assert(not d.ServerScriptService.Bloom.Main.Disabled)
 assert(not d.StarterPlayer.StarterPlayerScripts.Bloom.Main.Disabled)
@@ -70,7 +70,20 @@ for n = 1, 6 do
 		local slot = nodes["Display" .. n .. "_" .. k]
 		assert(slot.Transparency == 1 and slot.CFrame == p.CFrame and not slot.CanCollide)
 	end
-	assert(nodes["Collect" .. n].Interact.ActionText == "Collect")
+	assert(not nodes:FindFirstChild("Collect" .. n))
+	for _, key in { "Sprint", "Tempo" } do
+		local anchor = nodes[key .. n]
+		assert(anchor.Transparency == 1 and not anchor.CanCollide and #anchor:GetChildren() == 0)
+		assert(anchor:GetAttribute("Plot") == n and math.abs(anchor.CFrame.Position.X) < 36)
+		local kit = d.ReplicatedStorage.Equipment[key]
+		assert(kit.Interact.HoldDuration == 0 and kit.Interact.KeyboardKeyCode == r.Enum.KeyCode.E)
+		for _, piece in kit:GetChildren() do
+			if piece:IsA("BasePart") then
+				local cf = anchor.CFrame * piece.CFrame
+				assert(math.abs(cf.Position.X) < 37 and math.abs(cf.Position.Z - p.CFrame.Position.Z) < 16)
+			end
+		end
+	end
 end
 print(
 	"Place readback:",
@@ -88,6 +101,15 @@ print(
 
 -- Sample every half stud of the exposed perimeter including both shoulders,
 -- and all vertical edges on the lab run. The first bulkhead is the entrance.
+for _, o in d.Workspace:GetDescendants() do
+	assert(
+		not o:GetAttribute("Equipment")
+			and o.Name ~= "Heavy bag"
+			and o.Name ~= "Training pad"
+			and o.Name ~= "Belt cleat"
+	)
+end
+print("Privacy: 12 empty markers, 2 private templates and 0 public exercise parts passed")
 local hull = d.Workspace.Bloomwake.Hull
 assert(hull.ModelStreamingMode == r.Enum.ModelStreamingMode.Persistent)
 local barriers = hull:GetChildren()

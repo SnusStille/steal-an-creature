@@ -7,12 +7,12 @@ The sanctuary faces a single illuminated gate. A mint path, amber chevrons and t
 | Biome | Landmark | Gate HP | Collection |
 | --- | --- | ---: | --- |
 | Emerald Forest | Pond, flowering canopy, waterfall and firefly course | 12 | 6 |
-| Crystal Caverns | Violet columns and crystal vault | 45 | 6 |
-| Forgotten Jungle | Hanging vines and the sun shrine | 98 | 6 |
-| Frozen Kingdom | Ice sails and a frozen pipe organ | 180 | 2 |
-| Inferno Valley | Fire, basalt stacks and a hot core | 300 | 2 |
-| Sky Islands | Floating gardens and a gold corona | 480 | 3 including Zenith Seraph |
-| The Void | Suspended shards and a dark core | 720 | 3 including Eclipse Lynx |
+| Crystal Caverns | Violet columns and crystal vault | 55 | 6 |
+| Forgotten Jungle | Hanging vines and the sun shrine | 165 | 6 |
+| Frozen Kingdom | Ice sails and a frozen pipe organ | 410 | 2 |
+| Inferno Valley | Fire, basalt stacks and a hot core | 850 | 2 |
+| Sky Islands | Floating gardens and a gold corona | 1550 | 3 including Zenith Seraph |
+| The Void | Suspended shards and a dark core | 2650 | 3 including Eclipse Lynx |
 
 The first three biomes have Moon and Sun seals. The forest keeps its nest positions stable for onboarding and the Bushfox course. The others rotate species among available nests each round. The Fuse hybrid is a separate journal entry. The final four biomes have smaller rosters and share more of the architecture. Emerald Forest has the most bespoke modeling and exploration.
 
@@ -39,27 +39,31 @@ The client sends a command and an optional argument through Action. Only the own
 
 Each server publishes its opening number and two sighting flags together in the Sightings attribute. Bit 0 represents Divine and bit 1 represents Eternal. The client can recover the opening announcement on a late join. The live board checks the current state of each rare nest.
 
-A pickup captures the shell size, variant and fire bonus on that player's run. A new egg can grow before the runner returns. Unclaimed nests in open biomes become eligible for an ember after 60 seconds. A dash protects the current egg. A lost nest stays inactive until reset. Deadlines are checked on both claim and cooling. The server stops starting fires with 28 seconds or less left.
+A pickup preserves size, variant and fire bonus. Each door starts an independent temperature clock. Starting temperatures are 24, 19, 29, 4, 43, 17 and 32 °C in biome order. The mother dies after 148 minus the starting temperature in seconds. A successful delivery before 100 °C permanently blesses the unlocked species. A protected or locked pet never loses its existing bonus.
 
-A pet’s stage and mutation determine the base yield, multiplied by its saved size divided by 100. Habitat scales the collection and Bloom adds its flat bonus. The display bank uses the individual pet yield. Each balance tracks a separate remainder in hundredths and only credits whole nectar. Missing size in an older save defaults to 100%.
+The first ignition starts after 56 seconds minus half the starting temperature. Later fires spread to the nearest eligible physical slot. The interval drops from 28 to 13 seconds when the mother dies. Burning shells have 25 or 17 seconds from ignition. Dash protects that shell until pickup. Burnt nests return next round.
+
+Only residents earn nectar. Habitat multiplies their summed ten-second rate. An equipped Bloom pet adds a flat bonus when at least one resident is present. Every two seconds the server adds the rate in hundredths to payroll, credits whole units and saves the remainder modulo 500. On first load the old chest, both fractional balances and the existing plot slots migrate together. The payroll field marks completed migration. An empty old plot starts with the equipped pet or one owned species. An intentional recall stays empty on later joins.
 
 ## Player movement and gardens
 
-Workout reads Motor6D and AnimationConstraint joints on every new exercise. The local prompt starts anticipation, and accepted actions stamp the player and equipment with server time. Other players animate the named avatar from that timestamp. PreSimulation applies the pose after the animator. PreAnimation restores the previous transform. Reduced motion, a changed character or a completed exercise retires the pose. See [Roblox joint migration](https://create.roblox.com/docs/reference/engine/classes/AnimationConstraint).
+ReplicatedStorage.Equipment holds two local-space templates. Twelve persistent empty markers provide spawn transforms. Only the owner client clones two kits and their E prompts. The server derives the plot from the session and checks both sampled and current distance. It anchors the root and accepts only elapsed time as XP. Stopping, character loss and leave restore the character. The next update never grants a backlog.
 
-Pasture evaluates curved routes from server time, plot number and spot. Three residents share a trail at staggered phases. Each follows the tangent and switches between idle, walking and running. The low-memory portrait and the skinned mesh share a path and ground reference. The server stores resident IDs, with one invisible anchor per spot. The plot chest collects the existing bank.
+Workout reads Motor6D and AnimationConstraint joints on every new exercise. Server time drives the alternating jab and cross, bag recoil, belt and stride. PreSimulation layers the pose after the animator. PreAnimation restores the previous transform. Reduced motion keeps the progression and disables the moving effects.
+
+Pasture evaluates curved routes from server time, plot number and spot. Three residents share a trail at staggered phases. Each follows the tangent and switches between idle, walking and running. The low-memory portrait and the skinned mesh share a path and ground reference. The server stores resident IDs, with one invisible anchor per spot.
 
 ## Sanctuary services
 
-Each painted plot has an open path entrance, cross fencing and two gate lanterns. The client sways nearby tagged tree crowns and suspends the effect with reduced motion. The market has two striped counters and a fusion reactor. The amber walkway is separate from the training court. Each counter uses a local proximity prompt, and the server checks both the root and its sampled position for each sale. Prices come from Catalog. The permanent band, eggs, pets and saved bonds are excluded. The sell page closes on leaving the stall. The permanent bonus from each speed training station is capped at 20 ranks. Run speed rises by 0.30 studs per second per rank. Punch intervals decrease from 0.40 to 0.20 seconds.
+Each painted plot has an open path entrance, cross fencing and two gate lanterns. The client sways nearby tagged tree crowns and suspends the effect with reduced motion. The market has two striped counters and a fusion reactor. The public court is now an orchard. Each counter uses a local proximity prompt, and the server checks both the root and its sampled position for each sale. Prices come from Catalog. The permanent band, eggs, pets and saved bonds are excluded. The sell page closes on leaving the stall. Both training tracks cap at 50 ranks. Run speed rises by 0.30 studs per second per rank. Punch intervals decrease from 0.40 to 0.14 seconds.
 
 The conveyor and reactor use 53 lightweight local parts. The client animates from stored rest positions near the market, suppresses movement in reduced motion and uses a server time attribute to signal a successful fusion. The display eggs never award a creature. The two recipe parents and hybrid retain their existing save IDs.
 
 ## Progression and storage
 
 - A new species gives 15 nectar. A duplicate gives six and a bond. Depth and streak add bonuses. The advancing fire accelerates during a 35-second chase. A teammate can slow it once. Shell adds a grace period. A successful EVAC requires the matching biome.
-- Every ten seconds the collection yields income scaled by stage, biome, mutation, size and Habitat. Bloom adds a flat bonus. Displayed creatures also fill a separate bank. The plot previews the equipped pet when the first slot is empty. Use **Place** to earn display income.
-- Evolution costs 25 and 80 nectar before discounts. Two moon dust reduce a purchase by ten. Ascension normally requires a second bond. Bond three unlocks a rose aura. A lock blocks evolution and variant replacement. One record per species stores its highest variant index and largest size. Creatures cannot be sold or deleted.
+- Skill ranks cost 50 + 18r + r² XP at current rank r. Both skills earn 10 XP per second plus one per permanent band. Each boxing rank adds a point of strength up to the existing power cap. Plot revenue scales with rarity, biome, stage, variant, size, blessing and Habitat.
+- Evolution costs 45 and 460 nectar before discounts. Two moon dust reduce a purchase by ten. Ascension normally requires a second bond. Bond three unlocks a rose aura. A lock blocks evolution and variant replacement. One record per species stores its highest variant index and largest size. Creatures cannot be sold or deleted.
 - Filling a department earns a plot crest. Crests derive from the journal, so older saves inherit them. Finding three lights with Bushfox equipped unlocks the Firefly Dash course and a faster dash cooldown. Only the best lap time persists.
 - Studio keeps session memory. Published servers use Bloomwake_v1, keyed by u plus UserId, with a 150-second ownership lease. Autosaves run about every 45 seconds. Profile snapshots include separate copies of pets, bag and slots. Unknown schemas and other owners block loading. A failed write retries, then schedules another attempt. Expiry ends the session. A crash can lose progress since the last confirmed write.
 - DNA sample searches expire after 120 seconds and offers after 60 seconds. Both players confirm the same token. The two bond updates are applied together in memory and saved independently. A server crash can persist one side first. Original creatures stay with their owners.

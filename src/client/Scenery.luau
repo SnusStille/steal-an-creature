@@ -126,45 +126,58 @@ local function carryEgg(root, id, scale)
 end
 
 local stations = {}
-for _, key in { "Train", "Tempo", "Sprint" } do
-	local base = nodes:WaitForChild(key)
-	local pieces = {}
-	for _, piece in base:GetChildren() do
-		if piece:GetAttribute("Equipment") == key then
-			pieces[piece] = piece.CFrame
-		end
+local assigned
+local function equip(plot)
+	if assigned == plot then
+		return
 	end
-	stations[key] = { base = base, pieces = pieces }
+	for _, station in stations do
+		station.prompt:Destroy()
+		station.kit:Destroy()
+	end
+	assigned = plot
+	table.clear(stations)
+	local locker = RS:WaitForChild("Equipment")
+	for _, key in { "Sprint", "Tempo" } do
+		local base = nodes:WaitForChild(key .. plot)
+		local kit = locker:WaitForChild(key):Clone()
+		local prompt = kit:WaitForChild("Interact")
+		local pieces = {}
+		for _, piece in kit:GetChildren() do
+			if piece ~= prompt then
+				piece.CFrame = base.CFrame * piece.CFrame
+				if piece:GetAttribute("Equipment") == key then
+					pieces[piece] = piece.CFrame
+				end
+			end
+		end
+		kit.Parent = base
+		prompt.Triggered:Connect(function()
+			RS.Action:FireServer("Workout", key)
+		end)
+		prompt.Parent = base
+		stations[key] = { base = base, pieces = pieces, prompt = prompt, kit = kit }
+	end
 end
-
 local function animateGym(t, reduced)
 	for key, station in stations do
 		local start = station.base:GetAttribute("Exercise")
-		local age = if start then t - start else 10
-		local moving = not reduced and age >= 0 and age < (if key == "Sprint" then 1.53 else 1.10)
+		local age = if start then math.max(0, t - start) else 0
+		local moving = start ~= nil and not reduced
+		station.prompt.Enabled = not player:GetAttribute("Training") or player:GetAttribute("Training") == ""
 		if not moving and not station.moving then
 			continue
 		end
 		station.moving = moving
 		local delta = CFrame.identity
 		if moving then
-			if key == "Train" then
-				delta = CFrame.new(
-					0,
-					2.1
-						* math.sin(math.pi * 0.5 * math.clamp(age / 0.32, 0, 1)) ^ 2
-						* math.cos(math.pi * 0.5 * math.clamp((age - 0.46) / 0.51, 0, 1)) ^ 2,
-					0
-				)
-			elseif key == "Tempo" then
-				local pivot = CFrame.new(station.base.Position + Vector3.new(-2, 6.6, 0))
-				local function recoil(u)
-					return -0.48 * math.sin(12 * u) * math.exp(-3.5 * u)
-				end
-				local swing = recoil(age) + recoil(math.max(0, age - 0.46))
-				delta = pivot * CFrame.Angles(0, 0, swing * math.clamp((1.10 - age) / 0.19, 0, 1)) * pivot:Inverse()
+			if key == "Tempo" then
+				local pivot = station.base.CFrame * CFrame.new(0, 6.6, -3.6)
+				local u = (age - 0.26) % 0.46
+				local swing = if age < 0.26 then 0 else 0.22 * math.sin(math.pi * u / 0.46) * math.exp(-3.2 * u)
+				delta = pivot * CFrame.Angles(swing, 0, 0) * pivot:Inverse()
 			else
-				delta = CFrame.new((age * 6 + 0.5) % 1 - 0.5, 0, 0)
+				delta = CFrame.new(-station.base.CFrame.LookVector * ((age * 6 + 0.5) % 1 - 0.5))
 			end
 		end
 		for piece, rest in station.pieces do
@@ -561,7 +574,74 @@ for _, tag in { "WindTree", "SkySpark" } do
 		add(obj)
 	end
 end
+-- Keep the three immutable neutral pivots, independent of every previous pose.
+local mothers = {}
+for i = 1, 7 do
+	local model = nodes:WaitForChild("Mother" .. i)
+	local perch = CFrame.new(0, 12.5, -C.center(i) + 4)
+	local wings = {}
+	for d, key in { [-1] = "Left", [1] = "Right" } do
+		local group = model:WaitForChild(key)
+		local hinge = perch * CFrame.new(1.7 * d, 0.5, -0.4)
+		wings[d] = { group = group, hinge = hinge, rest = hinge:ToObjectSpace(group:GetPivot()) }
+	end
+	mothers[i] = { model = model, rest = model:GetPivot(), perch = perch, wings = wings }
+end
+local function flight(t, pos, reduced)
+	for i, m in mothers do
+		local door = nodes["Door" .. i]
+		local dead = door:GetAttribute("MotherAlive") == false
+		local near = (pos - m.perch.Position).Magnitude < 102
+		if not near and dead == m.dead then
+			continue
+		end
+		local age = if dead then math.clamp((t - (door:GetAttribute("MotherUntil") or t - 2)) / 1.35, 0, 1) else 0
+		if dead and (reduced or not near) then
+			age = 1
+		end
+		if dead and m.dead and m.gone then
+			continue
+		end
+		local beat = if reduced then 0 else math.sin(t * 3.84 + i)
+		local shift = CFrame.new(0, 0.49 * beat - 45 * age ^ 3, 0)
+			* m.perch
+			* CFrame.Angles(-0.34 * age, if reduced then 0 else 0.19 * math.sin(t * 0.85), 0)
+			* m.perch:Inverse()
+		m.model:PivotTo(shift * m.rest)
+		for d, w in m.wings do
+			w.group:PivotTo(shift * w.hinge * CFrame.Angles(0, 0, d * (0.24 * beat - 0.95 * age)) * w.rest)
+		end
+		m.dead, m.gone = dead, age == 1
+	end
+end
 local lit = {}
+local function ignite(id, egg, t)
+	local flame = Instance.new("Fire")
+	flame.Size = math.clamp(egg.Size.Y * 1.35, 5, 12)
+	flame.Heat = 6
+	flame.Color = Color3.fromHex("FFAC34")
+	flame.SecondaryColor = Color3.fromHex("E63626")
+	flame.Parent = egg
+	local light = Instance.new("PointLight")
+	light.Color = flame.Color
+	light.Range = 17
+	light.Parent = egg
+	local source = egg:GetAttribute("Source") or 0
+	local start = nodes[if source > 0 then "Egg" .. source else "Leak" .. C.realm(id)]
+	local trail = {}
+	for k = 1, 6 do
+		local a = Instance.new("Attachment")
+		local p = start.Position:Lerp(egg.Position, k / 7)
+		a.Position = Vector3.new(p.X + math.sin(k * 2) * 0.82, 1, p.Z) - egg.Position
+		a.Parent = egg
+		local ember = Instance.new("Fire")
+		ember.Size = 3.4
+		ember.Heat = 4
+		ember.Parent = a
+		trail[k] = ember
+	end
+	return { flame = flame, light = light, trail = trail, start = t }
+end
 local function breeze(t, pos, reduced)
 	for obj, v in wind do
 		if not obj.Parent then
@@ -580,33 +660,38 @@ local function breeze(t, pos, reduced)
 			obj.CFrame = (v.base + Vector3.new(0, 1.2 * a, 0)) * CFrame.Angles(0.25 * b, a, 0)
 		end
 	end
-	local id = nodes:GetAttribute("HotNest") or 0
-	if id ~= lit.id then
-		if lit.light then
-			lit.light:Destroy()
-			lit.flame:Destroy()
+	for id = 1, #C.species do
+		if id == 19 then
+			continue
 		end
-		lit = { id = id }
-		if id > 0 then
-			local egg = nodes["Egg" .. id]
-			local flame = Instance.new("Fire")
-			flame.Size = math.clamp(egg.Size.Y * 1.35, 5, 12)
-			flame.Heat = 6
-			flame.Color = Color3.fromHex("FFAC34")
-			flame.SecondaryColor = Color3.fromHex("E63626")
-			flame.Parent = egg
-			local glow = Instance.new("PointLight")
-			glow.Color = flame.Color
-			glow.Range = 15
-			glow.Parent = egg
-			lit.flame, lit.light, lit.egg = flame, glow, egg
+		local egg = nodes["Egg" .. id]
+		local deadline = egg:GetAttribute("BurnAt")
+		local v = lit[id]
+		local visible = deadline
+			and deadline > t
+			and (pos - egg.Position).Magnitude < 140
+			and nodes:GetAttribute("Phase") ~= "Collapse"
+			and nodes:GetAttribute("Phase") ~= "Rebuilding"
+		if not visible then
+			if v then
+				v.light:Destroy()
+				v.flame:Destroy()
+				for _, fire in v.trail do
+					fire.Parent:Destroy()
+				end
+				lit[id] = nil
+			end
+			continue
 		end
-	end
-	if lit.light then
-		local near = (pos - lit.egg.Position).Magnitude < 155
-		lit.flame.Enabled = near and not reduced
-		lit.light.Enabled = near
-		lit.light.Brightness = if reduced then 2 else 3 + math.sin(9 * t)
+		if not v then
+			v = ignite(id, egg, t)
+			lit[id] = v
+		end
+		v.flame.Enabled = not reduced
+		v.light.Brightness = if reduced then 2 else 3 + math.sin(9 * t)
+		for n, fire in v.trail do
+			fire.Enabled = not reduced and t - v.start >= n * 0.12 and t - v.start < n * 0.12 + 4
+		end
 	end
 end
 local function roam(t, pos, reduced)
@@ -627,6 +712,7 @@ local function roam(t, pos, reduced)
 end
 local function motion(t, pos, reduced)
 	animateGym(t, reduced)
+	flight(t, pos, reduced)
 	roam(t, pos, reduced)
 	conveyor(t, pos, reduced)
 	animateFire(t, pos, reduced)
@@ -659,6 +745,10 @@ local function update(t, pos, reduced, activeLight, done, race)
 			tint:Lerp(theme[i] or Color3.fromHex(realm.color), math.clamp(1 - (pos - mid).Magnitude / 85, 0, 1) * 0.33)
 	end
 	local hue = C.tints[nodes:GetAttribute("Weather") or 1]
-	skies.TintColor = tint:Lerp(Color3.fromHex(hue), 0.14)
+	local sector = 1 + math.floor((-pos.Z - C.gate(1)) / 112)
+	local hot = if sector >= 1 and sector <= 7 then nodes["Door" .. sector]:GetAttribute("Temperature") or 0 else 0
+	local stress = math.clamp((hot - 40) / 66, 0, 1)
+	skies.TintColor = tint:Lerp(Color3.fromHex(hue), 0.14):Lerp(Color3.fromHex("FFAD73"), 0.48 * stress)
+	skies.Contrast = 0.1 * stress
 end
-return { motion = motion, update = update }
+return { motion = motion, update = update, equip = equip }

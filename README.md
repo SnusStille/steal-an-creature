@@ -8,7 +8,7 @@ This development build replaces the archipelago with a single research complex. 
 
 ## Backpack and Index
 
-Use the yellow backpack in the top left or press **B**. **All** combines your pets, bonus eggs, training bands, permanent upgrades and supplies. **Pals**, **Eggs**, **Gear** and **Loot** narrow the grid. Pick a pet to see its size, stage and production. **Manage** opens its lock, favorite, plot and evolution controls. Open **Eggs** in the bag for bonus items and **Pets** for the full collection. The backpack, Pets and Index switch to stacked layouts on narrow portrait screens.
+Press **B** or use the yellow bag in the top left. **All** combines pets, bonus eggs, training bands, permanent upgrades and supplies. **Pals**, **Eggs**, **Gear** and **Loot** filter the grid. Pick a pet to see its size, stage and potential production. **Place** and **Recall** control your garden. **Manage** has sorting, search, locks, favorites and equipment. The bag and Index stack on narrow portrait screens.
 
 ![Backpack with a sample collection](docs/Backpack.png)
 
@@ -16,22 +16,22 @@ Use the yellow backpack in the top left or press **B**. **All** combines your pe
 
 ## Market Walk
 
-Facing the burning research station, look left for training and right for the market. The central avenue leads straight to Gate 01. The path around the plots joins a guarded perimeter.
+Follow **Bag → Map** to your plot. Each player sees one private treadmill and punching bag outside their own gate. The west side of the avenue has a lotus fountain and the market sits on the east. Follow the center line to Gate 01.
 
 - **Shop** opens upgrades. Use **Find Sell** or **Find Fuse** to follow the compass to a station.
 - **Sell** buys one supply at a time at the red canopy. Amber earns 3 nectar, power plums 6, moon dust 5 and access chips 12. Pets, equipment and eggs stay in your collection.
 - **Fuse** combines the DNA of an adult Mossy Bushfox and an adult Opal Bat for 60 nectar. The Aurora Jackalope unlocks once. Both parents stay. The conveyor carries display samples. The reactor flashes on a successful fusion.
-- **Index** shows each biome’s species, available nests and your progress. **Menu** includes the map, training targets, trading and settings.
+- **Index** shows silhouettes until you rescue the species. Finish a biome and tap the green bar to claim its one-time bonus of 60 nectar per biome number. The **Map** tab tracks gates, your plot and both machines. It also opens Trade and Fuse.
 
-[Menu layout](docs/Menu.png) · [Market](docs/Market.png) · [Fuse machine](docs/Fuse.png) · [Gym](docs/Gym.png) · [Entrance](docs/Entrance.png)
+[Map tab](docs/Menu.png) · [Market](docs/Market.png) · [Fuse machine](docs/Fuse.png) · [Private training](docs/Training.png) · [Entrance](docs/Entrance.png)
 
 ## First rescue
 
-1. Train at the weights for power, the heavy bag for faster punches and the treadmill for run speed. Hold the prompt for a press, two punches or a running stride. Turn off **Reduced motion** to see the full exercise. Each speed track has 20 permanent ranks. Hold the door prompt for up to eight seconds to keep striking. Use **E**, controller **X**, or the touch prompt. Every player contributes to shared damage.
+1. Tap **E** once at your treadmill for speed or at the punching bag for strength and punch cadence. Press a key, click, touch, move the controller stick or tap **Stop** to end the session. Both skills have 50 ranks. The first takes five seconds. Without bands, full training takes about 108 minutes per skill. Hold the door prompt for up to eight seconds to keep striking. Use **E**, controller **X**, or touch. Damage is shared.
 2. Hold **E · Save** at an egg in Emerald Forest. Carry it on your back and outrun the fire. Dash with **Shift**, **R2** or the on-screen button. Escape via the cyan EVAC pad or sprint back to the sanctuary. A teammate can slow the fire by dashing alongside. Saved pets stay safe.
-3. **Index** indexes all species. **Pets** holds rescued companions. Equip a pet for its ability, lock it to prevent evolution and variant changes, or place it on your plot. Income ticks every ten seconds. Use **Place** to let a pet roam your fenced garden and earn extra nectar. Collect the bonus at the chest by the gate. Habitat opens room for up to three pets.
+3. Your first pet automatically moves into your garden. Only placed residents produce nectar. The wallet receives earnings automatically in two-second installments, carrying fractions forward. Upgrade Habitat for a higher rate and room for up to three residents. Equip a pet for its ability independently of placement.
 4. Open **Bag** to use or craft supplies. Each rescue gives amber. Three amber craft one of three training bands. A combo of two rescues gives a bonus egg and every third rescue gives a power plum. Moon dust from biome 2 onward automatically discounts evolution. Access chips from biome 3 onward damage a nearby gate.
-5. Use **Menu → Map** to track a gate or biome and follow the compass on foot. Crystal Caverns and Forgotten Jungle require two and five discoveries for egg pickup. For the last nest in each of the first three biomes, attune Moon then Sun during the same round.
+5. Use **Bag → Map** to track a gate or biome and follow the compass on foot. Crystal Caverns and Forgotten Jungle require two and five discoveries for egg pickup. For the last nest in each of the first three biomes, attune Moon then Sun during the same round.
 6. Find and equip **Mossy Bushfox** in the forest. Follow the three lights to unlock Firefly Dash at the den. Trading swaps temporary DNA samples with both players’ consent. Neither creature leaves its owner.
 
 Complete a habitat’s entire collection to add its colored crest to the front of your plot. Collect all seven for the **ARK Keeper** title. Watch the rescue board for sightings. Special pods move with the rare nests, opening as you approach.
@@ -42,13 +42,23 @@ One server clock controls seven bulkheads, all encounters and the warning stages
 
 Ordinary rounds have a 52% chance. Each of six special conditions has an 8% chance. Every regular nest is available, with a 6% chance of mutation in a standard round and 30% in a special round. At opening, a banner lists **Eternal · Eclipse Lynx** in The Void (20% chance) and **Divine · Zenith Seraph** in Sky Islands (8% chance) whenever they appear. Tap a sighting to set the compass. Both can appear together. The draw is free.
 
-A new egg rolls a different size at every opening and after a 12-second nest cooldown. Regular sizes span 75–185% and Giant spans 166–210%. A 147% pet earns 1.47 times the production of an equivalent 100% pet. Both the wallet and plot bank retain fractional earnings. Each species keeps its largest saved size unless locked. Check **Index** before a first rescue and **Bag** after returning.
+A new egg rolls a different size at every opening and after a 12-second nest cooldown. Regular sizes span 75–185% and Giant spans 166–210%. A 147% pet earns 1.47 times the production of an equivalent 100% pet. Old plot banks transfer to the wallet once on load. Each species keeps its largest saved size unless locked. Check **Index** before a first rescue and **Bag** after returning.
 
-From the first minute, embers may ignite one unclaimed nest in an open biome every 46 seconds. Tap the alert to navigate. Within **22 seconds**, dash within 12 studs to cool it or grab the burning egg and finish the rescue to earn **10 extra nectar**. Miss the deadline and that nest is gone until the next round. The fire cannot burn a pet you already own.
+Each broken gate starts a separate heat clock. Watch the thermometer and the mother above the nests. Rescue an egg all the way home before she dies at **100 °C** to earn a permanent **25% production bonus** for that unlocked species. Orphans still hatch and keep their regular earnings. Rescuing another egg never removes a blessing.
+
+Embers spread to nearby nests every 28 seconds while the mother lives, then every 13 seconds. Tap an alert to navigate. Dash within 12 studs to cool a burning egg or save it for 10 extra nectar. A burning egg lasts 25 seconds, or 17 seconds if ignited after its mother died. Miss the deadline and the nest is lost until the next round.
+
+![Winged mother in Emerald Forest](docs/Mother.png)
 
 [Emerald Forest](docs/Wildwood.png) · [Crystal Caverns](docs/Crystal.png) · [Forgotten Jungle](docs/Jungle.png) · [Frozen Kingdom](docs/Ice.png) · [Inferno Valley](docs/Lava.png) · [Sky Islands](docs/Sky.png) · [The Void](docs/Void.png)
 
 ## Emerald Forest
+
+![Six Emerald Forest card renders](docs/Emerald.jpg)
+
+[Editable Blender portrait studies](assets/portraits/Forest.blend) · [All six transparent renders](assets/portraits)
+
+The first three portraits use the existing game meshes. Flora Griffin, Ancient Antler and Emerald Stalker are new bust studies for the cards. Their full bodies, rigs and animation exports are still pending. The place uses a shared 336 × 192 image atlas with pixel art fallback.
 
 ![Bark Golem at nest 3, offline Blender reconstruction](docs/Grove.png)
 
@@ -83,9 +93,13 @@ Generate geometry reviews with Blender 4.3.2 and the field guide with Python, Pi
 
 ```sh
 lune run tools/dump
-MAPS='Entrance Deck Facility Forest Pond Market Fuse Gym Grove Paddocks Wildwood Crystal Jungle Ice Lava Sky Void' MAP_SAMPLES=32 SAVE_WORLD=assets/ARK07.blend \
+MAPS='Mother Entrance Deck Facility Forest Pond Market Fuse Gym Grove Paddocks Wildwood Crystal Jungle Ice Lava Sky Void' MAP_SAMPLES=32 SAVE_WORLD=assets/ARK07.blend \
   blender -b -t 4 --python-exit-code 1 -P tools/overview.py
 python3 tools/fieldguide.py
+# Optional. Also requires ImageMagick and Inkscape.
+bash tools/cards.sh
+bash tools/check.sh
+bash tools/ui-preview.sh
 ```
 
 [Design and architecture](docs/DESIGN.md) · [Sources and licenses](docs/SOURCES.md) · [Tests and open checks](docs/TESTS.md) · [Place checksum](docs/place.sha256)

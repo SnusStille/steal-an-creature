@@ -29,7 +29,7 @@ local function source(name)
 	end
 	return "rbxasset://sounds/" .. (fallback[name] or "electronicpingshort.wav")
 end
-function M.play(name, at, pitch)
+function M.play(name, at, pitch, gain)
 	if level <= 0 then
 		return
 	end
@@ -50,7 +50,7 @@ function M.play(name, at, pitch)
 	end
 	snd.SoundId = source(name)
 	snd.PlaybackSpeed = if ids[name] then 1 else pitch or 1
-	snd.Volume = level * (if name == "Tap" then 0.15 else 0.48)
+	snd.Volume = level * (gain or (if name == "Tap" then 0.15 else 0.48))
 	snd.Parent = at or game:GetService("SoundService")
 	snd:Play()
 end

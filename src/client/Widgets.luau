@@ -38,7 +38,7 @@ local function skin(o, r, kind)
 	return stroke
 end
 function W.frame(parent, x, y, w, h, color, r)
-	local fill = ({ ["102538"] = "1C5C92", ["1B374B"] = "153F68", ["24435A"] = "235492", ["172E40"] = "1E5090" })[color or ""]
+	local fill = ({ ["102538"] = "18254A", ["1B374B"] = "25375E", ["24435A"] = "235492", ["172E40"] = "1E5090" })[color or ""]
 		or color
 		or "175EAC"
 	local o = W.new(
@@ -57,7 +57,7 @@ function W.text(parent, msg, x, y, w, h, size, color, left)
 		Font = if size >= 15 then Enum.Font.FredokaOne else Enum.Font.GothamBold,
 		TextColor3 = hex(color or "FFFFFF"),
 		TextStrokeColor3 = hex("092348"),
-		TextStrokeTransparency = if size >= 17 then 0.4 else 0.7,
+		TextStrokeTransparency = if size >= 17 then 0.1 else 0.36,
 		Text = msg,
 		TextSize = size,
 		TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
@@ -77,7 +77,7 @@ function W.button(parent, msg, x, y, w, h, callback, color, selected)
 		AutoButtonColor = false,
 		Selectable = true,
 	})
-	local outline = skin(o, math.min(11, h / 3), if msg == "" then "frame" else "key")
+	local outline = skin(o, math.min(9, h / 3), if msg == "" then "frame" else "key")
 	if selected then
 		outline.Color = hex("FFF373")
 		outline.Thickness = 3

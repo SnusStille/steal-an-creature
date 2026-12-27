@@ -3,7 +3,7 @@ local C = require(game:GetService("ReplicatedStorage").Bloom.Catalog)
 local frame, button, text, new = W.frame, W.button, W.text, W.new
 local px = UDim2.fromOffset
 local I = {}
-local palette = { "3277B0", "2B956D", "3259CF", "903EC6", "BD731A", "C33B6F", "713786", "0B939A" }
+local palette = { "6488A8", "17CB7A", "277AF4", "B44AF9", "FFA224", "F24087", "7836C5", "00C8CD" }
 local order, filter, query = 1, 1, ""
 I.palette = palette
 local offset = 0
@@ -46,7 +46,7 @@ function I.pets(body, p, selected, selectPet, portrait, send, refresh, study)
 		refresh()
 	end, "8FF5FF")
 	local list = scroll(body)
-	local details = frame(body, 318, 0, 242, 266, "153F68")
+	local details = frame(body, 318, 0, 242, 266, "22395C")
 	if body.Size.X.Offset < 400 then
 		details.Position = px(6, 278)
 	end
@@ -234,7 +234,7 @@ function I.bag(body, p, send, refresh, portrait, manage)
 		end, if bagTab == tab then "ACF949" else "82DDFF", bagTab == tab)
 	end
 	local list = scroll(body)
-	local box = frame(body, 318, 0, 242, 266, "153F68")
+	local box = frame(body, 318, 0, 242, 266, "22395C")
 	if body.Size.X.Offset < 400 then
 		box.Position = px(6, 278)
 	end
@@ -275,7 +275,16 @@ function I.bag(body, p, send, refresh, portrait, manage)
 	local id, pet = current.id, current.pet
 	local tier = if pet and id == 19 then "Hybrid" else C.rarity[current.rarity]
 	if pet then
+		local placed = false
+		for _, v in p.slots do
+			if id == v then
+				placed = true
+			end
+		end
 		portrait(box, id, 65, 6, 112, pet)
+		if pet.blessed then
+			text(box, "+25%", 3, 6, 56, 22, 15, "FCDB60")
+		end
 		text(box, current.name, 3, 106, 236, 25, 20)
 		text(
 			box,
@@ -289,7 +298,11 @@ function I.bag(body, p, send, refresh, portrait, manage)
 		)
 		text(
 			box,
-			string.format("+%.2f nectar / 10s", C.speciesIncome(id, pet) * (1 + p.Habitat)),
+			string.format(
+				"%s  +%.2f / 10s",
+				if placed then "Earning" else "Potential",
+				C.speciesIncome(id, pet) * (1 + p.Habitat)
+			),
 			3,
 			161,
 			236,
@@ -297,8 +310,8 @@ function I.bag(body, p, send, refresh, portrait, manage)
 			18,
 			"94FFBE"
 		)
-		button(box, if id == p.equip then "Unequip" else "Equip", 9, 215, 107, 41, function()
-			send("Equip", id)
+		button(box, if placed then "Recall" else "Place", 9, 215, 107, 41, function()
+			send("Place", id)
 		end)
 		button(box, "Manage", 125, 215, 108, 41, function()
 			filter, query, offset = 1, "", 0

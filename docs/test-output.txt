@@ -2,16 +2,17 @@ assets/quaternius/Flowers.png: OK
 assets/quaternius/License_Source.txt: OK
 assets/quaternius/Petal_1.bin: OK
 assets/quaternius/Petal_1.gltf: OK
-Compiled 10 KLOC into 398 KB bytecode (read 0.00s, parse 0.01s, compile 0.01s)
+Compiled 11 KLOC into 428 KB bytecode (read 0.00s, parse 0.01s, compile 0.01s)
 Building project 'SaveAnEgg'
 Built project to base.rbxl
-Saved 10876 instances
+Saved 11481 instances
 Place opening: custom camera aimed at ARK 07 and seven-segment rescue board passed
-Counts 24 66
-Place readback: 993884 bytes, 10453 parts, 24 verified scripts, 66 prompts, 2 remotes
+Counts 24 59
+Place readback: 1243493 bytes, 11038 parts, 24 verified scripts, 59 prompts, 2 remotes
+Privacy: 12 empty markers, 2 private templates and 0 public exercise parts passed
 Boundary: continuous persistent barriers along plaza and labs plus 28 compact rescue prompts passed
 Canopies, gate lanterns and crossed rails 71 12 192
-Garden routes: 18 residents over 100s, 10.68 minimum separation, 11.51 max radius, walk/run/rest and reduced motion
+Garden routes: 18 residents over 100s, 10.57 minimum separation, 12.08 max radius, walk/run/rest and reduced motion
 Embedded Bushfox: 228403 bytes, 5404 vertices, 9232 triangles, 25 bones, 10 tracks sampled
 Embedded Sporeling: 227927 bytes, 5276 vertices, 9240 triangles, 25 bones, 10 tracks sampled
 Embedded Golem: 231085 bytes, 5192 vertices, 9300 triangles, 25 bones, 10 tracks sampled
@@ -32,25 +33,32 @@ ok 11 restart, ownership fencing, stale or invalid saves
 ok 12 Bushfox trail, version 1 compatibility and one-time bonus
 ok 13 Firefly Dash only records valid finishes and preserves faster scores
 Rule groups passed: 13
-100000 isolated chase ticks: 0.199 seconds
+100000 isolated chase ticks: 0.144 seconds
 Facility: seven gates, 100 probability draws, cycle skips, legacy saves, inventory, locks, slots, crafting and stack limits passed
 Collection: seven permanent plot crests, no duplicate unlocks and full keeper rank passed
+Training: both skills reach 50 in 6498 seconds each
 Training: legacy ranks, separate caps, movement budget and max punch cadence passed
 Supply sales: depleted stock, malformed IDs, permanent equipment and wallet cap passed
 Nests: rerolls, 300s reset, live-only targeting, cooldown, save, burnout and deadline passed
-Size income: hot rescue bonus, fractional wallet and plot, upgrades, locks and save limits passed
+Size income: hot rescue bonus, fractional payroll, upgrades, locks and save limits passed
+Economy: old chest migration, no double credit, blessing, recall and one-time collection reward passed
 Exchange: incompatibility, forgery, single consent, disconnect, expiry, cancel, stale token, dual confirm and replay passed
 Embedded Profiles: load failure, lost response, concurrent owner, failed save, retry, fencing and unknown schema passed
+Embedded workout: remote denial, ownership, continuous server XP, cancellation and strength passed
 Embedded Firefly Dash: denial, cancel, countdown, dash, four gates, reset and saved record passed
 Embedded server: nest 2, chase, equip, distance gate, all three lights, replay rejection and persistence passed
 Embedded Sell: remote sale denied, one amber sold at counter
-Embedded gym: distance, three training stations, hold to hit, release and persisted ranks passed
-Embedded facility: cooperative door, training, EVAC, plot collection, 300 seconds, mid-round arrivals, recall, reset and retention passed
+Embedded gym: distance, private training stations, hold to hit, release and persisted ranks passed
+Embedded facility: cooperative door, training, EVAC, automatic payment, 300 seconds, mid-round arrivals, recall, reset and retention passed
+Embedded rescue: live blessing, loss in transit and successful orphan return passed
+Workout cleanup: death, player removal and partial XP on rejoin passed
 Built server script: two simulated players, race, chase, income, invalid movement, rejoin, autosave and close passed
+Emerald Forest: 6 embedded portraits, shared RGBA data, concealed silhouettes and offline fallback passed
 Inventory and world: backpack, keyboard, upgrades, dual sightings, fire warning and canopy motion passed
 HUD: 9 simulated canvas sizes, menu countdown and shortcut bounds passed
 Market Walk: Shop, Index, Sell, auto-close and 53 moving fusion components passed
-Gym and fire: three moving machines, rest transforms, reduced motion and hazard culling passed
+All 6 clients see just two local machines and prompts on their own plot
+Gym and fire: two moving machines, rest transforms, reduced motion and hazard culling passed
 Rare encounter pod: active, approach, release and absence passed
 Training: Motor6D, upgraded R15 constraints, server-only starts, observer motion and cleanup passed
 Embedded strike: shoulder wind-up, release, restoration and reduced motion passed

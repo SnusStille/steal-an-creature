@@ -113,6 +113,25 @@ for _, o in d.Workspace.Bloomwake.Nodes:GetChildren() do
 	local child = object("Part")
 	nodes[o.Name] = child
 	child.Name = o.Name
+	if o:IsA("Model") then
+		local function pivot(group)
+			group.GetPivot = function(self)
+				return self.cf or r.CFrame.identity
+			end
+			group.PivotTo = function(self, cf)
+				self.cf = cf
+			end
+		end
+		pivot(child)
+		child.cf = r.CFrame.new(0, 12.5, -141)
+		child.Left = object("Model")
+		child.Right = object("Model")
+		pivot(child.Left)
+		pivot(child.Right)
+		child.Parent = nodes
+		continue
+	end
+	child.CFrame = o.CFrame
 	child.Position = o.CFrame.Position
 	child.Size = o.Size
 	child.Interact = object("ProximityPrompt")
@@ -152,6 +171,31 @@ local RS = object("ReplicatedStorage")
 RS.Action = action
 RS.Update = { OnClientEvent = update }
 RS.Bloom = object("Folder")
+RS.Equipment = object("Folder")
+for _, model in d.ReplicatedStorage.Equipment:GetChildren() do
+	local master = object("Folder")
+	RS.Equipment[model.Name] = master
+	function master:Clone()
+		local kit = object("Folder")
+		kit.Interact = object("ProximityPrompt")
+		for _, piece in model:GetChildren() do
+			if piece:IsA("BasePart") then
+				local clone = object("Part")
+				clone.Name = piece.Name
+				clone.CFrame = piece.CFrame
+				clone.attrs.Equipment = piece:GetAttribute("Equipment")
+				clone.Parent = kit
+			end
+		end
+		return kit
+	end
+end
+RS.ForestCards = object("Folder")
+local cards = d.ReplicatedStorage.ForestCards
+RS.ForestCards.attrs.Chunks = cards:GetAttribute("Chunks")
+for _, stream in cards:GetChildren() do
+	RS.ForestCards[stream.Name] = stream
+end
 RS.Bloom.Audio = d.ReplicatedStorage.Bloom.Audio
 RS.Bloom.Catalog = d.ReplicatedStorage.Bloom.Catalog
 RS.Bloom.Glyphs = d.ReplicatedStorage.Bloom.Glyphs
@@ -165,7 +209,20 @@ end
 function crown:PivotTo(cf)
 	self.cf = cf
 end
+local atlasReads = 0
 local services = {
+	AssetService = {
+		CreateEditableImage = function(_, opts)
+			return {
+				Size = opts.Size,
+				WritePixelsBuffer = function(_, start, size, pixels)
+					assert(size == r.Vector2.new(336, 192) and start == r.Vector2.zero)
+					assert(buffer.tostring(pixels) == fs.readFile("assets/portraits/forest.rgba"))
+					atlasReads += 1
+				end,
+			}
+		end,
+	},
 	ProximityPromptService = { Enabled = true },
 	Players = {
 		LocalPlayer = player,
@@ -182,7 +239,7 @@ local services = {
 			return object("Tween")
 		end,
 	},
-	UserInputService = { InputBegan = signal() },
+	UserInputService = { InputBegan = signal(), InputChanged = signal() },
 	GuiService = {},
 	Lighting = object("Lighting"),
 	SoundService = object("SoundService"),
@@ -202,6 +259,11 @@ workspace.Bloomwake = object("Folder")
 workspace.Bloomwake.Nodes = nodes
 workspace.CurrentCamera = { CFrame = r.CFrame.identity }
 local env = {
+	Content = {
+		fromObject = function()
+			return "forest"
+		end,
+	},
 	game = {
 		GetService = function(_, k)
 			return services[k]
@@ -242,6 +304,26 @@ local function run(m)
 	e.require = run
 	return luau.load(m.Source, { debugName = m.Name, environment = e })()
 end
+local simulateOffline = services.AssetService
+services.AssetService = nil
+local fallback = run(f.Portrait)(object("Frame"), 4, 1, false, true)
+assert(#fallback.children > 12)
+for _, stripe in fallback.children do
+	assert(stripe.BackgroundColor3 == r.Color3.fromHex("101935"))
+end
+services.AssetService = simulateOffline
+local draw = run(f.Portrait)
+for i = 1, 6 do
+	for _, locked in { true, false } do
+		local picture = draw(object("Frame"), i, 1, false, locked)
+		local tile = picture.children[1]
+		assert(tile.kind == "ImageLabel" and tile.ImageContent == "forest")
+		assert(tile.ImageColor3.R == (if locked then 0 else 1))
+		assert(tile.ImageRectOffset == r.Vector2.new((i - 1) % 3 * 112, math.floor((i - 1) / 3) * 96))
+	end
+end
+assert(atlasReads == 1)
+print("Emerald Forest: 6 embedded portraits, shared RGBA data, concealed silhouettes and offline fallback passed")
 run(f.Main)
 local C = run(RS.Bloom.Catalog)
 local R = require("../src/server/Rules")(C)
@@ -252,30 +334,17 @@ local function send(id, discovery)
 end
 local function click(name)
 	local canvas = player.PlayerGui.children[1].children[1]
-	local menu
-	for _, o in canvas.children do
-		if o.Name == "Shortcuts" then
-			menu = getButton(o, "Menu")
-		end
-	end
-	if name == "Journal" and menu.Parent.Visible ~= false then
-		menu.Activated:fire()
-	end
-	if table.find({ "Trade", "Options", "Map", "Market", "Training", "Fuse" }, name) then
-		local tabs = menu.Parent.Parent
-		for _, o in tabs.children do
-			if o.Name == "FieldKit" then
-				getButton(o, "Menu").Activated:fire()
-			end
+	local panel, keys
+	for _, obj in canvas.children do
+		if obj.Name == "FieldKit" then
+			panel = obj
+		elseif obj.Name == "Shortcuts" then
+			keys = obj
 		end
 	end
 	if name == "Journal" then
-		for _, o in canvas.children do
-			if o.Name == "FieldKit" then
-				getButton(o, "Index").Activated:fire()
-				return
-			end
-		end
+		getButton(if panel.Visible then panel else keys, "Index").Activated:fire()
+		return
 	end
 	local button = assert(getButton(player.PlayerGui, name), "Missing button " .. name)
 	button.Activated:fire()
@@ -301,7 +370,15 @@ if require("@lune/process").env.HUD_PREVIEW == "1" then
 	update:fire(state, 0, 0, 1, nil, nil, { 0, 0, 0 })
 	heart:fire(0.1)
 	snap(canvas, "HUD")
-	click("Menu")
+	player.attrs.Training = "Sprint"
+	state.sprint = 14
+	state.sprintXP = 327
+	heart:fire(0.1)
+	snap(canvas, "Training")
+	player.attrs.Training = ""
+	heart:fire(0.1)
+	click("Journal")
+	click("Map")
 	snap(canvas, "Menu")
 	click("Bag")
 	snap(canvas, "Backpack")
@@ -369,7 +446,13 @@ do
 		local centre = compass.Position.X.Scale * w + compass.Position.X.Offset
 		local radius = compass.Size.X.Offset * scale(compass) * 0.5
 		assert(centre + radius <= w - 5)
-		assert(not find(canvas, "Inventory") and not find(canvas, "PetsShortcut") and not find(canvas, "BagShortcut"))
+		assert(
+			not getButton(canvas, "Menu")
+				and not getButton(canvas, "Pets")
+				and not find(canvas, "Inventory")
+				and not find(canvas, "PetsShortcut")
+				and not find(canvas, "BagShortcut")
+		)
 		local edge = w - 10
 		for _, v in keys.children do
 			if v.kind == "TextButton" and v.Visible ~= false then
@@ -413,7 +496,7 @@ do
 	canvas.AbsoluteSize = saved
 	canvas:GetPropertyChangedSignal("AbsoluteSize"):fire()
 	click("Gear")
-	click("Upgrade  •  45 nectar")
+	click("Upgrade  •  350 nectar")
 	assert(action.sent[1] == "Buy" and action.sent[2] == "Boots")
 	p.Boots = 0
 	services.UserInputService.InputBegan:fire({ KeyCode = r.Enum.KeyCode.B }, false)
@@ -434,15 +517,31 @@ do
 	heart:fire(0.1)
 	assert(has("No Divine"))
 	nodes.Egg1.attrs.BurnAt = 1023
-	nodes.attrs.HotNest = 1
+	nodes.Egg1.attrs.Source = 0
+	assert(crown.cf ~= r.CFrame.new(7, 8, 2))
+	local pivot = player.Character.HumanoidRootPart
+	local home = pivot.Position
+	pivot.Position = r.Vector3.new(0, 4, -140)
+	nodes.Door1.attrs.MotherUntil = 1016
+	nodes.Door1.attrs.MotherAlive = true
+	nodes.Door1.attrs.Temperature = 88
 	heart:fire(0.1)
-	assert(has("22s") and has("Emerald Forest") and crown.cf ~= r.CFrame.new(7, 8, 2))
+	assert(has("22s") and has("Emerald Forest"))
 	p.reduced = true
 	heart:fire(0.1)
 	assert(crown.cf == r.CFrame.new(7, 8, 2))
 	p.reduced = false
+	nodes.Door1.attrs.MotherAlive = false
+	nodes.Door1.attrs.MotherUntil = 999
+	nodes.Door1.attrs.Temperature = 102
+	heart:fire(0.1)
+	assert(nodes.Mother1.cf.Position.Y < -30)
+	pivot.Position = home
+	nodes.Door1.attrs.MotherAlive = true
+	heart:fire(0.1)
+	assert(nodes.Mother1.cf.Position.Y > -1)
 	nodes.Egg1.attrs.Burnt = true
-	nodes.attrs.HotNest = 0
+	nodes.Egg1.attrs.BurnAt = nil
 	heart:fire(0.1)
 	assert(has("Nest lost"))
 	nodes.Egg1.attrs.Burnt = nil
@@ -495,25 +594,42 @@ do
 	print("Market Walk: Shop, Index, Sell, auto-close and 53 moving fusion components passed")
 end
 do
-	local equipment = { nodes.Train, nodes.Sprint, nodes.Tempo }
-	for _, pad in equipment do
-		assert(#pad.children > 5)
-		pad.attrs.Exercise = 1000.78
-	end
-	heart:fire(0.1)
-	for _, pad in equipment do
-		for _, v in pad.children do
-			assert(v.CFrame ~= v.start)
+	for n = 1, 6 do
+		update:fire(p, 0, 0, n, nil, nil, { 0, 0, 0 })
+		for i = 1, 6 do
+			for _, kind in { "Sprint", "Tempo" } do
+				local pad = nodes[kind .. i]
+				assert(#pad.children == (if i == n then 2 else 0))
+			end
 		end
 	end
-	p.reduced = true
-	heart:fire(0.1)
-	for _, pad in equipment do
-		for _, v in pad.children do
-			assert(v.CFrame == v.start)
+	send()
+	for _, kind in { "Sprint", "Tempo" } do
+		local pad = nodes[kind .. "1"]
+		local kit, prompt = pad.children[1], pad.children[2]
+		prompt.Triggered:fire()
+		assert(action.sent[1] == "Workout" and action.sent[2] == kind)
+		local pieces = {}
+		for _, v in kit.children do
+			if v.attrs.Equipment == kind then
+				pieces[v] = v.CFrame
+			end
 		end
+		assert(next(pieces))
+		pad.attrs.Exercise = 1000.67
+		heart:fire(0.1)
+		for v, ref in pieces do
+			assert(v.CFrame ~= ref)
+		end
+		p.reduced = true
+		heart:fire(0.1)
+		for v, ref in pieces do
+			assert(v.CFrame == ref)
+		end
+		pad.attrs.Exercise = nil
+		p.reduced = false
 	end
-	p.reduced = false
+	print("All 6 clients see just two local machines and prompts on their own plot")
 	local marker = object("Part")
 	marker.Position = r.Vector3.new(0, 4, 0)
 	marker.Name = "Warden"
@@ -527,7 +643,7 @@ do
 	marker.Parent = nil
 	table.remove(nodes.children, table.find(nodes.children, marker))
 	heart:fire(0.1)
-	print("Gym and fire: three moving machines, rest transforms, reduced motion and hazard culling passed")
+	print("Gym and fire: two moving machines, rest transforms, reduced motion and hazard culling passed")
 end
 do
 	local egg = nodes.Egg28
@@ -608,8 +724,10 @@ do
 	workspace.GetServerTimeNow = function()
 		return at
 	end
-	for _, key in { "Train", "Tempo", "Sprint" } do
-		nodes[key].Interact.PromptButtonHoldBegan:fire(player)
+	for _, key in { "Tempo", "Sprint" } do
+		player.attrs.Training = key
+		player.attrs.WorkoutAt = at
+		services.RunService.PreAnimation:fire()
 		at += 0.11
 		services.RunService.PreSimulation:fire()
 		assert(
@@ -635,16 +753,23 @@ do
 	player.Character.RightShoulder = nil
 	player.Character.DynamicShoulder = modern
 	player.Character.RightKnee = constraint("RightLowerLeg")
-	for _, kind in { "Train", "Tempo", "Sprint" } do
+	for _, kind in { "Tempo", "Sprint" } do
 		at += 2.1
-		player.attrs[kind .. "At"] = at
-		player:GetAttributeChangedSignal(kind .. "At"):fire()
-		at += 0.5
+		player.attrs.WorkoutAt = at
+		player.attrs.Training = kind
+		services.RunService.PreAnimation:fire()
+		at += 23.51
 		services.RunService.PreSimulation:fire()
 		assert(modern.Transform ~= r.CFrame.identity, "Missing " .. kind .. " on R15")
 		services.RunService.PreAnimation:fire()
 		assert(modern.Transform == r.CFrame.identity)
 	end
+	services.UserInputService.InputBegan:fire({ KeyCode = r.Enum.KeyCode.W }, false)
+	assert(action.sent[1] == "EndWorkout")
+	player.attrs.Training = ""
+	services.RunService.PreAnimation:fire()
+	services.RunService.PreSimulation:fire()
+	assert(modern.Transform == r.CFrame.identity)
 	local visitor = object("Player")
 	visitor.CharacterAdded = signal()
 	local remote = constraint("LeftUpperArm")
@@ -655,8 +780,9 @@ do
 	}
 	remote.Name = "LeftShoulder"
 	services.Players.PlayerAdded:fire(visitor)
-	visitor.attrs.TrainAt = at
-	visitor:GetAttributeChangedSignal("TrainAt"):fire()
+	visitor.attrs.Training = "Tempo"
+	visitor.attrs.WorkoutAt = at
+	services.RunService.PreAnimation:fire()
 	at += 0.26
 	services.RunService.PreSimulation:fire()
 	assert(remote.Transform ~= r.CFrame.identity)
@@ -671,6 +797,7 @@ do
 	print("Embedded strike: shoulder wind-up, release, restoration and reduced motion passed")
 end
 click("Journal")
+assert(not getButton(player.PlayerGui, "3D view"))
 click("Track this species")
 send(1)
 R.hatch(p, 1)
@@ -678,18 +805,18 @@ send(0, 1)
 click("Journal")
 click("Unequip")
 assert(action.sent[1] == "Equip" and action.sent[2] == 1)
-click("Evolve   •   25 nectar")
+click("Evolve   •   45 nectar")
 assert(action.sent[1] == "Evolve" and action.sent[2] == 1)
 for _ = 1, 8 do
 	click("›")
 end
-click("Training")
-click("Find")
+click("Map")
+click("Boxing  •  0")
 heart:fire(0.1)
-click("Journal")
-click("Market")
+click("Shop")
 click("Buy  •  15 nectar")
 assert(action.sent[1] == "Buy" and action.sent[2] == "Boots")
+click("Map")
 click("Fuse")
 click("Fuse adult DNA   •   60 nectar")
 assert(action.sent[1] == "Fuse")
@@ -698,6 +825,7 @@ assert(not getButton(player.PlayerGui, "Transit"))
 click("Track biome")
 send()
 click("Journal")
+click("Map")
 click("Trade")
 update:fire(p, 0, 0, 1, nil, nil, { 0, 0, 0 }, { sample = 1, token = 23, name = "Test", receive = 2 })
 click("Confirm exchange")
@@ -717,7 +845,7 @@ assert(action.sent[1] == "Equip" and action.sent[2] == 2)
 nodes.Guide.Interact.Triggered:fire()
 send(0, 2)
 click("Journal")
-click("Open 3D study")
+click("3D view")
 click("Back to Index")
 click("×")
 R.command(p, "Equip", 2)
@@ -784,12 +912,13 @@ send()
 assert(nodes.Burrow.Interact.Enabled and not getButton(player.PlayerGui, "End run").Visible)
 click("Journal")
 click("Map")
-click("Pets")
+click("Bag")
+click("Manage")
 click("Favorite")
 assert(action.sent[1] == "Favorite")
 click("Lock")
 assert(action.sent[1] == "Lock")
-click("Place")
+click("Remove")
 assert(action.sent[1] == "Place")
 click("Name")
 click("All")

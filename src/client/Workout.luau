@@ -10,7 +10,15 @@ local endpoints = {
 local targets = { Waist = { "Core", 0 }, RootJoint = { "Base", 0 }, Root = { "Base", 0 }, Neck = { "Neck", 0 } }
 for _, d in { "Left", "Right" } do
 	for part, role in
-		{ UpperArm = "Shoulder", Arm = "Shoulder", LowerArm = "Elbow", UpperLeg = "Hip", Leg = "Hip", LowerLeg = "Knee", Foot = "Ankle" }
+		{
+			UpperArm = "Shoulder",
+			Arm = "Shoulder",
+			LowerArm = "Elbow",
+			UpperLeg = "Hip",
+			Leg = "Hip",
+			LowerLeg = "Knee",
+			Foot = "Ankle",
+		}
 	do
 		endpoints[d .. part] = d .. role
 		targets[d .. role] = { role, if d == "Left" then -1 else 1 }
@@ -30,7 +38,10 @@ function W.bind(character)
 		end
 		local target = targets[joint]
 		if target and (not found[joint] or upgraded) then
-			local basis = if upgraded and obj.Attachment0 then obj.Attachment0.CFrame else obj.C0
+			if upgraded and not obj.Attachment0 then
+				continue
+			end
+			local basis = if upgraded then obj.Attachment0.CFrame else obj.C0
 			found[joint] = { motor = obj, axes = basis.Rotation, key = target[1], side = target[2] }
 		end
 	end
@@ -44,15 +55,36 @@ local function ease(x)
 	return x * x * (3 - 2 * x)
 end
 local function pose(kind, joint, side, hand, u, age)
-	if kind == "Tempo" and age >= 0.46 then
-		hand = -hand
-		u = (age - 0.46) / 0.29
+	if kind == "Tempo" then
+		local beat = age % 0.92
+		hand = if beat < 0.46 then 1 else -1
+		local phase = beat % 0.46
+		local drive = ease((phase - 0.08) / 0.18) * (1 - ease((phase - 0.26) / 0.19))
+		local recoil = math.sin(math.pi * phase / 0.46) ^ 2
+		local reach = if side == hand then drive else 0
+		local cross = if hand == -1 then 1.1 else 0.94
+		if joint == "Shoulder" then
+			return 0.61 + 0.98 * reach + 0.04 * recoil, side * 0.18 * reach, -0.13 * side
+		elseif joint == "Elbow" then
+			return 1.51 - 1.42 * reach, 0, 0
+		elseif joint == "Core" then
+			return -0.1 - 0.16 * drive, 0.48 * drive * hand * cross, 0.075 * math.sin(beat * math.pi / 0.46)
+		elseif joint == "Neck" then
+			return 0.055 + 0.12 * drive, -0.39 * drive * hand, 0
+		elseif joint == "Hip" then
+			return 0.18 + 0.21 * side - reach * 0.24, -0.22 * drive * hand, 0.07 * side
+		elseif joint == "Knee" then
+			return -0.31 - 0.15 * recoil + 0.16 * reach, 0, 0
+		elseif joint == "Ankle" then
+			return 0.13 - 0.18 * reach, 0, 0
+		end
+		return 0, 0, 0
 	end
 	local push = ease((u - 0.39) / 0.61)
 	local load = math.sin(math.pi * math.min(1, u)) ^ 2
 	local follow = math.sin(math.pi * math.clamp((u - 1) / 0.42, 0, 1))
 	if kind == "Sprint" then
-		local phase = age * 16.8
+		local phase = age * 16.8 + 0.11 * math.sin(age * 33.6)
 		local stride = math.sin(phase) * side
 		if joint == "Shoulder" then
 			return -0.87 * stride + 0.08, 0, 0.14 * side
@@ -66,22 +98,6 @@ local function pose(kind, joint, side, hand, u, age)
 			return -0.24, 0.18 * math.sin(phase), 0.06 * math.cos(phase)
 		elseif joint == "Neck" then
 			return 0.18, -0.13 * math.sin(phase), 0
-		end
-	elseif kind == "Train" then
-		local lift = ease((u - 0.26) / 0.74) * (1 - ease((u - 1.24) / 0.78))
-		local dip = math.sin(math.pi * math.min(1, u * 1.14)) ^ 2
-		if joint == "Shoulder" then
-			return 0.89 + 1.93 * lift + 0.06 * follow, 0, side * (0.35 - 0.13 * lift)
-		elseif joint == "Elbow" then
-			return 1.54 * (1 - lift) + 0.11, 0, 0
-		elseif joint == "Hip" then
-			return 0.65 * dip, 0, 0.085 * side
-		elseif joint == "Knee" then
-			return -0.94 * dip, 0, 0
-		elseif joint == "Core" then
-			return -0.26 * dip + 0.10 * lift, 0, 0
-		elseif joint == "Neck" then
-			return 0.13 * dip + 0.07 * lift, 0, 0
 		end
 	else
 		local swing = 0.53 * push - 0.43 * load - 0.09 * follow
@@ -106,8 +122,8 @@ local function pose(kind, joint, side, hand, u, age)
 	return 0, 0, 0
 end
 
-local impact = { Train = 0.60, Sprint = 0.88, Tempo = 0.30 }
-local length = { Train = 1.38, Sprint = 1.98, Tempo = 1.12 }
+local impact = { Sprint = 0.88, Tempo = 0.26 }
+local length = { Sprint = math.huge, Tempo = math.huge }
 function W.create(character, kind, at, hand, punchDuration)
 	local joints = W.bind(character)
 	local scale = impact[kind] or math.max(0.08, punchDuration)
@@ -128,9 +144,8 @@ function W.apply(g, now, offsets)
 	end
 	local u = age / g.impact
 	local kind = g.kind
-	local weight = ease(age / math.min(g.impact * 0.34, 0.13)) * ease(
-		(g.duration - age) / math.min(g.impact * 1.1, 0.29)
-	)
+	local weight = ease(age / math.min(g.impact * 0.34, 0.13))
+		* ease((g.duration - age) / math.min(g.impact * 1.1, 0.29))
 	for _, v in g.joints do
 		local joint = v.motor
 		if not joint.Parent then
@@ -146,10 +161,8 @@ function W.apply(g, now, offsets)
 		local x, y, z = pose(kind, v.key, side, g.hand, u, age)
 		local dy = 0
 		if v.key == "Base" or (v.key == "Core" and not g.joints.Waist) then
-			if kind == "Train" then
-				dy = -0.38 * math.sin(math.pi * math.min(1, u * 1.14)) ^ 2
-			elseif kind == "Sprint" then
-				dy = 0.17 * math.sin(age * 16.8) ^ 2
+			if kind == "Sprint" then
+				dy = 0.19 * math.sin(age * 16.8) ^ 2 - 0.06
 			elseif kind == "Tempo" then
 				dy = -0.10 + 0.08 * math.cos(age * 13.65)
 			end

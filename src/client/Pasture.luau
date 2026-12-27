@@ -37,6 +37,9 @@ return function(t, center, plot, slot, reduced)
 		u = u - 0.61 * math.sin(tau * u) / tau
 	end
 	local point, tangent = path(n, plot, u)
+	-- Offset individual lanes without changing the shared order around the meadow.
+	local variation = if reduced then 0 else 0.052 * math.sin(t * 0.92 + slot * 2.7 + plot)
+	point *= 1 + variation
 	local foot = center + point
 	local speed = if reduced then 0 else tangent.Magnitude * rate / span
 	local look = if reduced then -point else tangent

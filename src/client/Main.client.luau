@@ -29,10 +29,11 @@ local gui = new("ScreenGui", player:WaitForChild("PlayerGui"), {
 local canvas = new("Frame", gui, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 local hud = frame(canvas, 12, 10, 242, 41, "173954", 15)
 hud.Name = "Wallet"
+local income = text(hud, "", 82, 23, 85, 16, 12, "9DFF9C", true)
 local hudScale = new("UIScale", hud, {})
 W.icon(hud, "Money", 57, 7, 26)
 W.icon(hud, 2, 164, 7, 26)
-local wallet = text(hud, "0", 86, 4, 78, 33, 16, "FFE184", true)
+local wallet = text(hud, "0", 86, 2, 78, 22, 16, "FFE184", true)
 local muscle = text(hud, "1", 192, 4, 48, 33, 16, "BCFFA1", true)
 local event = frame(canvas, 0, 10, 146, 41, "173954", 15)
 event.AnchorPoint = Vector2.new(1, 0)
@@ -84,8 +85,9 @@ panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.5)
 panel.Visible = false
 panel.Name = "FieldKit"
+local ribbon = frame(panel, 4, 4, 584, 50, "2AB9FF", 16)
 local panelScale = new("UIScale", panel, {})
-local keys = new("Frame", canvas, { Name = "Shortcuts", BackgroundTransparency = 1, Size = px(121, 156) })
+local keys = new("Frame", canvas, { Name = "Shortcuts", BackgroundTransparency = 1, Size = px(121, 101) })
 local keysScale = new("UIScale", keys, {})
 local p, carrying, charge, plot = nil, 0, 0, 0
 local seals = { 0, 0, 0 }
@@ -107,7 +109,7 @@ local function shortcut(caption, destination, iconName, y, color)
 end
 local shopButton = shortcut("Shop", "Market", "Market", 0, "86EC40")
 local indexButton = shortcut("Index", "Journal", "Journal", 55, "43D8FF")
-local menuButton = shortcut("Menu", "Menu", "Menu", 110, "A9AAF9")
+
 local backpack = button(hud, "", 0, 0, 45, 41, function()
 	inventory.filterBag("All")
 	open("Bag")
@@ -148,7 +150,7 @@ cross.TextSize = 29
 cross.TextColor3 = hex("FFFFFF")
 local offer = {}
 local tabs = {}
-for i, name in { "Pets", "Bag", "Journal", "Menu" } do
+for i, name in { "Bag", "Journal", "Map", "Options" } do
 	tabs[name] = button(panel, if name == "Journal" then "Index" else name, 14 + (i - 1) * 92, 10, 85, 39, function()
 		if name == "Bag" then
 			inventory.filterBag("All")
@@ -185,12 +187,13 @@ local function announce(msg, id)
 		toastTween:Cancel()
 		toastTween = nil
 	end
+	local training = (player:GetAttribute("Training") or "") ~= ""
 	local destination = if panel.Visible
 		then UDim2.new(0.5, 0, 0, if canvas.AbsoluteSize.Y < 460 then 41 else 52)
-		else UDim2.new(0.5, 0, 1, -81)
+		else UDim2.new(0.5, 0, 1, if training then -114 else -81)
 	toast.Position = destination
 	if not p.reduced and not panel.Visible then
-		toast.Position = UDim2.new(0.5, 0, 1, -67)
+		toast.Position = destination + px(0, 12)
 		toastTween = Tween:Create(toast, TweenInfo.new(0.18), { Position = destination })
 		toastTween:Play()
 	end
@@ -200,9 +203,12 @@ local function announce(msg, id)
 		end
 	end)
 end
-local function portrait(parent, id, x, y, w, pet, small)
+local function portrait(parent, id, x, y, w, pet, small, masked)
 	local box = new("Frame", parent, { Size = px(w, w * 13 / 15), Position = px(x, y), BackgroundTransparency = 1 })
-	local tag = draw(box, id, if pet then pet.stage else 1, pet and pet.aura)
+	local tag = draw(box, id, if pet then pet.stage else 1, pet and pet.aura, masked)
+	if masked then
+		return
+	end
 	if companions[id] and not small then
 		companions[id].preview(box, tag)
 	end
@@ -298,122 +304,120 @@ local function journal()
 	local realm = C.realm(selected)
 	local group = C.departments[realm]
 	local name = if realm == 8 then "Fusion" else C.realms[realm].name
-	button(body, "‹", 0, 0, 46, 40, function()
-		selected = C.departments[(realm + 6) % 8 + 1][1]
-		render()
-	end, "AFDCEF")
 	local have, total = C.completion(p, realm)
-	text(body, name, 46, 0, 202, 23, 16)
-	text(
-		body,
-		if realm == 8
-			then "Hybrid collection"
-			elseif have == total then "★  Plot crest earned"
-			else have .. "/" .. total .. "  •  Earn a plot crest",
-		46,
-		21,
-		202,
-		19,
-		12,
-		"FFED99"
-	)
-	button(body, "›", 248, 0, 46, 40, function()
-		selected = C.departments[realm % 8 + 1][1]
-		render()
-	end, "AFDCEF")
+	local tint = if realm == 8 then "EA94FF" else C.realms[realm].color
+	local banner = frame(body, 0, 0, 294, 35, "25385B", 9)
+	text(banner, name, 37, 0, 220, 35, 19, tint)
+	for _, step in { -1, 1 } do
+		button(banner, if step == -1 then "‹" else "›", if step == -1 then 0 else 258, 0, 36, 35, function()
+			selected = C.departments[(realm - 1 + step) % 8 + 1][1]
+			render()
+		end, tint).TextSize =
+			24
+	end
 	for n, id in group do
-		local x, y = (n - 1) % 3 * 99, 49 + math.floor((n - 1) / 3) * 110
+		local x, y = (n - 1) % 3 * 99, 43 + math.floor((n - 1) / 3) * 93
 		local owned = p.pets[tostring(id)]
-		local cell = button(body, "", x, y, 94, 105, function()
+		local rarity = C.species[id][2]
+		local cell = button(body, "", x, y, 94, 86, function()
 			selected = id
 			render()
-		end, if owned then inventory.palette[C.species[id][2]] else "204B77", id == selected)
-		portrait(cell, id, 15, 7, 64, owned, true)
-		text(cell, C.species[id][1], 1, 66, 92, 35, 13, if owned then "FFFFFF" else "ACCCEB")
+		end, inventory.palette[rarity], id == selected)
+		cell.Name = "Card" .. id
+		portrait(cell, id, 15, 4, 64, owned, true, not owned)
+		local caption = if owned then C.species[id][1] else "???"
+		text(cell, caption, 1, 57, 92, 28, if owned then 12 else 16)
 		if owned then
-			text(cell, "✓", 73, 1, 18, 18, 15, "ADFF80")
+			text(cell, "✓", 73, 1, 18, 18, 15, "B0FF86")
 		end
+	end
+	local rail = frame(body, 0, 230, 294, 36, "0B1731", 9)
+	if have > 0 then
+		frame(rail, 3, 3, 288 * have / total, 30, "72E72B", 7)
+	end
+	if have == total and realm ~= 8 and bit32.band(p.claimed or 0, 2 ^ (realm - 1)) == 0 then
+		button(rail, "Claim crest   +" .. (60 * realm), 1, 0, 292, 36, function()
+			send("Claim", realm)
+		end, "A4FA36")
+	else
+		text(
+			rail,
+			if have == total then "★  Collection complete" else have .. " / " .. total .. "   rescued",
+			0,
+			0,
+			294,
+			36,
+			17
+		)
 	end
 	local info = frame(body, 304, 0, 256, 266, "1B374B")
 	if body.Size.X.Offset < 400 then
 		info.Position = px(0, 278)
 	end
-	text(info, species[1], 6, 9, 244, 28, 21, "FFF2BF")
-	text(
-		info,
-		(if selected == 19 then "Hybrid" else C.rarity[species[2]])
-			.. "  •  "
-			.. (if selected == 2 and p.trail == 3 then "Fleet +" else species[3]),
-		6,
-		40,
-		244,
-		21,
-		15,
-		"89E9C0"
-	)
-	if companions[selected] then
-		button(info, "Open 3D study", 12, 65, 232, 34, function()
-			open("Study")
-		end, "ADDAED")
-	else
-		text(info, C.abilities[species[3]], 8, 62, 240, 40, 14)
-	end
+	local hero = frame(info, 8, 7, 240, 111, inventory.palette[species[2]], 11)
+	portrait(hero, selected, 66, 8, 108, pet, false, not pet)
+	text(hero, if realm == 8 then "Hybrid" else C.rarity[species[2]], 3, 4, 74, 20, 13)
+	text(info, if pet then species[1] else "???", 4, 121, 248, 27, 21, "FFF2BF")
 	if not pet then
 		local egg = if selected ~= 19 then nodes["Egg" .. selected] else nil
-		local description
-		if selected == 19 then
-			description = "Combine two adult DNA samples at Fuse."
-		elseif egg:GetAttribute("Burnt") then
-			description = "Burnt nest  •  Try next round"
-		elseif egg:GetAttribute("Active") == false then
-			description = "Absent  •  " .. (C.chances[selected] or 100) .. "% per round"
-		else
-			local size = egg:GetAttribute("SizePct") or 100
-			local rate = C.speciesIncome(selected, { stage = 1, variant = egg:GetAttribute("Variant"), size = size })
-				* (1 + p.Habitat)
-			description = string.format("%d%% size   •   +%.2f / 10s", size, rate)
-			if (egg:GetAttribute("ReadyAt") or 0) > workspace:GetServerTimeNow() then
-				description = "Nest recharging"
-			end
+		local description = "Combine adult DNA at Fuse"
+		if egg then
+			description = if egg:GetAttribute("Burnt")
+				then "Nest lost • Try next round"
+				elseif egg:GetAttribute("Active") == false then "Absent • "
+					.. (C.chances[selected] or 100)
+					.. "% per round"
+				elseif (egg:GetAttribute("ReadyAt") or 0) > workspace:GetServerTimeNow() then "Nest recharging"
+				elseif C.sealed(selected) then "Moon + Sun seals required"
+				else (egg:GetAttribute("SizePct") or 100) .. "% size • Rescue to reveal"
 		end
-		text(info, name, 8, 109, 240, 30, 17, "FFDF80")
-		text(info, description, 10, 140, 236, 58, 16)
-		if egg and egg:GetAttribute("Active") == false then
-			text(info, "Check next round", 12, 209, 232, 44, 16, "A7DFFF")
-			return
+		text(info, description, 9, 154, 238, 44, 16, "A7DFFF")
+		if not egg or egg:GetAttribute("Active") ~= false then
+			button(info, "Track this species", 12, 209, 232, 44, function()
+				tracked = selected
+				close()
+			end, "7DF736")
 		end
-		button(info, "Track this species", 12, 209, 232, 44, function()
-			tracked = selected
-			close()
-		end)
 		return
 	end
 	text(
 		info,
-		C.stages[pet.stage] .. "  •  Bond " .. pet.bonds .. "  •  " .. (pet.size or 100) .. "%",
-		7,
-		101,
-		242,
-		26,
-		16
+		C.stages[pet.stage]
+			.. "  •  "
+			.. species[3]
+			.. "  •  Bond "
+			.. pet.bonds
+			.. (if pet.blessed then "  ★" else ""),
+		3,
+		148,
+		250,
+		22,
+		14,
+		"A0FFD0"
 	)
-	button(info, if p.equip == selected then "Unequip" else "Equip", 12, 134, 232, 38, function()
+	button(info, if p.equip == selected then "Unequip" else "Equip", 9, 176, 101, 34, function()
 		send("Equip", selected)
 	end)
+	if companions[selected] then
+		button(info, "3D view", 116, 176, 131, 34, function()
+			open("Study")
+		end, "ADDAED")
+	else
+		text(info, C.abilities[species[3]], 112, 171, 139, 43, 12)
+	end
 	local cost = C.evolution[pet.stage]
-	if cost and (p.bag["5"] or 0) >= 2 then
-		cost -= 10
-	end
 	if cost then
-		button(info, "Evolve   •   " .. cost .. " nectar", 12, 178, 232, 37, function()
+		if (p.bag["5"] or 0) >= 2 then
+			cost -= 10
+		end
+		button(info, "Evolve   •   " .. cost .. " nectar", 9, 219, 238, 38, function()
 			send("Evolve", selected)
-		end, "FFDA83")
-	end
-	if pet.bonds >= 3 then
-		button(info, if pet.aura then "Hide aura" else "Rose aura", 12, 221, 232, 36, function()
+		end, "FFCD48")
+	elseif pet.bonds >= 3 then
+		button(info, if pet.aura then "Hide aura" else "Show aura", 9, 219, 238, 38, function()
 			send("Aura", selected)
-		end, "FFA8D4")
-	elseif selected ~= 19 then
+		end, "FF9ADA")
+	else
 		text(info, "Bond 3 unlocks the rose aura", 10, 218, 236, 40, 13, "FFC4E1")
 	end
 end
@@ -519,7 +523,16 @@ local function map()
 		elseif not p.pets["2"] then "Bushfox trail    /    Bring home the egg from Forest nest 2"
 		else "Bushfox trail    /    " .. lights .. " of 3    •    " .. C.course[lights + 1]
 	text(body, hint, 4, 141, 552, 39, 15, "A5FFCF")
-	text(body, "Follow the compass through open gates. Use EVAC to return home.", 10, 180, 540, 50, 15, "FFDD98")
+	for i, caption in { "Boxing  •  " .. p.tempo, "Speed  •  " .. p.sprint, "Trade", "Fuse" } do
+		button(body, caption, (i - 1) * 142, 181, 134, 39, function()
+			if i >= 3 then
+				open(if i == 3 then "Trade" else "DNA Lab")
+			else
+				tracked = if i == 1 then "Tempo" else "Sprint"
+				close()
+			end
+		end, if i <= 2 then "FFC962" else "C4AEFF")
+	end
 	button(body, "Track plot " .. plot, 0, 231, 266, 36, function()
 		tracked = 0
 		close()
@@ -598,60 +611,8 @@ local function trade()
 		end)
 	end
 end
-local function menu()
-	for n, k in { "Market", "Map", "Training", "DNA Lab", "Trade", "Options" } do
-		local x, y = (n - 1) % 3 * 190, math.floor((n - 1) / 3) * 110
-		local tile = button(body, if k == "DNA Lab" then "Fuse" else k, x, y, 180, 99, function()
-			open(k)
-		end, if k == "Training" then "A7EFBC" else "BAE8FF")
-		tile.TextYAlignment = Enum.TextYAlignment.Bottom
-		new("UIPadding", tile, { PaddingBottom = UDim.new(0, 12) })
-		W.icon(tile, ({ "Market", 6, 2, 5, 3, "Options" })[n], 66, 12, 48)
-	end
-	text(
-		body,
-		C.count(p)
-			.. "/"
-			.. #C.species
-			.. " saved     •     +"
-			.. string.format("%.2f", C.income(p))
-			.. " nectar / 10s",
-		0,
-		225,
-		560,
-		34,
-		16,
-		"FFF2BD"
-	)
-end
-local function training()
-	local entries = {
-		{ "Power", p.strength, 999, "Train", (2 + p.strength) .. " damage" },
-		{ "Punch speed", p.tempo, 20, "Tempo", string.format("%.1f hits/s", 1 / C.strikeDelay(p)) },
-		{ "Run speed", p.sprint, 20, "Sprint", string.format("%.1f studs/s", C.speed(p)) },
-	}
-	for n, row in entries do
-		local box = frame(body, 0, (n - 1) * 90, 560, 80, "1B374B")
-		text(box, row[1], 15, 7, 173, 29, 18, nil, true)
-		text(box, row[5], 15, 37, 173, 30, 15, "A8FAE2", true)
-		text(box, "Level " .. row[2] .. " / " .. row[3], 186, 9, 210, 26, 15)
-		local rail = frame(box, 194, 45, 190, 10, "113451", 5)
-		local meter = new(
-			"Frame",
-			rail,
-			{ Size = UDim2.fromScale(row[2] / row[3], 1), BackgroundColor3 = hex("8FF586"), BorderSizePixel = 0 }
-		)
-		W.curve(meter, 5)
-		button(box, "Find", 416, 17, 126, 46, function()
-			tracked = row[4]
-			close()
-		end)
-	end
-end
 local pages = {
-	Menu = menu,
-	Training = training,
-	Pets = function()
+	Manage = function()
 		inventory.pets(
 			body,
 			p,
@@ -672,7 +633,7 @@ local pages = {
 	Bag = function()
 		inventory.bag(body, p, send, render, portrait, function(id)
 			selected = id
-			open("Pets")
+			open("Manage")
 		end)
 	end,
 	Study = study,
@@ -690,13 +651,29 @@ render = function()
 	end
 	local focus = Gui.SelectedObject
 	if focus and focus:IsDescendantOf(body) then
-		Gui.SelectedObject = tabs[page] or tabs.Menu
+		Gui.SelectedObject = tabs[page] or tabs.Bag
 	end
 	clearPage()
 	title.Text = number(p.nectar) .. " N"
+	ribbon.BackgroundColor3 = hex(({
+		Bag = "FFAE30",
+		Manage = "FFAE30",
+		Map = "34D399",
+		Options = "B092FF",
+		Market = "91D845",
+		Sell = "FF664D",
+		["DNA Lab"] = "DF4EE7",
+	})[page] or "2AB9FF")
 	for name, b in tabs do
 		b.BackgroundColor3 = hex(
-			if name == (if tabs[page] then page elseif page == "Study" then "Journal" else "Menu")
+			if name
+					== (
+						if tabs[page]
+							then page
+							elseif page == "Study" then "Journal"
+							elseif page == "Manage" then "Bag"
+							else ""
+					)
 				then "A1F686"
 				else "91C9E9"
 		)
@@ -707,17 +684,18 @@ end
 local stacked = false
 local function layout()
 	local w, h = canvas.AbsoluteSize.X, canvas.AbsoluteSize.Y
-	local narrow = w < 546 and h > 500 and (page == "Bag" or page == "Pets" or page == "Journal")
+	local narrow = w < 546 and h > 500 and (page == "Bag" or page == "Manage" or page == "Journal")
 	local changed = narrow ~= stacked
 	stacked = narrow
 	local width, height = if narrow then 350 else 592, if narrow then 620 else 344
 	center = UDim2.new(0.5, 0, 0.5, if h < 460 then 16 elseif narrow then 22 else 0)
 	panel.Position = center
 	panel.Size = px(width, height)
+	ribbon.Size = px(width - 8, 50)
 	panelScale.Scale = math.clamp(math.min((w - 22) / width, (h - (if narrow then 72 else 60)) / height), 0.32, 1)
 	if changed then
 		body.Size = if narrow then px(318, 544) else px(560, 266)
-		for i, key in { "Pets", "Bag", "Journal", "Menu" } do
+		for i, key in { "Bag", "Journal", "Map", "Options" } do
 			tabs[key].Position = px(14 + (i - 1) * (if narrow then 69 else 92), 10)
 			tabs[key].Size = px(if narrow then 61 else 85, 39)
 		end
@@ -757,7 +735,7 @@ open = function(name)
 	alert.Visible = false
 	render()
 	if Input.GamepadEnabled then
-		Gui.SelectedObject = tabs[page] or tabs.Menu
+		Gui.SelectedObject = tabs[page] or tabs.Bag
 	end
 end
 -- One compact surface, shared by opening sightings and live nest emergencies.
@@ -783,11 +761,26 @@ secondLink.Activated:Connect(function()
 		tracked = otherAlert
 	end
 end)
+local lastMother
 local seen, expires, hot, ended = nil, 0, 0, 0
-local function report(t, left)
+local function report(t, left, pos)
 	alert.Visible = false
 	local token = nodes:GetAttribute("Sightings")
-	local id = nodes:GetAttribute("HotNest") or 0
+	local id = 0
+	local best = math.huge
+	for i = 1, (nodes:GetAttribute("Depth") or 0) do
+		for _, n in C.departments[i] do
+			local egg = nodes["Egg" .. n]
+			local deadline = egg:GetAttribute("BurnAt")
+			if deadline then
+				local score = (egg.Position - pos).Magnitude + 2 * (deadline - t)
+				if score < best then
+					best = score
+					id = n
+				end
+			end
+		end
+	end
 	if left <= 0 then
 		hot = 0
 		expires = 0
@@ -902,8 +895,7 @@ local function resize()
 end
 canvas:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
--- Local anticipation works without a round trip. The server timestamps
--- completed exercises for everyone, including users who missed the hold event.
+-- Start the door strike locally. Server workout timestamps drive the longer loops.
 local Workout = require(script.Parent:WaitForChild("Workout"))
 local gestures, offsets, bindings = {}, {}, {}
 RunService.PreAnimation:Connect(function()
@@ -929,7 +921,7 @@ RunService.PreSimulation:Connect(function()
 	end
 end)
 local leftPunch = false
-local function startGesture(user, kind, duration, source, serverTime)
+local function startGesture(user, kind, duration, source)
 	if not p or not user.Character or (user == player and (lap or carrying > 0 or panel.Visible)) then
 		return
 	end
@@ -941,19 +933,6 @@ local function startGesture(user, kind, duration, source, serverTime)
 			previous.first = false
 			return
 		end
-		if
-			kind ~= "Punch"
-			and source ~= "hold"
-			and age < duration + 0.28
-			and user == player
-			and next(previous.joints)
-		then
-			return
-		end
-		if kind == "Sprint" and age < previous.duration - 0.24 then
-			previous.duration = age + 1.98
-			return
-		end
 	end
 	local hand = if leftPunch then -1 else 1
 	if user == player and (kind == "Punch" or kind == "Tempo") then
@@ -963,10 +942,7 @@ local function startGesture(user, kind, duration, source, serverTime)
 	if p.reduced then
 		return
 	end
-	local at = if source == "strike"
-		then now - duration * 0.78
-		elseif serverTime and user ~= player then serverTime - duration
-		else now
+	local at = if source == "strike" then now - duration * 0.78 else now
 	local g = Workout.create(user.Character, kind, at, hand, duration)
 	g.first = kind == "Punch" and source == "hold"
 	gestures[user] = g
@@ -978,44 +954,58 @@ local function windup(part, kind)
 			startGesture(player, kind, prompt.HoldDuration, "hold")
 		end
 	end)
-	if kind ~= "Punch" then
-		prompt.Triggered:Connect(function(who)
-			if who == player then
-				startGesture(player, kind, prompt.HoldDuration, "trigger")
-			end
-		end)
-	end
 end
 player:GetAttributeChangedSignal("StrikeAt"):Connect(function()
 	if p then
 		startGesture(player, "Punch", C.strikeDelay(p) * 0.44, "strike")
 	end
 end)
-local exercises = { "Train", "Tempo", "Sprint" }
-local function observe(user)
-	if bindings[user] then
+local function workout()
+	local key = player:GetAttribute("Training")
+	return if key == "Tempo" or key == "Sprint" then key else nil
+end
+-- Sample replicated state so a late join, streamed rig or interrupted session recovers.
+local beatIndex
+RunService.PreAnimation:Connect(function()
+	if not p then
 		return
 	end
-	local links = {}
-	bindings[user] = links
-	for _, kind in exercises do
-		local key = kind .. "At"
-		table.insert(
-			links,
-			user:GetAttributeChangedSignal(key):Connect(function()
-				local at = user:GetAttribute(key)
-				if at and workspace:GetServerTimeNow() - at < 1.5 then
-					startGesture(user, kind, nodes[kind].Interact.HoldDuration, "confirm", at)
+	local now = workspace:GetServerTimeNow()
+	for user in bindings do
+		local kind = user:GetAttribute("Training")
+		local at = user:GetAttribute("WorkoutAt")
+		local g = gestures[user]
+		if (kind == "Tempo" or kind == "Sprint") and at and user.Character and not p.reduced then
+			if not g or g.kind ~= kind or g.at ~= at or user.Character ~= g.character or not next(g.joints) then
+				gestures[user] = Workout.create(user.Character, kind, at, 1, 0.26)
+			end
+			if user == player then
+				local beat = if kind == "Tempo"
+					then math.floor((now - at - 0.26) / 0.46)
+					else math.floor((now - at) * 16.8 / math.pi / 2)
+				if beat >= 0 and beat ~= beatIndex then
+					audio.play(
+						if kind == "Tempo" then "Punch" else "Tread",
+						nil,
+						if kind == "Tempo" then 0.9 else 1.35,
+						0.17
+					)
 				end
-			end)
-		)
+				beatIndex = beat
+			end
+		elseif g and g.kind ~= "Punch" then
+			gestures[user] = nil
+			if user == player then
+				beatIndex = nil
+			end
+		end
 	end
+end)
+local function observe(user)
+	bindings[user] = true
 end
 Players.PlayerAdded:Connect(observe)
 Players.PlayerRemoving:Connect(function(user)
-	for _, link in bindings[user] or {} do
-		link:Disconnect()
-	end
 	bindings[user] = nil
 	gestures[user] = nil
 end)
@@ -1023,12 +1013,26 @@ observe(player)
 for _, user in Players:GetPlayers() do
 	observe(user)
 end
-for _, kind in exercises do
-	windup(nodes[kind], kind)
-end
 for i = 1, 7 do
 	windup(nodes["Door" .. i], "Punch")
 end
+local workoutCard = frame(canvas, 0, 0, 282, 81, "13273E", 14)
+workoutCard.Name = "Workout"
+workoutCard.AnchorPoint = Vector2.new(0.5, 1)
+workoutCard.Position = UDim2.new(0.5, 0, 1, -17)
+workoutCard.Visible = false
+local exerciseTitle = text(workoutCard, "", 13, 4, 179, 25, 18, "FFF080", true)
+local exerciseInfo = text(workoutCard, "", 13, 29, 181, 23, 14, "FFFFFF", true)
+local xpTrack = frame(workoutCard, 13, 57, 171, 11, "071632", 5)
+local xpFill = frame(xpTrack, 0, 0, 1, 11, "67EB56", 5)
+button(workoutCard, "Stop", 195, 15, 76, 51, function()
+	send("EndWorkout")
+end, "FF735A")
+Input.InputChanged:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.Thumbstick1 and input.Position.Magnitude > 0.35 and workout() then
+		send("EndWorkout")
+	end
+end)
 local function toggle()
 	if panel.Visible then
 		close()
@@ -1037,6 +1041,10 @@ local function toggle()
 	end
 end
 Input.InputBegan:Connect(function(input, consumed)
+	if workout() then
+		send("EndWorkout")
+		return
+	end
 	local k = input.KeyCode
 	if lap and k == Enum.KeyCode.ButtonB then
 		send("EndLap")
@@ -1077,17 +1085,21 @@ nodes:WaitForChild("Guide"):WaitForChild("Interact").Triggered:Connect(function(
 		announce("Find nest 2")
 	end
 end)
+local scenery = require(script.Parent.Scenery)
 update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progress, exchangeState, race, combo)
 	offer = exchangeState or {}
+	scenery.equip(slot)
+	if slot ~= plot then
+		nodes["Plot" .. slot].Sign.MaxDistance = 98
+	end
 	local old = p
 	local finished = lap and not race
 	lap = race
 	cancel.Visible = lap ~= nil
-	menuButton.Visible = not lap and id == 0
-	shopButton.Visible = menuButton.Visible
-	indexButton.Visible = menuButton.Visible
+	shopButton.Visible = not lap and id == 0
+	indexButton.Visible = shopButton.Visible
 
-	backpack.Visible = menuButton.Visible
+	backpack.Visible = shopButton.Visible
 	W.reduced = data.reduced
 	if old then
 		if id ~= 0 and carrying == 0 then
@@ -1108,8 +1120,9 @@ update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progre
 			end
 			audio.play(cue)
 		end
-		if old.bank and data.bank < old.bank then
-			audio.play("Collect")
+		if data.nectar > old.nectar and not data.reduced then
+			wallet.TextColor3 = hex("97FF74")
+			Tween:Create(wallet, TweenInfo.new(0.6), { TextColor3 = hex("FFE184") }):Play()
 		end
 		if msg and msg:find("In your garden") then
 			audio.play("Place")
@@ -1134,6 +1147,7 @@ update.OnClientEvent:Connect(function(data, id, cd, slot, msg, discovery, progre
 	seals = progress or seals
 	p, carrying, charge, plot = data, id, cd, slot
 	wallet.Text = number(p.nectar)
+	income.Text = string.format("+%.2f/s", C.income(p) / 10)
 	muscle.Text = tostring(p.strength)
 	quest.Text = if id > 0 then "RUN!  " .. C.species[id][1] .. "  →  Sanctuary" else C.quest(p)
 	quest.TextColor3 = hex(if id > 0 then "FFBCAA" else "E4FEF3")
@@ -1159,7 +1173,7 @@ task.spawn(function()
 		task.wait(2)
 	end
 end)
-local scenery = require(script.Parent.Scenery)
+
 local elapsed, motionTime = 0, 0
 RunService.Heartbeat:Connect(function(dt)
 	motionTime += dt
@@ -1236,7 +1250,7 @@ RunService.Heartbeat:Connect(function(dt)
 		then "Your collection is safe"
 		elseif #special > 0 then table.concat(special, "   •   ")
 		elseif active then pollen .. "   /   " .. seconds .. "s"
-		else "Train at the weights   •   Strike together"
+		else "Train at your plot   •   Break the gate"
 	for i = 1, 7 do
 		board["Lab" .. i].BackgroundTransparency = if left > 0 and i <= opened then 0 else 0.78
 	end
@@ -1253,7 +1267,33 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	audio.tick(p, t, root.Position, left, phase)
 	collapse(t, root.Position, p, left, phase)
-	report(t, left)
+	local kind = workout()
+	workoutCard.Visible = kind ~= nil
+	if kind then
+		if panel.Visible then
+			close()
+		end
+		alert.Visible = false
+		compass.Visible = false
+		courseHUD.Visible = false
+		dash.Visible = false
+		local k = string.lower(kind)
+		local rank = p[k] or 0
+		local fraction = (p[k .. "XP"] or 0) / C.cost(rank)
+		exerciseTitle.Text = (if kind == "Tempo" then "Boxing" else "Running") .. "  •  Lv " .. rank
+		exerciseInfo.Text = (
+			if kind == "Tempo"
+				then string.format("%.1f hits/s", 1 / C.strikeDelay(p))
+				else string.format("%.1f studs/s", C.speed(p))
+		)
+			.. "   "
+			.. math.floor(fraction * 100)
+			.. "%"
+		xpFill.Size = px(math.max(1, fraction * 171), 11)
+		scenery.update(t, root.Position, p.reduced, nil, p.trail or 0, nil)
+		return
+	end
+	report(t, left, root.Position)
 	if canvas.AbsoluteSize.X < 705 then
 		compass.Position = UDim2.new(
 			0.5,
@@ -1274,9 +1314,40 @@ RunService.Heartbeat:Connect(function(dt)
 		and left > 0
 		and closeGate == true
 	if courseHUD.Visible then
+		courseHUD.BackgroundColor3 = hex("214C8F")
+		healthBar.BackgroundColor3 = hex("FFD262")
 		local hp = gate:GetAttribute("Health") or C.durability[depth + 1]
 		courseText.Text = C.realms[depth + 1].name .. "  •  " .. hp .. " HP"
 		healthBar.Size = px(238 * hp / C.durability[depth + 1], 8)
+	end
+	local zone = math.floor((-root.Position.Z - C.gate(1)) / 112) + 1
+	if zone ~= lastMother then
+		lastMother = nil
+	end
+	if
+		zone >= 1
+		and zone <= depth
+		and left > 0
+		and not closeGate
+		and not lap
+		and not panel.Visible
+		and not toast.Visible
+	then
+		local door = nodes["Door" .. zone]
+		local temp = door:GetAttribute("Temperature") or 24
+		local expiry = door:GetAttribute("MotherUntil")
+		local alive = door:GetAttribute("MotherAlive") ~= false
+		if not alive and lastMother == zone then
+			audio.play("Crack", nil, 0.86)
+			announce("Mother lost  •  Faster fire spread")
+		end
+		lastMother = if alive then zone else nil
+		local seconds = if expiry then math.max(0, math.ceil(expiry - t)) else 0
+		courseHUD.Visible = true
+		courseText.Text = temp .. "°C  •  " .. (if alive then "Mother " .. seconds .. "s  +25%" else "Mother lost")
+		courseHUD.BackgroundColor3 = hex(if temp >= 85 then "962E39" elseif temp >= 60 then "AB5027" else "214C8F")
+		healthBar.Size = px(238 * math.min(1, temp / 100), 8)
+		healthBar.BackgroundColor3 = hex(if temp >= 85 then "FF5039" elseif temp >= 60 then "FFAD43" else "95F36D")
 	end
 	local activeLight = if lap
 		then lap.nextPoint
@@ -1341,9 +1412,9 @@ RunService.Heartbeat:Connect(function(dt)
 				break
 			end
 		end
-	elseif tracked == "Sprint" or tracked == "Train" or tracked == "Tempo" then
-		target = nodes[tracked].Position
-		name = if tracked == "Sprint" then "Run speed" elseif tracked == "Tempo" then "Punch speed" else "Power"
+	elseif tracked == "Sprint" or tracked == "Tempo" then
+		target = nodes[tracked .. plot].Position
+		name = if tracked == "Sprint" then "Run speed" else "Boxing"
 		if (target - pos).Magnitude < 7 then
 			tracked = nil
 		end
@@ -1416,7 +1487,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if left > 0 and depth < destination and carrying == 0 then
 		quest.Text = if closeGate
 			then "Strike together • " .. (2 + p.strength) .. " damage per hit"
-			elseif depth == 0 then "Train left • hit the gate"
+			elseif depth == 0 then "Train at your plot"
 			else "Break gate " .. (depth + 1) .. " • " .. C.realms[depth + 1].name
 	end
 	if target ~= final then

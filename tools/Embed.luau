@@ -2,9 +2,7 @@
 local r = require("@lune/roblox")
 local fs = require("@lune/fs")
 return function(game)
-	for _, name in { "Bushfox", "Sporeling", "Golem" } do
-		local data = fs.readFile("assets/" .. name:lower() .. "/" .. name .. ".bfx")
-		assert(data:sub(1, 4) == "BFX2")
+	local function embed(name, data)
 		local folder = r.Instance.new("Folder")
 		folder.Name = name
 		local step = 32000
@@ -19,4 +17,13 @@ return function(game)
 		end
 		folder.Parent = game.ReplicatedStorage
 	end
+
+	for _, name in { "Bushfox", "Sporeling", "Golem" } do
+		local data = fs.readFile("assets/" .. name:lower() .. "/" .. name .. ".bfx")
+		assert(data:sub(1, 4) == "BFX2")
+		embed(name, data)
+	end
+	local pixels = fs.readFile("assets/portraits/forest.rgba")
+	assert(#pixels == 336 * 192 * 4)
+	embed("ForestCards", pixels)
 end

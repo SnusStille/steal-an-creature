@@ -27,7 +27,8 @@ return function(canvas, title)
 		height
 	)
 	emit(
-		'<image xlink:href="../docs/Market.png" width="%d" height="%d" preserveAspectRatio="xMidYMid slice"/>',
+		'<image xlink:href="../docs/%s.png" width="%d" height="%d" preserveAspectRatio="xMidYMid slice"/>',
+		if title == "Training" then "Gym" else "Market",
 		width,
 		height
 	)
@@ -45,6 +46,13 @@ return function(canvas, title)
 		local x = pw * pos.X.Scale + pos.X.Offset - w * anchor.X * scale
 		local y = ph * pos.Y.Scale + pos.Y.Offset - h * anchor.Y * scale
 		emit('<g transform="translate(%g,%g) scale(%g) rotate(%g %g %g)">', x, y, scale, o.Rotation or 0, w / 2, h / 2)
+		if o.kind == "ImageLabel" and o.Name:match("^Art%d") then
+			local dark = o.ImageColor3.R == 0
+			local path = if dark
+				then "portrait-mask-" .. o.Name:sub(4) .. ".png"
+				else "../assets/portraits/" .. o.Name:sub(4) .. ".png"
+			emit('<image xlink:href="%s" width="%g" height="%g"/>', path, w, h)
+		end
 		local radius, edge, pad = child(o, "UICorner"), child(o, "UIStroke"), child(o, "UIPadding")
 		if o.BackgroundColor3 and o.BackgroundTransparency ~= 1 then
 			local fill = color(o.BackgroundColor3)

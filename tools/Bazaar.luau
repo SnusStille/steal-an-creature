@@ -32,7 +32,7 @@ return function(hub, nodes, obj, part, round, oval, beam, prompt)
 	end
 	local function station(key, caption, z, accent)
 		local g = obj(stalls, "Folder", caption)
-		local f = at(27.5, 0, z) * F.Angles(0, -math.pi / 2, 0)
+		local f = at(20.3, 0, z) * F.Angles(0, -math.pi / 2, 0)
 		local root = part(nodes, key, V(1, 1, 1), f * at(0, 2.55, 5), ink)
 		root.Transparency = 1
 		prompt(root, caption, "")

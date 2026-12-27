@@ -1,6 +1,16 @@
 local r = require("@lune/roblox")
 local fs = require("@lune/fs")
 local game = r.deserializePlace(fs.readFile("SaveAnEgg.rbxl"))
+-- Preview from the first player's perspective. Other plots have no equipment.
+for _, kit in game.ReplicatedStorage.Equipment:GetChildren() do
+	local root = game.Workspace.Bloomwake.Nodes[kit.Name .. "1"]
+	for _, piece in kit:GetChildren() do
+		if piece:IsA("BasePart") then
+			piece.CFrame = root.CFrame * piece.CFrame
+			piece.Parent = root
+		end
+	end
+end
 local parts = {}
 for _, p in game.Workspace:GetDescendants() do
 	if p:IsA("BasePart") and p.Transparency < 1 then

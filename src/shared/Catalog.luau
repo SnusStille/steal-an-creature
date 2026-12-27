@@ -49,8 +49,8 @@ C.species = {
 	{ "Eclipse Lynx", 7, "Fleet", "724990", "FF8B57", "FDF18E" },
 	{ "Zenith Seraph", 8, "Gust", "E1A44B", "9AFDFB", "FFFAED" },
 }
-C.price = { Boots = { 15, 45, 95 }, Habitat = { 20, 55, 110 }, Lantern = { 35 } }
-C.evolution = { 25, 80 }
+C.price = { Boots = { 15, 350, 2400 }, Habitat = { 70, 680, 4800 }, Lantern = { 35 } }
+C.evolution = { 45, 460 }
 C.cycle, C.duration, C.goal = 300, 90, 2
 C.radius, C.hatchRadius, C.plots = 145, 50, 6
 C.nests = { { 0, 109 }, { -23, 122 }, { 25, 126 }, { -32, 153 }, { 31, 157 }, { 0, 181 } }
@@ -70,7 +70,7 @@ C.departments = {
 	{ 26, 27, 28 },
 	{ 19 },
 }
-C.durability = { 12, 45, 98, 180, 300, 480, 720 }
+C.durability = { 12, 55, 165, 410, 850, 1550, 2650 }
 C.floorColor = { "65B580", "5D588C", "6D9E66", "93C9DC", "6D4245", "94BCD9", "383157" }
 C.doorMaterials = { "WoodPlanks", "Slate", "DiamondPlate", "Ice", "CorrodedMetal", "Metal", "Basalt" }
 C.round = { open = 286, warn = 30, critical = 10, fall = 7, rise = 7 }
@@ -89,7 +89,7 @@ C.sellable = { 3, 4, 5, 6 }
 C.sellPrice = { [3] = 3, [4] = 6, [5] = 5, [6] = 12 }
 C.bag = {
 	{ "Ember egg", "Eggs", "Open for five nectar. A bonus from rescue combos.", 2 },
-	{ "Training band", "Equipment", "Permanent +1 training gain per band, up to three.", 3 },
+	{ "Training band", "Equipment", "Each band adds 10% training XP. Stack up to three.", 3 },
 	{ "Amber", "Resources", "Spend 3 amber to craft a training band.", 1 },
 	{ "Power plum", "Consumables", "Eat to gain two permanent strength.", 2 },
 	{ "Moon dust", "Evolution", "Spend two for a 10 nectar evolution discount.", 4 },
@@ -151,8 +151,9 @@ function C.clock(t, start)
 	return index, key, left, phase
 end
 function C.speciesIncome(id, pet)
-	local base = pet.stage * (if id <= 19 then 1 else C.realm(id) - 2) + (if (pet.variant or 1) > 1 then 1 else 0)
-	return base * (pet.size or 100) / 100
+	local base = pet.stage * (1 + (C.species[id][2] - 1) * 0.25 + math.max(0, C.realm(id) - 3) * 0.35)
+		+ (if (pet.variant or 1) > 1 then 1 else 0)
+	return math.round(base * (pet.size or 100) * (if pet.blessed then 1.25 else 1)) / 100
 end
 C.rareIds = { 29, 28 }
 C.chances = { [28] = 20, [29] = 8 }
@@ -176,14 +177,18 @@ function C.power(p, ability)
 end
 function C.income(p)
 	local n = 0
-	for key, pet in p.pets do
-		n += C.speciesIncome(tonumber(key), pet)
+	for _, id in p.slots or {} do
+		n += C.speciesIncome(id, p.pets[tostring(id)])
 	end
-	return n * (1 + p.Habitat) + C.power(p, "Bloom")
+	return if n > 0 then n * (1 + p.Habitat) + C.power(p, "Bloom") else 0
 end
-C.trainingLimit = 20
+C.trainingLimit = 50
+function C.cost(level)
+	return 50 + 18 * level + level * level
+end
 function C.strikeDelay(p)
-	return 0.40 - 0.01 * (p.tempo or 0)
+	local level = p.tempo or 0
+	return 0.40 - 0.01 * math.min(level, 20) - 0.002 * math.max(0, level - 20)
 end
 function C.speed(p)
 	local fleet = C.power(p, "Fleet")

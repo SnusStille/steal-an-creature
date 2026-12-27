@@ -24,7 +24,11 @@ function nodes:GetAttribute(k)
 	return self.attrs[k]
 end
 for _, o in world:GetChildren() do
+	if not o:IsA("BasePart") then
+		continue
+	end
 	local p = {
+		CFrame = o.CFrame,
 		Position = o.CFrame.Position,
 		GetAttribute = nodes.GetAttribute,
 		SetAttribute = nodes.SetAttribute,
@@ -76,6 +80,8 @@ local services = {
 					sprint = p.sprint,
 					amber = p.bag["3"],
 					bank = p.bank,
+					blessed = p.pets["1"] and p.pets["1"].blessed,
+					sprintXP = p.sprintXP,
 					slot = p.slots["1"],
 					count = p.catches,
 					egg = egg,
@@ -138,7 +144,7 @@ local function run(m)
 end
 run(d.ServerScriptService.Bloom.Main)
 local function player(id)
-	local root = setmetatable({ Position = V(0, 4, 18) }, {
+	local root = setmetatable({ Anchored = false, Size = V(2, 2, 1), Position = V(0, 4, 18) }, {
 		__newindex = function(self, key, value)
 			if key == "CFrame" then
 				self.Position = value.Position
@@ -147,12 +153,13 @@ local function player(id)
 			end
 		end,
 	})
+	local h = { Health = 100, HipHeight = 2, AutoRotate = true }
 	local ch = {
 		FindFirstChild = function()
 			return root
 		end,
 		FindFirstChildOfClass = function()
-			return { Health = 100 }
+			return h
 		end,
 	}
 	local p = {
@@ -161,6 +168,7 @@ local function player(id)
 		Parent = players,
 		Character = ch,
 		root = root,
+		humanoid = h,
 		SetAttribute = nodes.SetAttribute,
 		attrs = {},
 		Kick = function(_, msg)
@@ -193,25 +201,31 @@ local function walk(plr, x, z)
 end
 nodes.Door1.Interact.Triggered:fire(a)
 assert(nodes.Door1.attrs.Health == 12)
-walk(a, -22, 10)
-nodes.Train.Interact.Triggered:fire(a)
-nodes.Train.Interact.Triggered:fire(a)
-assert(data[a].strength == 2)
-nodes.Sprint.Interact.Triggered:fire(a)
-assert(data[a].sprint == 0)
-walk(a, -23, 30)
-nodes.Sprint.Interact.Triggered:fire(a)
-nodes.Sprint.Interact.Triggered:fire(a)
-assert(data[a].sprint == 1)
-walk(a, -23, -10)
-nodes.Tempo.Interact.Triggered:fire(a)
-assert(data[a].tempo == 1 and data[a].strength == 2)
-assert(
-	a.attrs.TrainAt == nodes.Train.attrs.Exercise
-		and a.attrs.TempoAt == nodes.Tempo.attrs.Exercise
-		and a.attrs.SprintAt == nodes.Sprint.attrs.Exercise
-)
-assert(a.attrs.TrainAt < a.attrs.SprintAt and a.attrs.SprintAt < a.attrs.TempoAt)
+action:fire(a, "Workout", "Sprint")
+assert(not a.root.Anchored)
+local station = nodes.Sprint1.Position
+walk(b, station.X, station.Z)
+action:fire(b, "Workout", "Sprint")
+assert(not b.root.Anchored and not nodes.Sprint1.attrs.Exercise)
+for _, key in { "Sprint", "Tempo" } do
+	local pad = nodes[key .. "1"]
+	walk(a, pad.Position.X, pad.Position.Z)
+	action:fire(a, "Workout", key)
+	action:fire(a, "Workout", key)
+	assert(a.attrs.Training == key and a.root.Anchored and pad.attrs.Exercise == a.attrs.WorkoutAt)
+	for _ = 1, 47 do
+		tick()
+	end
+	assert(data[a][string.lower(key)] == 0)
+	for _ = 1, 7 do
+		tick()
+	end
+	assert(data[a][string.lower(key)] == 1)
+	action:fire(a, "EndWorkout")
+	assert(a.attrs.Training == "" and not a.root.Anchored and not pad.attrs.Exercise)
+end
+assert(data[a].strength == 2 and data[b].strength == 1)
+print("Embedded workout: remote denial, ownership, continuous server XP, cancellation and strength passed")
 assert(not nodes.Transit)
 walk(a, 0, -80)
 walk(b, 0, -80)
@@ -244,7 +258,7 @@ for i = 1, 38 do
 	a.root.Position = V(0, 3, -109 + i * 1.7)
 	tick()
 end
-assert(data[a].count == 1 and data[a].nectar == 15 and data[a].egg == 0)
+assert(data[a].count == 1 and data[a].nectar == 15 and data[a].egg == 0 and data[a].blessed)
 action:fire(a, "Buy", "Boots")
 assert(data[a].boots == 1 and data[a].nectar == 0)
 action:fire(b, "Buy", "Boots")
@@ -327,6 +341,8 @@ print("Embedded server: nest 2, chase, equip, distance gate, all three lights, r
 for _ = 1, 10 do
 	tick()
 end
+assert(data[again].slot == 1)
+action:fire(again, "Place", 1)
 action:fire(again, "Place", 2)
 assert(data[again].tempo == 1 and data[again].sprint == 1)
 assert(data[again].slot == 2 and data[again].strength == 2 and data[again].amber == 2)
@@ -341,17 +357,17 @@ assert(data[again].egg == 0 and data[again].count == 3 and data[again].amber == 
 for _ = 1, 105 do
 	tick()
 end
-local collect = nodes["Collect" .. data[again].plot]
-walk(again, collect.Position.X, collect.Position.Z)
-assert(data[again].bank > 0)
-collect.Interact.Triggered:fire(again)
-assert(data[again].bank == 0)
+local initial = data[again].nectar
+for _ = 1, 102 do
+	tick()
+end
+assert(data[again].nectar > initial and not data[again].bank)
 walk(again, 0, -109)
 assert(nodes.Egg6.attrs.Burnt and not nodes.Egg6.Interact.Enabled and not nodes.Egg6.attrs.Active)
 while now < 1256 do
 	tick()
 end
-assert(nodes.attrs.Phase == "Warning")
+assert(nodes.attrs.Phase == "Warning" and not nodes.Door1.attrs.MotherAlive and nodes.Door1.attrs.Temperature > 100)
 while now < 1276 do
 	tick()
 end
@@ -373,7 +389,12 @@ end
 assert(nodes.attrs.Round == 2 and nodes.attrs.Phase == "Open" and nodes.attrs.Depth == 0 and nodes.Door1.CanCollide)
 assert(data[again].strength == 2 and data[again].amber == 3 and data[again].slot == 2 and data[again].count == 3)
 assert(nodes.Egg1.Interact.Enabled and data[late].count == 0)
-assert(nodes.attrs.Sightings == 8 and nodes.attrs.HotNest == 0 and not nodes.Egg6.attrs.Burnt)
+assert(
+	nodes.attrs.Sightings == 8
+		and nodes.Door1.attrs.MotherAlive
+		and nodes.Door1.attrs.Temperature == 24
+		and not nodes.Egg6.attrs.Burnt
+)
 walk(again, 0, -80)
 nodes.Door1.Interact.Triggered:fire(again)
 assert(nodes.Door1.attrs.Health == 8)
@@ -396,10 +417,47 @@ local balance = data[again].nectar
 action:fire(again, "Sell", 3)
 assert(data[again].amber == 2 and data[again].nectar == balance + 3)
 print("Embedded Sell: remote sale denied, one amber sold at counter")
-print("Embedded gym: distance, three training stations, hold to hit, release and persisted ranks passed")
+print("Embedded gym: distance, private training stations, hold to hit, release and persisted ranks passed")
 print(
-	"Embedded facility: cooperative door, training, EVAC, plot collection, 300 seconds, mid-round arrivals, recall, reset and retention passed"
+	"Embedded facility: cooperative door, training, EVAC, automatic payment, 300 seconds, mid-round arrivals, recall, reset and retention passed"
 )
+-- A cross-deadline rescue uses the state at delivery, not at pickup.
+walk(again, 0, -80)
+nodes.Door1.Interact.Triggered:fire(again)
+assert(nodes.attrs.Depth == 1)
+tick()
+local deadline = nodes.Door1.attrs.MotherUntil
+walk(new, 0, -109)
+while now < deadline - 1.6 do
+	tick()
+end
+assert(nodes.Door1.attrs.MotherAlive)
+pickup:fire(new)
+assert(data[new].egg == 1)
+walk(new, 0, -43)
+assert(not nodes.Door1.attrs.MotherAlive and not data[new].blessed and data[new].count == 1)
+print("Embedded rescue: live blessing, loss in transit and successful orphan return passed")
+local sprint = nodes["Sprint" .. data[again].plot].Position
+walk(again, sprint.X, sprint.Z)
+action:fire(again, "Workout", "Sprint")
+for _ = 1, 16 do
+	tick()
+end
+assert(again.root.Anchored)
+local saved = data[again].sprintXP
+again.humanoid.Health = 0
+tick()
+assert(not again.root.Anchored and again.attrs.Training == "" and again.humanoid.AutoRotate)
+players.PlayerRemoving:fire(again)
+local back = player(10)
+assert(data[back].sprintXP == saved and data[back].sprint == 1)
+tick()
+walk(back, sprint.X, sprint.Z)
+action:fire(back, "Workout", "Sprint")
+assert(back.root.Anchored)
+players.PlayerRemoving:fire(back)
+assert(not back.root.Anchored and not nodes["Sprint" .. data[back].plot].attrs.Exercise)
+print("Workout cleanup: death, player removal and partial XP on rejoin passed")
 services.shutdown()
 print(
 	"Built server script: two simulated players, race, chase, income, invalid movement, rejoin, autosave and close passed"

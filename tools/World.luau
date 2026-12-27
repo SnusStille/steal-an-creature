@@ -515,11 +515,8 @@ return function(game)
 		for i = 0, 11 do
 			block(hub, "Paver seam", s * 10, 0.19, 73 - 13 * i, 10, 0.03, 0.13, "9EBFBA")
 		end
-		for _, z in { -55, -30, 49, 68 } do
-			local f = at(33 * s, 0.2, z)
-			if z == -55 then
-				continue
-			end
+		for _, z in { -18, 30 } do
+			local f = at(34 * s, 0.2, z)
 			round(hub, "Tree well", 6, 0.74, f, steel, "Metal")
 			round(hub, "Turf", 5.65, 0.3, f * at(0, 0.39, 0), "48965D", "Grass")
 			tree(hub, f * at(0, 0.53, 0), 0.82, false)
@@ -573,25 +570,13 @@ return function(game)
 					"Sandstone"
 				)
 			end
-			-- A small collection chest against one gatepost keeps the entrance clear.
-			local chest = m * at(-s * 16.1, 1.58, -3.85) * turn(s * 83)
-			local pad = part(nodes, "Collect" .. id, V(3.35, 1.65, 2.1), chest, "915038", "WoodPlanks")
-			part(hub, "Carved lid", V(3.56, 0.63, 2.23), chest * at(0, 0.78, 0), "D87B45", "Wood")
+			-- A lit threshold and a coloured carpet lead directly into each meadow.
+			local entrance = m * at(-s * 20, 0, 0) * turn(-90 * s)
+			part(hub, "Apron", V(9, 0.14, 5), entrance * at(0, 0.35, 1), "F1EDCF", "Sandstone")
 			for _, edge in { -1, 1 } do
-				part(hub, "Chest band", V(0.25, 1.98, 2.31), chest * at(edge * 1.2, 0.13, 0), "523D4B", "Metal")
-				part(hub, "Brass rivet", V(0.17, 0.17, 0.1), chest * at(edge * 1.2, 0.66, 1.17), gold, "Metal")
+				part(hub, "Guide", V(0.22, 0.15, 5), entrance * at(4.12 * edge, 0.39, 1), jade, "Neon")
+				part(hub, "Arrow", V(0.48, 0.12, 2.4), entrance * at(0.93 * edge, 0.46, 1) * turn(55 * edge), steel)
 			end
-			part(hub, "Latch", V(0.87, 0.86, 0.22), chest * at(0, 0.45, 1.18), gold, "Metal")
-			part(
-				hub,
-				"Nectar gem",
-				V(0.42, 0.42, 0.13),
-				chest * at(0, 0.45, 1.31) * F.Angles(0, 0, pi / 4),
-				mint,
-				"Neon"
-			)
-			prompt(pad, "Collect", "")
-			label(pad, "Income", 2.45, "C7FF86", 15)
 		end
 	end
 	-- Flat navigational insignia. Keep the rear walkway open.
@@ -610,8 +595,8 @@ return function(game)
 	spawn.Duration = 0
 	-- Recessed court and market terraces leave the main walkway open.
 	for _, side in { -1, 1 } do
-		local court = obj(hub, "Folder", if side < 0 then "Gym terrace" else "Market terrace")
-		local base = at(26 * side, 0, 5)
+		local court = obj(hub, "Folder", if side < 0 then "Orchard terrace" else "Market terrace")
+		local base = at(25 * side, 0, 2)
 		for k = -2, 2 do
 			part(
 				court,
@@ -633,12 +618,12 @@ return function(game)
 			)
 		end
 		for k = -1, 1 do
-			part(court, "Post", V(0.62, 14, 0.62), base * at(side * 8.15, 7, 30 * k), steel, "Metal")
-			round(court, "Finial", 1.1, 0.65, base * at(side * 8.15, 14, 30 * k), gold, "Metal")
+			part(court, "Post", V(0.62, 14, 0.62), base * at(side * 10.1, 7, 30 * k), steel, "Metal")
+			round(court, "Finial", 1.1, 0.65, base * at(side * 10.1, 14, 30 * k), gold, "Metal")
 			if k < 1 then
 				local prev
 				for j = 0, 10 do
-					local p = base * V(side * 8.15, 13.66 - 2.9 * math.sin(pi * j / 10), 30 * k + j * 3)
+					local p = base * V(side * 10.1, 13.66 - 2.9 * math.sin(pi * j / 10), 30 * k + j * 3)
 					if prev then
 						beam(court, "Wire", prev, p, 0.135, steel, "Metal")
 					end
@@ -651,104 +636,142 @@ return function(game)
 			end
 		end
 	end
-	-- Three specialist stations on the west side. Keep the centre unobstructed.
-	for _, entry in
-		{
-			{ "Train", 10, "Power", "B0EB60" },
-			{ "Tempo", -10, "Punch speed", "FF7254" },
-			{
-				"Sprint",
-				30,
-				"Run speed",
-				"58D8FF",
-			},
-		}
-	do
-		local key, z, caption, c = table.unpack(entry)
-		local f = at(-25, 0, z) * turn(90)
-		local anchor = block(nodes, key, -23, 2.4, z, 1, 1, 1, steel)
-		anchor.Transparency = 1
-		prompt(anchor, caption, "")
-		anchor.Interact.HoldDuration = if key == "Sprint" then 0.45 else 0.28
-		anchor.Interact.MaxActivationDistance = 8
-		round(hub, "Training pad", 13, 0.38, f * at(0, 0.35, 0), steel, "Metal")
-		round(hub, "Training stripe", 12.5, 0.15, f * at(0, 0.58, 0), c, "SmoothPlastic")
-		round(hub, "Gym floor", 11.9, 0.09, f * at(0, 0.69, 0), "304558", "SmoothPlastic")
-		local function box(name, x, y, b, w, h, d, paint, mat)
-			return part(hub, name, V(w, h, d), f * at(x, y, b), paint, mat or "Metal")
-		end
-		local function moving(o)
-			o.Parent = anchor
-			o:SetAttribute("Equipment", key)
-			return o
-		end
-		if key == "Train" then
-			for _, d in { -1, 1 } do
-				box("Rack", d * 2.6, 2.1, 0, 0.58, 3.5, 0.76, bone)
-				box("Base", d * 2.6, 0.88, 0, 0.86, 0.4, 4.7, blue)
-				for k = 0, 2 do
+	local locker = obj(game.ReplicatedStorage, "Folder", "Equipment")
+	-- Both machines face the promenade, with a clear walk through the middle.
+	for id = 1, C.plots do
+		local side = if id <= 3 then -1 else 1
+		local center = nodes["Plot" .. id].CFrame.Position.Z
+		for _, spec in { { "Tempo", -11, "Boxing", "FF7652" }, { "Sprint", 11, "Speed", "59E2FF" } } do
+			local key, offset, caption, c = table.unpack(spec)
+			local f = at(side * 32, 0, center + offset) * turn(-90 * side)
+			local boxing = key == "Tempo"
+			local anchor =
+				part(nodes, key .. id, V(0.4, 0.4, 0.4), f * at(0, 2.4, if boxing then 2.45 else 0.35), steel)
+			anchor.Transparency = 1
+			anchor.CastShadow = false
+			anchor:SetAttribute("Plot", id)
+			if id ~= 1 then
+				continue
+			end
+			-- Only two templates exist. Clients attach them to their own markers.
+			local kit = obj(locker, "Folder", key)
+			prompt(kit, caption, "")
+			kit.Interact.HoldDuration = 0
+			kit.Interact.MaxActivationDistance = 6
+			kit.Interact.KeyboardKeyCode = E.KeyCode.E
+			f = anchor.CFrame:Inverse() * f
+			round(kit, "Training pad", 9.6, 0.38, f * at(0, 0.35, 0), steel, "Metal")
+			round(kit, "Training stripe", 9.28, 0.15, f * at(0, 0.58, 0), c, "Neon")
+			round(kit, "Gym floor", 8.86, 0.09, f * at(0, 0.69, 0), "304558", "SmoothPlastic", true)
+			if boxing then
+				f *= at(0, 0, -1.15)
+			end
+			local function box(name, x, y, b, w, h, d, paint, mat)
+				return part(kit, name, V(w, h, d), f * at(x, y, b), paint, mat or "Metal")
+			end
+			local function moving(o)
+				o.Parent = kit
+				o:SetAttribute("Equipment", key)
+				return o
+			end
+			if boxing then
+				for _, d in { -1, 1 } do
+					box("Toe mark", 0.72 * d, 0.75, 3.55 + 0.33 * d, 0.63, 0.04, 1.12, c)
+				end
+				box("Bag support", 0, 5, -3.13, 0.77, 9.3, 0.77, blue)
+				box("Hanger", 0, 9.3, -1.7, 0.79, 0.64, 4.7, bone)
+				beam(kit, "Brace", f * V(0, 6.7, -3.13), f * V(0, 9, -1), 0.43, steel, "Metal")
+				for _, d in { -1, 1 } do
+					moving(beam(kit, "Strap", f * V(0, 9, 0), f * V(d * 1.1, 7, 0), 0.23, steel, "Metal"))
+				end
+				moving(round(kit, "Heavy bag", 3.42, 5.25, f * at(0, 4.63, 0), "BE3433", "Fabric"))
+				for _, d in { -1, 1 } do
 					moving(
-						round(
-							hub,
-							"Weight",
-							4.4 - k * 0.78,
-							0.75,
-							f * at(d * (3.25 + k * 0.74), 4, 0) * F.Angles(0, 0, pi / 2),
-							if k == 1 then c else steel,
-							"Metal"
-						)
+						round(kit, "Leather cuff", 3.55, 0.61, f * at(0, 4.63 + 2.36 * d, 0), steel, "SmoothPlastic")
+					)
+					moving(
+						round(kit, "Contrast stitch", 3.51, 0.15, f * at(0, 4.63 + 1.93 * d, 0), gold, "SmoothPlastic")
 					)
 				end
-				moving(round(hub, "Lock", 1.33, 0.4, f * at(d * 5.25, 4, 0) * F.Angles(0, 0, pi / 2), c, "Metal"))
+				moving(
+					round(
+						kit,
+						"Target",
+						1.82,
+						0.2,
+						f * at(0, 4.65, 1.68) * F.Angles(pi / 2, 0, 0),
+						bone,
+						"SmoothPlastic"
+					)
+				)
+				moving(
+					round(kit, "Bullseye", 1, 0.26, f * at(0, 4.65, 1.73) * F.Angles(pi / 2, 0, 0), c, "SmoothPlastic")
+				)
+			else
+				local belt = box("Belt", 0, 1, 0, 5, 0.62, 8, blue)
+				belt.CanCollide = true
+				belt.CanQuery = true
+				box("Tread", 0, 1.26, 0, 4.48, 0.21, 7.92, "152534", "SmoothPlastic")
+				for _, d in { -1, 1 } do
+					box("Deck rail", 2.5 * d, 1.31, 0, 0.44, 0.46, 8.48, c)
+					beam(kit, "Support", f * V(2.48 * d, 1.39, -3.5), f * V(2.48 * d, 5, -2.36), 0.39, bone, "Metal")
+					box("Grip", 2.48 * d, 4.85, -1.15, 0.48, 0.54, 3.5, steel)
+				end
+				for j = 0, 6 do
+					moving(box("Belt cleat", 0, 1.4, j - 3, 3.97, 0.04, 0.14, "6598A7"))
+				end
+				box("Console", 0, 5, -2.57, 5.65, 1.94, 0.76, steel)
+				box("Readout", 0, 5.07, -2.14, 4.77, 1.16, 0.14, "0B243C")
+				for j = -4, 4 do
+					local h = 0.22 + 0.65 * (math.sin(j * 0.73 + 0.66) ^ 2)
+					box("Pace", j * 0.47, 4.59 + h / 2, -2.05, 0.31, h, 0.08, if j < 3 then c else gold, "Neon")
+				end
 			end
-			moving(beam(hub, "Bar", f * V(-5.65, 4, 0), f * V(5.65, 4, 0), 0.55, bone, "Metal"))
-			box("Bench", 0, 1.45, 0, 2.6, 0.85, 6, "182A41", "SmoothPlastic")
-			box("Seam", 0, 1.16, 0, 2.68, 0.22, 6.12, c)
-		elseif key == "Tempo" then
-			box("Bag support", 0, 5, -3.6, 0.77, 9.3, 0.77, blue)
-			box("Hanger", 0, 9.3, -1.7, 0.79, 0.64, 4.7, bone)
-			beam(hub, "Brace", f * V(0, 6.7, -3.6), f * V(0, 9, -1), 0.43, steel, "Metal")
-			for _, d in { -1, 1 } do
-				moving(beam(hub, "Strap", f * V(0, 9, 0), f * V(d * 1.1, 7, 0), 0.23, steel, "Metal"))
-			end
-			moving(round(hub, "Heavy bag", 3.42, 5.25, f * at(0, 4.63, 0), "BE3433", "Fabric"))
-			for _, d in { -1, 1 } do
-				moving(round(hub, "Leather cuff", 3.55, 0.61, f * at(0, 4.63 + 2.36 * d, 0), steel, "SmoothPlastic"))
-				moving(round(hub, "Contrast stitch", 3.51, 0.15, f * at(0, 4.63 + 1.93 * d, 0), gold, "SmoothPlastic"))
-			end
-			moving(
-				round(hub, "Target", 1.82, 0.2, f * at(0, 4.65, 1.68) * F.Angles(pi / 2, 0, 0), bone, "SmoothPlastic")
+			local sign = box(
+				"Station",
+				0,
+				if boxing then 9.5 else 6.33,
+				if boxing then -0.18 else -2.56,
+				5.63,
+				1.02,
+				0.36,
+				steel
 			)
-			moving(round(hub, "Bullseye", 1, 0.26, f * at(0, 4.65, 1.73) * F.Angles(pi / 2, 0, 0), c, "SmoothPlastic"))
-		else
-			local belt = box("Belt", 0, 1, 0, 5, 0.62, 8, blue)
-			belt.CanCollide = true
-			belt.CanQuery = true
-			box("Tread", 0, 1.26, 0, 4.48, 0.21, 7.92, "152534", "SmoothPlastic")
-			for _, d in { -1, 1 } do
-				box("Deck rail", 2.5 * d, 1.31, 0, 0.44, 0.46, 8.48, c)
-				beam(hub, "Support", f * V(2.48 * d, 1.39, -3.5), f * V(2.48 * d, 5, -2.36), 0.39, bone, "Metal")
-				box("Grip", 2.48 * d, 4.85, -1.15, 0.48, 0.54, 3.5, steel)
-			end
-			for j = 0, 6 do
-				moving(box("Belt cleat", 0, 1.4, j - 3, 3.97, 0.04, 0.14, "6598A7"))
-			end
-			box("Console", 0, 5, -2.57, 5.65, 1.94, 0.76, steel)
-			box("Readout", 0, 5.07, -2.14, 4.77, 1.16, 0.14, c, "Neon")
+			local board = obj(sign, "SurfaceGui", "Face")
+			board.Face = E.NormalId.Back
+			board.CanvasSize = r.Vector2.new(426, 75)
+			board.LightInfluence = 0
+			local line = obj(board, "TextLabel", "Activity")
+			line.Text = string.upper(caption)
+			line.Size = r.UDim2.fromScale(1, 1)
+			line.BackgroundTransparency = 1
+			line.FontFace = r.Font.fromName("GothamSSm", E.FontWeight.Bold)
+			line.TextColor3 = r.Color3.fromHex(c)
+			line.TextSize = 64
 		end
-		local sign = box("Station", 0, 1.5, 5.4, 8.9, 1.55, 0.34, steel)
-		local board = obj(sign, "SurfaceGui", "Face")
-		board.Face = E.NormalId.Back
-		board.CanvasSize = r.Vector2.new(426, 75)
-		board.LightInfluence = 0
-		local line = obj(board, "TextLabel", "Activity")
-		line.Text = string.upper(caption)
-		line.Size = r.UDim2.fromScale(1, 1)
-		line.BackgroundTransparency = 1
-		line.FontFace = r.Font.fromName("GothamSSm", E.FontWeight.Bold)
-		line.TextColor3 = r.Color3.fromHex(c)
-		line.TextSize = 48
 	end
+	-- A pair of fruiting canopies and a reflecting pool on the west walk.
+	for _, z in { -19, 23 } do
+		local bed = at(-21.7, 0, z)
+		round(hub, "Planter", 9, 0.95, bed * at(0, 0.68, 0), steel, "Metal")
+		round(hub, "Fern bed", 8.46, 0.46, bed * at(0, 1.18, 0), "4BA46B", "Grass")
+		tree(hub, bed * at(0, 1.4, 0), 1.04, false)
+		for k = 0, 6 do
+			local stem = bed * turn(k * 360 / 7) * at(0, 1.62, 3.28)
+			oval(hub, "Cushion", V(2.94, 1.52, 2.05), stem, "70C647", "Grass")
+			oval(hub, "Bloom", V(0.8, 0.81, 0.8), stem * at(0.3, 0.81, 0), if k % 2 == 0 then "FFE06C" else "FF8F89")
+		end
+	end
+	local pool = at(-21.7, 0, 2)
+	for k, color in { steel, "F4D591", "109FBB", "63E9EE" } do
+		round(hub, "Pool", 12 - k * 1.1, 0.4, pool * at(0, 0.29 + 0.2 * k, 0), color)
+	end
+	for j = 0, 7 do
+		local f = pool * turn(j * 45) * at(0, 1.31, 1.04)
+		oval(hub, "Lotus", V(1.46, 1, 3.82), f * F.Angles(-0.47, 0, 0), "FFF6CB")
+		oval(hub, "Lotus", V(1, 1, 2.41), f * F.Angles(-1, 0, 0) * at(0, 0.46, 0.3), "FF96A0")
+	end
+	oval(hub, "Dew", V(2.6, 3.2, 2.6), pool * at(0, 3.52, 0), mint, "Neon")
 	require("./Bazaar")(hub, nodes, obj, part, round, oval, beam, prompt)
 	-- A low field guide beside the path replaces the third identical kiosk.
 	local guideStand = at(12, 0, 44) * turn(-135)
@@ -769,7 +792,7 @@ return function(game)
 			part(hub, "Evacuation stripe", V(1, 0.1, 4.4), at(s * 1.5, 0.23, -18 - i * 14) * turn(s * 46), jade, "Neon")
 		end
 	end
-	local board = block(nodes, "Board", 31, 8, -54, 22, 12, 1, steel, "Metal")
+	local board = block(nodes, "Board", 29, 8, -62, 22, 12, 1, steel, "Metal")
 	local screen = obj(board, "SurfaceGui", "Sign")
 	screen.Face = E.NormalId.Back
 	screen.CanvasSize = r.Vector2.new(880, 480)
@@ -801,8 +824,8 @@ return function(game)
 		obj(stripe, "UICorner", "Fillet").CornerRadius = r.UDim.new(0, 8)
 	end
 	for _, s in { -1, 1 } do
-		block(hub, "Display rim", 31, 8 + s * 6, -54, 23, 0.6, 1.4, mint, "Neon")
-		block(hub, "Column", 31 + s * 10.9, 7, -54, 1.1, 14, 1.5, blue, "Metal")
+		block(hub, "Display rim", 29, 8 + s * 6, -62, 23, 0.6, 1.4, mint, "Neon")
+		block(hub, "Column", 29 + s * 10.9, 7, -62, 1.1, 14, 1.5, blue, "Metal")
 	end
 	-- Frontage. Two cooling drums, an illuminated crest and the ARK lettering.
 	local plant = obj(world, "Folder", "Facility")
@@ -905,6 +928,7 @@ return function(game)
 		local g = obj(plant, "Folder", realm.name)
 		local c, y, z = realm.color, C.gate(i), C.center(i)
 		local m = at(0, 0, -z)
+		require("./Matriarch")(nodes, i, m * at(0, 12.5, 4), c, obj, part, oval)
 		local function shell(p, kind)
 			return structure(p, i, kind or "Wall")
 		end
